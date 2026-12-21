@@ -1,0 +1,5 @@
+*.tmp
+.DS_Store
+
+# Local private handoff archives (contain local paths/provider names; remove this line only for private repos)
+handoffs/
