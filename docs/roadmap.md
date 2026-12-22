@@ -1,23 +1,27 @@
-# `herdr-ensemble` 技能体系规划与拓展路线图
+# herdr-ensemble 技能体系与路线图
 
-> 基于 `herdr-core` (`hc 0.1.23`) + Windows PowerShell 的多 CLI 技能体系规划。更新日期：2026-12-21。
+2026-12-22 · Windows PowerShell · herdr-core 0.1.23
 
-## 1. 核心三件套（已确立架构）
+## 1. 本地版本的能力与依赖
 
-| 层级 | Skill | 状态 | 定位与职责 |
-|---|---|---|---|
-| **Layer 1 原语层** | `hc-baton` | 已有（`skills/hc-baton/`） | 底层 `hc` 调度原语：5 个 CLI（`pi` / `opencode mini` / `codex` / `agy` / `hermes`）启动参数与模型校验、Windows 与宿主沙箱护栏、地址绑定、`--if idle` 防竞态、worktree/跨机/恢复手册，以及 `tests/smoke.ps1` 回归门禁。 |
-| **Layer 2 选型层** | `hc-voices` | 待建（**P0**） | 声部与角色选型层：维护 `CLI × 模型 × 思考/推理档位 × 角色` 映射与性价比分层（规划 / 实现 / 审查 / 仲裁 / 调研）。 |
-| **Layer 3 协作层** | `hc-chorus` | 已有（`skills/hc-chorus/`） | 3–8 叶子并行协作层：不重叠所有权树、冻结契约、`.hc-chorus/decisions.md`、串行合并队列、跨模型 Review、中立冲突仲裁、`.field-guide/` 只追加避坑记忆。 |
+用户可以指定分工、模型、顺序和交付范围，主 Agent 补齐其余决策并验收。主 Agent 可以直接组合下列技能，也可以通过 baton 启动轻量规划 Agent，收回建议并审阅后再派发。
 
-## 2. 未来按需拓展（正交候选）
+| 技能 | 职责 | 依赖与范围 |
+|---|---|---|
+| [hc-baton](../skills/hc-baton/SKILL.md) | 跨 CLI 启动、状态核对、持续交互、任务交接、恢复与清理 | 可单装。短检查直接交流，多轮任务可使用任务书和报告 |
+| [hc-voices](../skills/hc-voices/SKILL.md) | 从资源、模型经验、个人预设与团队偏好中选择执行配置 | 可独立建议，执行交给 baton。支持旧表格、部分清单和单次覆盖 |
+| [hc-chorus](../skills/hc-chorus/SKILL.md) | 协调共享契约、写入范围、任务依赖、审查和集成 | 依赖 baton，选型可选。接受既定分工，按约定交付独立分支或集成结果 |
 
-只补真正正交的高频场景，不为凑齐命名拆碎功能：
+voices 的 L1 表示用户维护静态资料，主 Agent 按任务动态选型。以后可按需求增加用户发起的刷新（L2）与持续积累执行经验（L3）。
+
+## 2. 后续候选
+
+优先观察以下场景的使用频率和重复操作。
 
 | Skill | 优先级 | 适用场景 | 核心协议要点 |
 |---|---|---|---|
 | **`hc-duet`**（二重唱） | **P1** | 双模型盲出方案互搏、发 PR 前背靠背交叉 Review、双实现 A/B 对比 | 两路独立盲出（互相不可见）→ 交叉点对点挑刺 → 主 Agent 收敛定稿并显式列出分歧；最多 2 轮封顶。写代码对比强依赖 `git worktree` 验证跑通。 |
-| **`hc-cadence`**（节拍循环） | P2 | 纵向多轮闭环迭代（修测试至全绿、性能优化、过夜任务） | 硬验收指标与防作弊规则（隐藏测试集、禁改弱断言）；每轮 checkpoint 与倒退/无进展自动回退；结合 `--max-turns` / 预算上限防空转。 |
+| **`hc-cadence`**（节拍循环） | P2 | 纵向多轮闭环迭代（修测试至全绿、性能优化、过夜任务） | 硬验收指标与防作弊规则（隐藏测试集、禁改弱断言）；每轮 checkpoint 与倒退/无进展自动回退；结合轮次与时间预算上限防空转。 |
 | **`hc-coda`**（尾声交接） | P2 | 跨会话 / 跨 CLI 无损接力与重启后续接 | 生成固定交接单：已验证事实 + 精确文件/行号 + 未决决策 + **已证伪死路** + 下一步验收命令，喂给新终端或 `hc keep` 恢复的会话。 |
 | **`hc-tour`**（巡演） | 远期可选 | Windows + WSL + Linux VPS 多机 `--on` 成为高频常态时 | 仅在多机协作高频后再从 `hc-baton` 抽出远端代码同步、结果回拉、算力调度与 SSH/linger 维护。 |
 
@@ -25,20 +29,37 @@
 
 - **不单独拆 `hc-review`**：单模型审查直接用 `hc-baton` + `hc-voices` 选异构声部；高风险双模型盲审归 `hc-duet`；蜂群合并审查归 `hc-chorus`。
 - **不单独拆 `hc-worktree`**：它只是隔离手段，统一留在 `hc-baton/references/ops-and-recovery.md`。
-- **不单独拆定时任务 / Cron**：直接复用宿主原生调度（如 `agy` `/schedule`、`hermes cron` 或系统计划任务）。
+- **不单独拆定时任务 / Cron**：直接复用宿主原生调度（如 `agy` `/schedule` 或系统计划任务）。
 
-## 4. 推进顺序与前置门禁
+## 4. 验证进展和下一步
 
-### 前置门禁：Windows + 多 CLI 端到端跑通 `git worktree`
-在临时测试 Git 仓库用常用 CLI 实测以下 4 个高风险点，并把结论回填至 `hc-baton/references/ops-and-recovery.md`：
+- **委派与交接**。已演练五个独立只读任务、同一会话两轮复审、独立上下文、长报告追问和 D2 替代 D1。PowerShell 临时终端实测中，子进程成功向主 Agent 预先提供的地址回报。父进程退出后，默认子终端结束，带 `--outlive-parent` 的子终端可通过 `hc attach` 接收输入。
+- **Windows 工作树**。四个 CLI 均读取了含空格路径下的主树任务书。pi 与 opencode mini 成功提交，codex 和 agy 在子进程中访问 Git 元数据受限。已回收成果并移除四个临时工作树。具体条件见[操作与恢复](../skills/hc-baton/references/ops-and-recovery.md)。
+- **协作与选型**。在临时项目中演练了独立分支交付、按依赖集成、契约变更、旧任务树恢复和跨模型复审。选型用例覆盖旧资料、仅清单、无配置、字段覆盖和权限冲突。
+- **后续验证**。优先补充不同 Windows 信任与沙箱配置、远端和 WSL 的路径映射、各 CLI 更换终端后的会话恢复。根据重复使用情况评估是否拆出新模式。
 
-1. **Trust 弹窗**：验证将 worktree 统一放在固定父目录（如 `E:\worktrees\<repo>\<branch>`）后，`codex` / `agy` 对子 worktree 是否仍逐路径弹 trust。
-2. **`.git` 跨目录指向与沙箱**：worktree 的 `.git` 是指向 `<主仓>\.git\worktrees\<name>` 的文件，实测沙箱下 `git status` / `git diff` / `git commit` 是否被拦截或需 `--add-dir`。
-3. **Windows 句柄释放**：实测 `hc kill` → `hc rm` 后，`git worktree remove` 是否会被残余 LSP / Node 进程锁住报 `Permission denied`。
-4. **未跟踪文件策略**：约定新 worktree 中 `.env`、`node_modules` 等未跟踪文件的补齐方式（初始化脚本 / junction / 显式说明）。
+[重构方案及验收编号](refactoring-plan.md)保留设计阶段的提案与测试方法，当前用法见[中文说明](../README.zh.md)。
 
-### 推荐推进节奏
-1. **完成 `git worktree` 实测验证**并回填 `hc-baton`（底座彻底稳固，同时让 `hc-chorus` 真正可用）。
-2. **构建 `hc-voices`**（基于已核实的 5 CLI 本地模型目录与推理档位）。
-3. **推进 `hc-duet`**（先服务方案互搏/盲审，双实现 A/B 依托已验证的 worktree）。
-4. **视真实高频痛点**决定是否建设 `hc-cadence`、`hc-coda`（及远期 `hc-tour`）。
+## 5. 验证记录
+
+2026-12-22，Windows PowerShell 5.1，hc 0.1.23。以下回归可按表中入口复核。
+
+| 检查 | 操作 | 观察结果 |
+|---|---|---|
+| 后台任务 | [冒烟脚本](../tests/smoke.ps1) 加 `-LiveHcTest` | 成功任务输出唯一标记，失败任务的 wait 和 get 均返回退出码 17。第三个终端从 live 转为 finished，三个地址均清理成功 |
+| 快速退出 | 分别用退出码 0 和 17 启动带 `--rm --no-notify` 的后台程序，退出后再 wait | 两次均返回 not_found。按[操作指南](../skills/hc-baton/references/ops-and-recovery.md)保留终端后可取回退出码 |
+| 工作树基线 | 在临时仓库让当前分支比目标分支多一个无关提交，按[工作树示例](../skills/hc-baton/references/ops-and-recovery.md)新建分支并检出已有分支 | 新分支从指定 SHA 起步，合并只带入任务文件。已有分支携带的无关文件可在合并前通过三点差异发现 |
+| 参数判断 | 向脚本的帮助检查函数传入非零退出、仅含 `--only`、仅含 `--interactive`、缺少 idle 的样例 | 分别识别帮助失败、缺少 `--on`、缺少 `-i`、缺少必要状态。保留 idle 并增加 done 时提示复核 |
+| 异常返回 | 模拟 wait 与 get 退出码冲突、字符串退出码、空退出码、等待超时、输出不符、启动响应丢失 | 6 例均判失败并执行清理。启动响应丢失时通过唯一名称找回地址 |
+| 发布文件 | 在独立临时仓库暂存完整发布内容，再分别修改已暂存的模板、增加未跟踪的文档 | Windows PowerShell 组合检查通过 45 项，pwsh 的 `-CheckIndex` 通过 39 项。两种遗漏均返回 1 并列出对应文件 |
+
+### 场景证据索引
+
+| 验收编号 | 现有记录与覆盖范围 |
+|---|---|
+| B1–B3 | 第 4 节记录了并行只读、复审、接管和改判的演练。原始对话未随仓库发布 |
+| B4 | [恢复步骤](../skills/hc-baton/references/task-delegation.md)覆盖运行中、已交付和意外退出。三种丢失历史场景均待单独留证 |
+| V1–V2 | 第 4 节记录了选型演练。个人资料保存在本机，资料一致性与实际启动配置待补脱敏记录 |
+| W1–W2 | [Windows 工作树实测](../skills/hc-baton/references/ops-and-recovery.md)按 CLI 记录读写、提交、回收与清理结果 |
+| C1–C3 | 第 4 节记录了协作演练。逐次合并、审查和联合测试结果待补充 |
+| S1 | 冒烟检查覆盖文件、相对链接和索引一致性。各宿主单装及双语请求触发待单独验收 |
