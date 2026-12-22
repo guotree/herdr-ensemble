@@ -62,9 +62,9 @@ Common `hc` exit codes: `3` (`not_found`), `7` (`needs_target`), `9` (`blocked`)
 |---|---|---|
 | `hc run` registry save failure | State save failed after spawn | Check `hc ls --all` before retrying; if `--rm` already ran, verify side effects first. |
 | `status: idle`, `turn: 0` right after launch | CLI-flag-seeded turn (e.g. `opencode mini --prompt`) has not transitioned yet | `hc read <t>`; wait again if booting/thinking, else recover from trust/login/error. |
-| `first_message.sent: false` | Launch prompt not delivered (startup dialog/gate) | `hc read <t>`, clear routine readiness/trust prompt (`hc keys <t> ...`), then send task. |
+| `first_message.sent: false` | Launch prompt not delivered (startup dialog/gate) | Inspect `hc read <t>` and resolve the gate within permissions. Recheck delivery, configuration, approval and readiness before sending. |
 | `status_mismatch` on `send --if idle` | Child is `working` or stayed `done` after a finished turn (`pi`, Claude Code; `hc 0.1.23` `--if` only allows `idle\|working`, `herdr-core#154`); nothing was typed | Re-check `hc get <t>` and `hc read --lines 40 <t>`; `hc wait <t>` if `working`; if `done` and at prompt, send without `--if`. |
-| Unconfirmed delivery (`started: null` / timeout) | Input may already have started executing | **Never blindly resend or replace.** Inspect `hc read <t>` and `hc get <t>` first. |
+| Unconfirmed delivery (`started: null` / timeout) | Input may already have started executing | Inspect `hc read <t>`, `hc get <t>` and artifacts. Resolve delivery and recheck authorization before resending or replacing. |
 | `status: blocked` | Auth handshake (`agy`), trust dialog, permission prompt, or question | `hc read <t>`; confirm routine trust only when appropriate; escalate user prompts. Never `--force` past user prompts. |
 | `status: error` / unexpected `finished` | Crash, non-zero exit, or CLI/provider error without reporting | Inspect `hc get <t>` (`exit_code`, `reason`, `argv`) and `hc read --lines 60 <t>` before retrying. |
 | `reason: timeout` (180s) | Periodic check-in while running or quietly stuck | `hc read --lines 40 <t>`; wait again if progressing, else diagnose/interrupt. |

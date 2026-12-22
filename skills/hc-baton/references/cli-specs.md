@@ -7,7 +7,7 @@ Placeholders: `<provider>` = provider key; `<model_id>` = provider-scoped ID (ma
 ## Windows hosts
 
 - Under an agy **lead**, if the current sandbox denies the hc pipe (OS error 5), use the host's permission flow for affected standalone hc calls. Keep PATH and file checks separate. Confirm delivery and side effects before retrying uncertain launches or sends.
-- For short Windows agy checks with pinned pi or opencode mini, skip unrelated config and catalog lookups after resolving policy, tools, isolation and routing. Use bare `pi` when available. Resolve opencode via `where.exe opencode` and inspect the selected shim. Reuse the resolved exe only within the same run and environment. Skip redundant `Test-Path`. Resolve afresh on changes, ambiguity or failure.
+- For the [Windows agy short checks](../SKILL.md#3-wait-and-steer) only, skip unrelated config and catalog lookups after resolving policy, tools, isolation and routing. Use bare `pi` when available. Resolve opencode via `where.exe opencode` and inspect the selected shim. Reuse the resolved exe only within the same run and environment. Skip redundant `Test-Path`. Resolve afresh on changes, ambiguity or failure.
 
 ## 1. Provider / Model / Lookup Matrix
 
@@ -57,6 +57,6 @@ hc run --bg --json --name <name> --cwd '<dir>' agy --no-server (--model <slug> |
 
 ## 3. Model Verification & `hc templates`
 
-- **Fail-fast (`pi`, `opencode mini`, `codex`)**: Once the caller's routing and approval checks pass, launch explicit provider/model/level choices directly. Inspect configs on error (`Model unavailable`/`Variant unavailable`). Compare `hc get <t>` `argv`, the visible model and error-free completion. Distinguish requested flags from runtime confirmation when the UI omits a tier. Treat mismatches as failures.
+- **`pi`, `opencode mini`, `codex`**: After routing and approval checks, launch explicit choices directly if initial task delivery is authorized. If verification must precede delivery, start an authorized empty session and verify before sending. Inspect configs on error. Compare `hc get --json <t>` argv, the visible model and actual reply. Flag unverified tiers when the UI omits them. Stop on mismatches.
 - **`agy` verification**: Pre-check explicit IDs against `agy models` (unless already checked this session). Keep pinned IDs fixed. Resolve family requests within the user's discretion and report the selected slug. Interactive launches can fall back silently. For a required pre-send check, omit `-i '<task>'` and launch interactively with the authorized slug alone. Confirm active model and effort in the `hc read <t>` status bar before sending. On mismatch stop, report and recheck authorization before any retry.
-- **`hc templates`**: Check `hc templates` (`~/.config/herdr-core/templates/*.md`) for recurring fixed roles (e.g. `reviewer`). Template launches manage 60s readiness retry and launch-task tracking natively, avoiding `turn: 0` immediate-idle false-finishes.
+- **`hc templates`**: Inspect the selected template, defaults and initial task before launch. Check the effective CLI, provider, model, tier and tools against caller limits. Avoid automatic task delivery when a pre-send check is required. Verify the reply even with launch-task tracking. An idle turn 0 can still be startup.
