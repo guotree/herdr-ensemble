@@ -20,7 +20,7 @@ For **manual integration**, complete the agreed pre-delivery review and return t
 
 ## Independent review and conflicts
 
-Default to a fresh reviewer from a different model family for each integrated leaf or small related group. For a pre-merge gate, review the proposed range and check the integrated result for drift. Supply the goal, current contract, reports, actual changes and tests. Keep author conversation out of the independent context.
+Choose reviewers and arbiters within the lead's resource and approval limits. A mandatory review grants no additional authorization. Default to a fresh reviewer from a different model family for each integrated leaf or small related group. For a pre-merge gate, review the proposed range and check the integrated result for drift. Supply the goal, current contract, reports, actual changes and tests. Keep author conversation out of the independent context.
 
 Classify findings as `must-fix` or `note`. Send required fixes to the author once through baton with evidence and scope. Re-review the corrected result. The lead takes over persistent findings. For high-risk work on core modules, shared manifests, arbitrated changes or contested files, add one independent second reviewer from a distinct family, blind to the first verdict. Resolve blocking findings from either review.
 

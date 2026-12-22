@@ -5,7 +5,9 @@ description: Coordinate interdependent agents through hc-baton when tasks share 
 
 # Coordinate shared work
 
-Install and load `hc-baton` by name for every terminal, worktree and task handoff. The lead owns dispatch, decisions and acceptance. Workers never dispatch other workers. Use `hc-voices` only for selection gaps. Honor the user's assignments, order, review requirements and delivery endpoint.
+Install and load `hc-baton` by name for every terminal, worktree and task handoff. The lead owns dispatch, decisions and acceptance. Workers never dispatch other workers. Honor the user's assignments, order, review requirements and delivery endpoint.
+
+Inherit the lead's resource limits and approval scope for every leaf, reviewer, repair and arbiter. Pass applicable constraints to baton even for fixed assignments. Use `hc-voices` when the lead requests a policy check or needs selection help. Recheck remaining approvals after a handoff or restart. If independence and limits conflict, pause that step, report the gap and keep unrelated work moving.
 
 ## Decide what needs coordination
 

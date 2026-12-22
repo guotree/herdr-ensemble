@@ -314,6 +314,34 @@ else {
 
         # Each skill must ship its own linked resources when installed alone.
         Test-DocumentLinks -Label $skillName -Root $sd.FullName -DocFiles $docFiles
+
+        if ($skillName -in 'hc-baton', 'hc-chorus') {
+            $coupled = @($docFiles | Where-Object {
+                Select-String -LiteralPath $_.FullName -SimpleMatch 'voices.local.md' -Quiet -Encoding UTF8
+            })
+            if ($coupled.Count) {
+                Write-CheckResult -Status FAIL -Label "$skillName policy boundary" -Detail ("direct roster reference in {0}" -f ($coupled.Name -join ', '))
+            }
+            else {
+                Write-CheckResult -Status PASS -Label "$skillName policy boundary" -Detail 'independent of the personal roster path'
+            }
+        }
+        if ($skillName -eq 'hc-voices') {
+            # Only the shipped example must demonstrate all six optional sections.
+            $example = Join-Path $sd.FullName 'templates/voices.local.example.md'
+            $headings = @()
+            if (Test-Path -LiteralPath $example -PathType Leaf) {
+                $headings = @(Get-Content -LiteralPath $example -Encoding UTF8 | Where-Object { $_ -match '^## ' })
+            }
+            $missing = @('Inventory', 'Policies', 'Preferences', 'Knowledge', 'Voices', 'Teams') |
+                Where-Object { $headings -cnotcontains "## $_" }
+            if ($missing) {
+                Write-CheckResult -Status FAIL -Label 'roster template' -Detail ("missing sections: {0}" -f ($missing -join ', '))
+            }
+            else {
+                Write-CheckResult -Status PASS -Label 'roster template' -Detail 'all six sections present'
+            }
+        }
     }
 }
 

@@ -1,34 +1,41 @@
 ---
 name: hc-voices
-description: Recommend a CLI, model and reasoning tier for a task or team using personal resources, model traits, presets and preferences. Use for standalone selection, lightweight planning, custom roles or one-time overrides before delegation.
+description: Check personal resource policies for hc delegation or recommend a CLI, model and tier. Use for fixed assignments, teams, presets, temporary overrides, planning or approval checks before dispatch.
 ---
 
 # Choose an execution configuration
 
-Answer a selection request directly. For execution, pass the selected configuration and constraints to `hc-baton` for launch and verification. The caller owns task boundaries, writing rights, sequence, independent review requirements and delivery. A selection grants no permissions.
+Answer recommendations and policy checks directly. The lead owns permissions, task scope, sequence, review and delivery. Selection alone grants no permission.
 
 ## Inputs
 
-- A **harness** supplies tools and isolation. A **model** has a specific ID and supported tiers. A named **Voice** combines a harness, model, tier and tools. A **role** describes the job. A **team** supplies default role-to-Voice bindings. The same Voice can scout files and draft a plan.
-- Read the relevant sections of `~/.config/herdr-ensemble/voices.local.md` if present (Windows PowerShell: `Join-Path $env:USERPROFILE '.config/herdr-ensemble/voices.local.md'`). Treat personal data as private. In L1 the user maintains this file. Never persist a temporary override, probe result or rating during selection.
-- The [optional local template](templates/voices.local.example.md) supports any subset of Inventory, Preferences, Knowledge, Voices and Teams. Use available sections independently. Missing sections require no setup.
+Read the relevant parts of `~/.config/herdr-ensemble/voices.local.md` if present (PowerShell: `Join-Path $env:USERPROFILE '.config/herdr-ensemble/voices.local.md'`). The [local template](templates/voices.local.example.md) supports any subset of Inventory, Policies, Preferences, Knowledge, Voices and Teams. Keep the roster private and user-maintained. Never persist approvals, overrides, probes or ratings during selection.
+
+## Apply resource policies first
+
+- Check Policies and any explicit limits in older Preferences or binding notes, even for a pinned model. Apply global rules across teams and binding-specific ones within their scope. Missing optional sections require no setup. Flag an inaccessible expected policy or unresolved conflict before the affected dispatch.
+- Match all applicable limits to the effective CLI, provider, model family, ID and tier. Resolve aliases, template defaults, profile settings, fallbacks and reused sessions. A narrower preference or override cannot relax a hard limit. Exclude prohibited choices. Prefer eligible alternatives for exceptional resources when the user allows substitution.
+- Report required approval and its scope. Only explicit user authorization covering this use satisfies it. A preset, role, model choice or prior unrelated consent grants none. The lead obtains approval before dispatch, tracks remaining uses across parallel work and rechecks scope for retries and further turns. Re-evaluate after a policy, profile, route or scope change and on recovery.
+- For a policy-only check return the effective choice, limits, approval status and unresolved conditions. Preserve fixed assignments. Pass constraints to the lead even if selection is complete.
+- For independent requests in one batch, reuse current global rules. Resolve each applicable team, Voice and binding's limits separately, including legacy notes and required tools. Check remaining consent per dispatch. Skip further selection only for fully resolved requests.
 
 ## Select one team
 
-- An explicit team wins. Treat the old Role / Family / CLI Harness / Default Binding table as `legacy` (R1 Planner, R2 Gatekeeper, R3 Worker, R4 Arbitrator). If a new team is also named `legacy`, clarify an ambiguous selection.
-- Without a team request, use the Teams section's `default` if defined, otherwise the old table if present. With neither, select directly from available resources. Other named teams require selection.
-- A partial `default` still takes precedence. Resolve missing roles and fields from explicit choices and the active roster's inventory, preferences and knowledge. Import an old binding only when requested or explicitly referenced, e.g. `legacy/R3`. Keep fallback tiers, mode-specific choices and notes scoped to the selected binding. Match review vs repair and scouting vs implementation. Apply global guardrails across teams.
+A harness supplies tools and isolation. A Voice combines a harness, model, tier and tools. A team maps roles to Voices. One Voice can serve several roles.
+
+- An explicit team wins. Treat the old Role / Family / CLI Harness / Default Binding table as `legacy` (R1 Planner, R2 Gatekeeper, R3 Worker, R4 Arbitrator). Clarify a collision with a new team named `legacy`.
+- Otherwise use the Teams `default`, then the old table if present, then direct selection. Other named teams require selection.
+- Even a partial `default` wins. Fill gaps from explicit choices and the active roster. Import an old binding only when requested or referenced, e.g. `legacy/R3`. Keep fallbacks and notes scoped to the binding. Distinguish review from repair and scouting from implementation.
 
 ## Resolve one role at a time
 
-1. Fix the user's explicit fields and required capabilities first. A model family leaves the exact ID open. Record requirements such as OS read-only, plugins, cost ceilings or a family different from the author. Carry over the caller's assignments.
-2. Fill gaps from an explicitly selected Voice, then the requested or default team's matching role and preset. A current override affects only that field and that dispatch. Recheck compatibility of dependent fields such as provider, model ID, tier, tools and template defaults after an override.
-3. Use Inventory to find feasible combinations. Apply Preferences for cost, speed, quota and quality, and relevant Knowledge for observed behavior. Consult [harness traits](references/harness-traits.md) and [model cards](references/model-cards.md) as needed. Prefer applicable local evidence. If the roster is absent, stale or incomplete, identify provisional candidates and what needs verification. Use only the active roster. Never carry over private IDs, overrides or availability from another profile or example. With no roster, suggest a family and mark unknown IDs, tiers and prices for verification.
-4. A native `hc templates` reference can supply launch settings. Check its effective model, tools and overrides before use. If it conflicts with a pinned field, choose a compatible launch within the user's discretion or explain the conflict. Never silently replace pinned choices.
-5. If no combination satisfies the requirements, identify the incompatible fields and feasible changes. Ask for a decision only when a necessary tradeoff lies outside delegated authority. Mark unresolved requirements explicitly.
+1. Preserve the caller's fixed fields and required capabilities, including OS isolation, plugins, cost ceilings and family independence. A family leaves the exact model ID open.
+2. Fill gaps from the explicitly selected Voice, then the team's matching role and preset. A one-time override affects only the requested field and dispatch. Recheck provider, model ID, tier, tools, template defaults and applicable policies together.
+3. Use Inventory for feasibility, Preferences for ranking and Knowledge for relevant observations. Consult [harness traits](references/harness-traits.md) and [model cards](references/model-cards.md) as needed. Prefer local evidence. With sparse or stale data mark provisional candidates and pending checks. With no roster suggest a family and flag unknown IDs, tiers and prices. Never borrow private bindings from another profile or example.
+4. Inspect effective `hc templates` settings before use. Surface conflicts with pins and limits. Give feasible alternatives and ask only about decisions outside delegated authority.
 
 ## Return
 
-Give one recommendation per task with CLI, provider if relevant, model ID or family, tier, tool restrictions, short rationale and any verification still needed. Include alternatives for substantive tradeoffs or conflicts. For a delegated run, compare the actual configuration with the selection through `hc-baton`. Keep private bindings local.
+Give one recommendation per task with CLI, provider, model ID or family, tier, tools, rationale, limits, approval needs and pending verification. Include alternatives for substantive tradeoffs. For execution the lead passes the effective choice and constraints to `hc-baton` and checks the actual configuration. Keep private roster details out of shared briefs.
 
-Example: “Use my usual team, but use family X for implementation today.” Keep the team's other roles, constrain the worker to X, then resolve a compatible harness and supported tier. For “find a cheap planner to draft prompts,” select by reading ability, cost and context needs. The lead reviews the returned prompts and chooses what to dispatch.
+For “use my team but switch the worker to family X,” preserve the other roles. Resolve a compatible worker ID, harness and tier within the user's constraints. If a template routes to a restricted model, report the approval need before use. For a low-cost prompt planner, weigh reading ability, cost and context. The lead reviews the draft prompts before dispatch.

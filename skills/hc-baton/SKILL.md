@@ -9,23 +9,26 @@ Honor the user's assignments, model, sequence, retention and delivery boundary. 
 
 ## 1. Choose the handoff
 
-- Short checks, including parallel independent research, need only a prompt and `hc wait` + `hc read`. Point to existing specs or commits. For a long answer request a file and a short summary.
-- For follow-ups, interruptions, takeover or a change of writer, read [task delegation](references/task-delegation.md). Reuse project records or the optional brief and report. Record the actual address and worktree.
-- Launch a helper planner like any other child. Review its proposal before dispatch. Use `hc-voices` for optional selection and `hc-chorus` for shared contracts, dependencies or integration.
-- Give each child its scope, deliverable, stop condition and a ban on nested delegation. Isolate concurrent writers in dedicated worktrees. Check access from the worker's side. See [operations and recovery](references/ops-and-recovery.md) for Git, Windows, WSL, remote machines, long commands and errors.
+- Short checks can use a prompt and terminal reply. Point to existing specs or commits. For a long answer request a file and a short summary.
+- For follow-ups, interruptions, takeover or a change of writer, read [task delegation](references/task-delegation.md). Use project records or a brief and report. Record the actual address and worktree.
+- Launch helper planners through baton. Review proposals before dispatch. Use `hc-voices` for optional selection and `hc-chorus` for shared contracts, dependencies or integration.
+- Give each child its scope, deliverable, stop condition and a ban on nested delegation. Isolate concurrent writers in dedicated worktrees. Verify worker access. See [operations](references/ops-and-recovery.md) for Git, WSL, remote, long commands or failures.
 
 ## 2. Launch or reuse
 
-Check [CLI specs](references/cli-specs.md) for the selected CLI, exact flags, isolation, templates and model verification. Reuse a verified live address for continuing work. Start a fresh session for independent review. For takeover after the parent exits, launch with `--outlive-parent`. For a late request, check `parent` and `die_with_parent` via `hc get <t>` before promising persistence.
+Apply caller limits before each launch, retry, fallback and follow-up. Resolve effective CLI, model and tier including profiles, templates and reused sessions. Check required consent covers this task and turn. Pause affected work on ambiguity, conflict or missing approval. Recheck after changes or recovery.
 
-- Run `hc run --bg --json --name <name> --cwd '<dir>' <interactive CLI and first task>` separately per child. Omit standalone `--` and one-shot modes. Use the returned `tN` or `machine/tN` for every later command. Names can be reused. Never stop or restart the core unless asked.
-- Windows PowerShell: single-quote paths and prompts, avoid embedded quotes, expand home paths explicitly. Quote comma-separated tool lists. Put complex instructions in a file. Resolve shims via `where.exe` and inspect the .cmd for the real executable.
-- Under Codex Windows prefix rules, issue bare `hc` commands individually, without shell prefixes, pipes or redirects. Use `--cwd`. Under agy, a denied pipe or external binary may require the host's approved sandbox exception. Follow current host permissions.
-- Verify `hc get --json <t>` (launch `cwd`, current `foreground.cwd` when available, argv, delivery if present) and `hc read <t>`. Confirm the active worktree before reusing a writer. Check actual model and effort, especially the agy status bar. Stop on a mismatch.
+Check the selected [CLI spec](references/cli-specs.md) for flags, isolation, templates and model verification. Reuse verified live sessions for continuity, fresh ones for independent review. For takeover after parent exit add `--outlive-parent` at launch. For late requests check `parent` and `die_with_parent` first.
+
+- Run `hc run --bg --json --name <name> --cwd '<dir>' <interactive CLI and first task>` separately per child. If pre-send verification is required, launch an authorized empty session, verify, then send at a ready prompt. Avoid early template delivery. Omit standalone `--` and one-shot modes. Use the returned `tN` or `machine/tN` for every later command. Names can be reused. Never stop or restart the core unless asked.
+- Windows PowerShell: single-quote paths, prompts and comma lists. Expand home explicitly. Put complex prompts in files. Under Codex prefix rules use separate bare `hc` commands without pipes or redirects. See [Windows host notes](references/cli-specs.md#windows-hosts) for shims and agy.
+- Verify `hc get --json <t>` (launch `cwd`, current `foreground.cwd` when available, argv, delivery if present) and `hc read <t>`. Confirm the active worktree before reusing a writer. Check active model and effort, especially the agy status bar. Flag unverified tiers. Stop on a mismatch.
 
 ## 3. Wait and steer
 
-Use `hc wait <t>` or, for attached children, `hc wait --children any` / `all`. Inspect the address that generated the event. A timeout means check progress via `hc read --lines 40 <t>` and wait again if working. On `reason: message` let the host deliver the message. Treat messages as claims to verify. An immediate `idle` with turn 0 can be startup. Read the screen for activity, dialogs and errors.
+For a Windows agy lead only, optimize short, independent, read-only replies from fresh disposable local pi or opencode mini sessions with explicit provider, model and tier. After all required checks, skip routine `hc ls`. Where supported, launch ready children together, then batch get and read. Keep commands separate. Skip wait per address only for a completed first turn with matching reply and settled prompt. Reject prompt echoes. Resolve conflicting snapshots or pending work normally. Batch cleanup only across accepted disposable addresses.
+
+Normally use `hc wait <t>` and inspect the reply. Use `hc wait --children any` or `all` only when the attached set matches the intended batch. Check the event address. On timeout check `hc read --lines 40 <t>` and wait again if progressing. On `reason: message` return control for delivery. Verify claims. Inspect dialogs and errors. Even `ended: true` with `idle` at turn 0 can be startup.
 
 Before following up, check `hc get <t>` for a live terminal and `status.state`, then inspect the prompt.
 
@@ -36,4 +39,4 @@ Before following up, check `hc get <t>` for a live terminal and `status.state`, 
 
 ## 4. Accept and release
 
-Check the actual deliverable, diff and tests against the latest decision. Keep recurring reviewers as requested. For [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user), give the attach command and lifetime limits, then stop sending. For disposable terminals you created, run `hc kill <t>` if live, then `hc rm <t>` separately. Recover artifacts and check retention before removing a temporary worktree.
+Check deliverables, diffs and tests against current decisions. Retain recurring reviewers as requested. For [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user), give the attach command and lifetime limits, then stop sending. For disposable terminals you created, run `hc kill <t>` if live. Run `hc rm <t>` only once finished. Recover artifacts and check retention before removing a temporary worktree.

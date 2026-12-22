@@ -40,10 +40,18 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 
 - **任务交接**。优先引用已有文档。多轮协作可在 `.hc/<task-id>/` 或约定位置使用[任务书和报告](skills/hc-baton/references/task-delegation.md)。中断后，主 Agent 先核实现有工作再决定是否重新委派。
 - **临时接管**。随父进程退出的子终端即使已连接也会同时关闭。可以保持父进程运行并立即接管，或将任务[交接到新会话](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user)。
-- **个人选型**。可将[配置模板](skills/hc-voices/templates/voices.local.example.md)复制到 `~/.config/herdr-ensemble/voices.local.md`。只填资源清单即可开始，也可以沿用旧版 R1–R4 表格。你维护资料，主 Agent 在派工时选型。
+- **个人选型**。可将[配置模板](skills/hc-voices/templates/voices.local.example.md)复制到 `~/.config/herdr-ensemble/voices.local.md`。只填 Inventory 即可开始，也可以沿用旧版 R1–R4 表格。硬性限制与授权范围写入 Policies，排序偏好写入 Preferences。旧配置中的明确限制继续生效。
 - **协作记录**。每次协作可在 `.hc-chorus/<run-id>/` 下用[任务树](skills/hc-chorus/templates/tree.md)记录依赖。旧任务沿用原路径。逐个确认执行者能读取输入、写回结果和访问 Git 元数据。
 
 [Windows 工作树实测](skills/hc-baton/references/ops-and-recovery.md)中，pi 和 opencode mini 能直接提交。codex 和 agy 写出了本地文件，但 Git 访问受限，后续由主 Agent 组织回收。实际权限取决于当前沙箱，覆盖范围见[路线图](docs/roadmap.md)。
+
+## 个人派工规则
+
+要让已指定模型的任务也遵守个人策略，安装 `hc-voices`，并在每个担任主 Agent 的宿主用户指令中加入以下内容。
+
+> 通过 hc 委派 Agent 前，先用 hc-voices 核对适用策略，包括已指定模型、团队或模板的任务。把限制和授权范围传给 hc-chorus 与 hc-baton。派工前取得必要同意，重试、切换备用模型或追加任务时核对剩余授权。配置变化或恢复任务后重新核实。
+
+同一次协作可以复用策略核对结果，每次派工都要确认实际模型和剩余授权。这些指令由主 Agent 执行。工作流之外的直接调用遵循客户端自身的控制规则。
 
 ## 维护者回归检查
 
@@ -54,6 +62,7 @@ powershell -NoProfile -File .\tests\smoke.ps1 -CheckIndex
 ```
 
 默认检查 CLI 帮助与选项、opencode 启动脚本、技能名称与描述、双语 README、文档和技能包的本地文件链接，以及体积限制（入口 5200 字节，每个参考或模板 7500 字节）。
+脚本还检查公开模板的六个章节，以及 baton 和 chorus 是否直接引用个人配置路径。
 
 - `-LiveHcTest` 使用三个临时终端验证实际输出、退出码 0 和 17、运行中终止及清理。
 - 发布文件暂存后运行 `-CheckIndex`。双语 README、`docs/` 和 `skills/` 下的 Markdown 或冒烟脚本若遗漏暂存或与暂存内容不一致，检查会失败。两个开关可组合使用。

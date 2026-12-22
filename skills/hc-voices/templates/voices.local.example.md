@@ -9,9 +9,21 @@ Copy the sections you use to `~/.config/herdr-ensemble/voices.local.md`. Keep pr
 | pi | <provider> | <id> | <family> | <supported tiers> | file reading | <subscription or usage> |
 | codex | <provider> | <slug> | <family> | <supported tiers> | <sandbox tested> | <terms> |
 
+## Policies
+
+Define hard limits here. Replace or remove the example rows. Each rule applies to every matching route, including aliases, direct requests, templates and fallbacks.
+
+| Resource | Usage | Approval | Scope |
+| --- | --- | --- | --- |
+| <CLI> / <model family> | Exceptional | Required | Per invocation |
+| <model ID> on any CLI | Prohibited | — | All tasks |
+| <CLI> / <provider> | Normal | None | Within the agreed task |
+
+Prefer eligible alternatives to exceptional resources. Exclude prohibited choices. A normal row leaves other applicable restrictions in force. Specify any hard budget, isolation or routing requirements below the table. A single-use approval covers one dispatch to one worker. A retry or follow-up needs fresh consent unless the user explicitly approved a broader scope. Track consent in the active conversation.
+
 ## Preferences
 
-- Prefer <subscription or latency goal> for scouting. Spend up to <limit> on review.
+- Prefer <subscription or latency goal> for scouting. Aim for <target cost> on review.
 - Choose <quality or speed> when several candidates qualify.
 
 ## Knowledge

@@ -4,6 +4,11 @@ Common `hc run --bg --json --name <name> --cwd '<dir>'` and Windows quoting/path
 
 Placeholders: `<provider>` = provider key; `<model_id>` = provider-scoped ID (may contain `/`); `<slug>` = exact catalog slug; `<level>` = thinking/reasoning/effort tier.
 
+## Windows hosts
+
+- Under an agy **lead**, if the current sandbox denies the hc pipe (OS error 5), use the host's permission flow for affected standalone hc calls. Keep PATH and file checks separate. Confirm delivery and side effects before retrying uncertain launches or sends.
+- For short Windows agy checks with pinned pi or opencode mini, skip unrelated config and catalog lookups after resolving policy, tools, isolation and routing. Use bare `pi` when available. Resolve opencode via `where.exe opencode` and inspect the selected shim. Reuse the resolved exe only within the same run and environment. Skip redundant `Test-Path`. Resolve afresh on changes, ambiguity or failure.
+
 ## 1. Provider / Model / Lookup Matrix
 
 | CLI | Provider | Model | Thinking / Effort | Config / Fast Lookup |
@@ -31,7 +36,7 @@ hc run --bg --json --name <name> --cwd '<dir>' '<opencode.exe>' mini --standalon
 - First `/` separates `<provider>` from `<model_id>`; subsequent `/` stay in `<model_id>`.
 - `--standalone` isolates the server; `--agent <name>` picks an agent (e.g. read-only/plan). `-p` aliases `--prompt` (not print mode), but write `--prompt`.
 - On Windows, pass the real `opencode.exe` parsed from `opencode.cmd` wrapped in `'...'`; never embed `"` in `--prompt` (`Unexpected positional arguments`).
-- Post-turn OSC 7501 state defaults to `idle` (`terminal-results` experimental flag is off by default; if enabled, unread/unfocused turns report `done`). Status bar omits `#<level>` — verify variant via `hc get <t>` `argv` + error-free run.
+- Post-turn state defaults to `idle` (unread turns may report `done` with `terminal-results`). The status bar omits `#<level>`. Report the variant as requested in `hc get` argv and the observed outcome. Runtime confirmation needs separate evidence.
 
 ### `codex`
 ```powershell
@@ -45,13 +50,13 @@ hc run --bg --json --name <name> --cwd '<dir>' codex --no-daemon [-s read-only|w
 ```powershell
 hc run --bg --json --name <name> --cwd '<dir>' agy --no-server (--model <slug> | --model <family> --effort <level>) [--settings '<json-file>'] -i '<task>'
 ```
-- Levels: `none|low|medium|high|xhigh|max`. Never mix an effort-suffixed `<slug>` with a conflicting `--effort` (`conflicts with --effort`). Always use `-i`, never `-p`.
+- Levels: `none|low|medium|high|xhigh|max`. Never mix an effort-suffixed `<slug>` with a conflicting `--effort` (`conflicts with --effort`). Use `-i` when supplying an authorized initial task. For pre-send verification see section 3. Avoid print mode (`-p`).
 - Startup may briefly report `blocked, turn 0` (`auth`); fresh directories/worktrees may prompt folder trust — inspect via `hc read <t>` before confirming (`hc keys <t> enter`).
 - `--mode plan` does not block writes. For soft read-only without changing global settings, pass a JSON file via `--settings '<json-file>'` (`{"permissions":{"deny":["write_file(*)","command(regex:git (commit|push)( .*)?)","command(regex:gh( .*)?)"]}}`; Windows shells require `regex:` for command prefixes; `edit_file(*)` is ignored) and verify `git status` afterward.
 - Never stage non-worktree directories under `~/.gemini/antigravity-cli/brain/` (conversation-scoped writes are rejected).
 
 ## 3. Model Verification & `hc templates`
 
-- **Fail-fast (`pi`, `opencode mini`, `codex`)**: When the user gave explicit provider/model/level, launch directly and inspect configs only on error (`Model unavailable`/`Variant unavailable`). Compare `hc get <t>` `argv`, the visible model and error-free completion. Distinguish requested flags from runtime confirmation when the UI omits a tier. Treat mismatches as failures.
-- **`agy` verification**: Pre-check explicit IDs against `agy models` (unless already checked this session). Keep pinned IDs fixed. Resolve unambiguous family requests within the user's discretion and report the selected slug. Surface conflicts before switching. Newer `-p` paths reject unknown IDs, but interactive `-i` / older paths can still fall back silently — always confirm active model/effort in `hc read <t>` bottom status bar (`kill`/`rm` by address and rerun on mismatch).
+- **Fail-fast (`pi`, `opencode mini`, `codex`)**: Once the caller's routing and approval checks pass, launch explicit provider/model/level choices directly. Inspect configs on error (`Model unavailable`/`Variant unavailable`). Compare `hc get <t>` `argv`, the visible model and error-free completion. Distinguish requested flags from runtime confirmation when the UI omits a tier. Treat mismatches as failures.
+- **`agy` verification**: Pre-check explicit IDs against `agy models` (unless already checked this session). Keep pinned IDs fixed. Resolve family requests within the user's discretion and report the selected slug. Interactive launches can fall back silently. For a required pre-send check, omit `-i '<task>'` and launch interactively with the authorized slug alone. Confirm active model and effort in the `hc read <t>` status bar before sending. On mismatch stop, report and recheck authorization before any retry.
 - **`hc templates`**: Check `hc templates` (`~/.config/herdr-core/templates/*.md`) for recurring fixed roles (e.g. `reviewer`). Template launches manage 60s readiness retry and launch-task tracking natively, avoiding `turn: 0` immediate-idle false-finishes.
