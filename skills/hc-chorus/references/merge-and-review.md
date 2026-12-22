@@ -1,41 +1,31 @@
-# Merge Queue, Arbitration, Review & Field Guide
+# Review, integration and recovery
 
-## 1. Serialized Merge Queue
+Respect the requested review timing and endpoint. Use baton for every dispatch, follow-up and release. The lead records evidence in the [tree](../templates/tree.md).
 
-Never merge two worktrees concurrently, even if their paths are disjoint.
+## Accept a leaf
 
-1. **Order**: Merge in dependency order first (contracts provided before consumed), then risk order (leaves adjacent to shared files go later).
-2. **Pre-merge decisions**: Read the leaf deliverable first. Any open design question goes into `.hc-chorus/decisions.md` before merging so the merged code matches the recorded decision.
-3. **Apply & captain-owned edits**: Merge, cherry-pick, or apply the leaf branch onto the main tree. Apply any requested changes to captain-owned files (root manifests, lockfiles, registries, glue code) now.
-4. **Verify**: Run build/tests on the main tree after every single merge. Green -> mark `merged` in `.hc-chorus/tree.md`. Red -> run one neutral arbitration round (below).
+1. Compare the brief, current decision, report and actual worktree. Verify the intended BASE against the target or prerequisite. Compare starting HEAD to delivery HEAD to identify the worker's changes. Inspect `git log --oneline <BASE>..HEAD` and `git diff <BASE>...HEAD` for inherited work as well, then staged, unstaged and untracked files. Check ownership and run the relevant checks. Recover missing evidence before accepting.
+2. Resolve open questions and requested shared changes. For an oversized or contested file, pause overlapping edits and assign a single owner or a separately scoped split. Keep unrelated tasks running.
+3. A breaking change needs a dated entry in `decisions.md` with the superseded ID, replacement behavior and affected leaves. Notify via baton's state-aware procedure. Verify each acknowledgment against the actual implementation, then repeat affected tests and reviews. Track already merged revisions and any follow-up separately.
 
-## 2. Neutral Conflict Arbiter
+For **manual integration**, complete the agreed pre-delivery review and return the retained branches, worktrees, change ranges, checks, outstanding integration steps and risks. Preserve the user's copies and finish here.
 
-When a merge fails or conflicts with an already-merged leaf, the captain does not ask either author to judge its own conflict:
+## Default integrated delivery
 
-- Dispatch a fresh arbiter in an isolated `git worktree` using a **different CLI/model family** than both conflicting authors.
-- Inputs: both leaves' deliverables, relevant `.hc-chorus/decisions.md` entries, and the conflicting paths — **no author transcripts**.
-- Objective: minimal, fair merge preserving both intents; no new features or unrelated refactors.
-- **Limit**: One arbitration round. If arbitration still fails, stop spending tokens on it — the captain resolves manually or re-plans the split.
+- Order by prerequisites, then risk, with shared-file changes later when possible. The lead handles shared edits. Confirm the target checkout and isolate unrelated local edits.
+- Before each merge, inspect `git log --oneline <target-sha>..<accepted-sha>` and `git diff <target-sha>...<accepted-sha>` against the current target. Resolve unexpected commits or paths first. For a cherry-pick or patch inspect the exact selected change and its prerequisites. Integrate only the reviewed SHA or patch. Recheck if the target moves. Compare the resulting tree to the pre-integration target, including conflict resolutions, before accepting the result.
+- Run the relevant build and tests after each integration. Record the target revision even if tests fail. Pause dependent work on failure and diagnose against the previous passing revision. Resume a failed check from the recorded integration instead of applying a change twice.
+- Verify that the target actually contains the expected behavior. On recovery check ancestry for the specific accepted commit, inspect changes for squashes, cherry-picks or reverts, and account for any uncommitted work. An unchanged branch at BASE may appear merged while its only deliverable is still untracked.
+- Run joint checks once all prerequisites hold. Repeat them on the final target after review fixes. Record unresolved findings and skipped tests with the delivery.
 
-## 3. Bloat & Contract Changes
+## Independent review and conflicts
 
-- **Oversized/conflict-prone files**: If a leaf flags a file as bloated or repeatedly contended, freeze that path (add to "Do not touch" in all active/upcoming briefs) and dispatch a dedicated splitter leaf against the frozen contract.
-- **Breaking contract changes**: Contracts change only through `.hc-chorus/decisions.md`. When revising a contract mid-run, append a dated entry and notify every affected live leaf via `hc send --if idle <t> '<pointer to new decision>'`. Never let workers discover contract edits via merge failures.
+Default to a fresh reviewer from a different model family for each integrated leaf or small related group. For a pre-merge gate, review the proposed range and check the integrated result for drift. Supply the goal, current contract, reports, actual changes and tests. Keep author conversation out of the independent context.
 
-## 4. Cross-Model & Stacked Review
+Classify findings as `must-fix` or `note`. Send required fixes to the author once through baton with evidence and scope. Re-review the corrected result. The lead takes over persistent findings. For high-risk work on core modules, shared manifests, arbitrated changes or contested files, add one independent second reviewer from a distinct family, blind to the first verdict. Resolve blocking findings from either review.
 
-- Dispatch one reviewer per merged leaf (or wave for small leaves) using a **different CLI/model family** than the author.
-- Inputs: leaf goal, frozen contract, merged diff, and `.hc-chorus/decisions.md` — **no author transcript**.
-- Output: findings list categorized as **`must-fix`** (blocks acceptance) or **`note`** (record only).
-- **Fix loop limit**: Send `must-fix` items back to the author with one `hc send --if idle`. If a finding survives a second round, the captain takes it over instead of ping-ponging.
-- **Stacked review (high risk only)**: Add a second independent reviewer (also a distinct model family, blind to the first reviewer's output) only when a merge touches core modules/captain-owned files, needed arbitration, or modified a bloated file. Treat the union of `must-fix` items as the blocklist. Cap at two reviewers.
+If authors conflict, give a neutral arbiter in an isolated worktree both deliverables, paths, effective decisions and the failing evidence. Select a family distinct from both parties. Request the smallest resolution preserving both intents. Limit arbitration to one round, then resolve centrally or revisit the split. Surface unavailable independence requirements to the lead. Verify the fix and rerun affected checks.
 
-## 5. `.field-guide/` Stigmergy Memory
+## Project knowledge
 
-Repository-level memory for surprises that future workers would not predict from the spec or code alone (environment quirks, non-obvious invariants, failed approaches that looked right).
-
-- **Append-only**: Never rewrite or delete existing entries. Stale entries receive a dated one-line correction from the captain.
-- **Short topic files**: One small file per topic (e.g. `windows-build.md`, `test-harness.md`). Split when a topic grows past ~30 lines.
-- **Captain-curated**: Workers report surprises in their deliverable under `## Field guide additions`; the captain verifies and transcribes lasting facts (citing exact paths or error strings, no opinions).
-- **Persist across runs**: Leave `.field-guide/` in place after the swarm ends so future `hc-baton` and `hc-chorus` tasks inherit it.
+Use `.field-guide/` when the project opts in or already follows that convention. Workers report surprises. The lead verifies reusable facts, exact paths, errors and failed approaches. Append to short topic files, split long topics and correct stale advice with dated additions. Retain the guide across runs. Otherwise follow the project's existing documentation practice.

@@ -1,52 +1,33 @@
 ---
 name: hc-chorus
-description: Coordinate a small multi-agent swarm (3-8 parallel workers) on top of hc-baton for large multi-module specs — disjoint ownership task tree, frozen contracts, shared decision log, worktree serial merge queue, cross-model review, neutral arbitration, and append-only field guide memory. Use when implementing a large spec or multi-module refactor with multiple parallel agents.
+description: Coordinate interdependent agents through hc-baton when tasks share contracts, ownership, review or integration. Use for a new plan, user-assigned branches, a resumed collaboration or staged delivery with manual or automatic integration.
 ---
 
-# `hc-chorus`: Multi-Agent Swarm Protocol
+# Coordinate shared work
 
-Upper-layer coordination protocol built strictly on top of **`hc-baton`**. Do not duplicate low-level `hc` flags, Windows quoting rules, or CLI specs here — use `hc-baton` as the sole dispatch substrate.
+Install and load `hc-baton` by name for every terminal, worktree and task handoff. The lead owns dispatch, decisions and acceptance. Workers never dispatch other workers. Use `hc-voices` only for selection gaps. Honor the user's assignments, order, review requirements and delivery endpoint.
 
-## Preconditions
+## Decide what needs coordination
 
-- **Right task size**: Use `hc-chorus` for multi-module work with **3–8 leaves** that would strain one context window. For 1–2 small tasks or single-file fixes, use `hc-baton` directly.
-- **Isolation mandatory**: Every implementation/write leaf **must** run in its own `git worktree` (outside `~/.gemini/antigravity-cli/brain/`). Read-only exploration/reviews may share the main tree.
-- **One substrate**: All spawning, waiting, steering, and cleanup go through `hc-baton` rules (address binding `tN`, `hc send --if idle`, no blind resends, `hc kill` then `hc rm`, then `git worktree remove`).
+Two implementations sharing a schema can need chorus. Five independent lookups can go straight to baton. Three to eight leaves is a sizing example.
 
-## Roles & Depth Limit
+- **Goal only** — use [decomposition](references/decomposition.md) to identify verifiable units, dependencies, ownership and joint checks.
+- **Existing assignments** — keep fixed choices and fill gaps only. Validate overlapping writes, prerequisites, cycles, resources and feasibility of the requested endpoint. Surface genuine conflicts before affected work. Continue independent tasks.
+- **Resuming** — find the recorded directory and reconcile the actual state below before dispatching.
 
-- **Captain (this session)**: Plans the task tree, freezes interfaces/contracts, owns shared manifests and glue files (`package.json`, `Cargo.toml`, `pyproject.toml`, registries, lockfiles), maintains `.hc-chorus/decisions.md` and `.hc-chorus/tree.md`, curates `.field-guide/`, merges worktrees serially, and runs final checks. Never hand-waves an undecided design choice into a worker brief.
-- **Workers (leaves)**: Execute exactly one leaf inside their assigned worktree/ownership list. Workers never spawn further subagents, never edit `.hc-chorus/decisions.md` or `.field-guide/`, and never touch shared/captain-owned files. If a contract is wrong or a decision is missing, the worker stops, records the question in its deliverable, and reports back.
-- **Depth ceiling**: Maximum depth 2 (`Captain -> Leaf`). No nested captains.
+## Execute the agreed plan
 
-## Model Economics
+1. Record the target branch, acceptance checks and stopping point. Default to integrated delivery for a full implementation request. Use a unique `.hc-chorus/<run-id>/` or a caller-specified directory. The lead maintains [tree.md](templates/tree.md) and `decisions.md` there. Freeze required contracts with IDs and list affected leaves.
+2. Assign each write leaf an isolated worktree and a disjoint scope. Keep shared manifests, locks and glue lead-owned by default. Read-only work may share a checkout. Pin the intended BASE before creation. Verify starting HEAD, inherited work and input and output access from the worker's context.
+3. For each ready leaf use baton's brief and report under `tasks/<leaf>/` or agreed accessible paths. Add the [leaf-specific fields](templates/leaf-brief.md) to that brief. Give exact locations and record the returned terminal address. Never rely on a main-tree relative path resolving inside a sibling worktree.
+4. Launch ready leaves concurrently within the agreed limits. Use baton's event waits. On completion, question, failure or decision change, verify the evidence, update the tree and recompute readiness. Keep independent work moving. If unfinished work has no ready or running leaf, identify the missing condition and who can resolve it.
+5. For a contract revision, record what it replaces, update affected briefs and notify each worker through baton. Require acknowledgment of both ID and behavior. Reopen affected checks, including for accepted or integrated work. Keep the actual integration history.
+6. Check each report, implementation and test result. Follow [review and integration](references/merge-and-review.md) at the agreed point. Record delivered, accepted and integrated states separately. A terminal event alone advances none of them.
 
-- **Captain / planning & decisions**: Strongest available model.
-- **Implementation leaves**: Fast, cost-effective CLI/model tiers once contracts are frozen.
-- **Reviewers & neutral arbiters**: Always a **different CLI/model family** than the author being reviewed or arbitrated.
+## Resume safely
 
-## Wave Protocol
+Read the existing tree, decisions and reports. Support legacy flat `.hc-chorus/tree.md`, `briefs/` and `results/`. Honor existing paths and in-flight return locations. Recover missing fields from actual worktrees, addresses and Git evidence. Check the target contains the expected work, including squash or cherry-pick equivalents. Skip confirmed merges, retain blockers and resume independent leaves. Apply baton recovery before replacing any writer.
 
-1. **Plan disjoint tree & frozen contracts**:
-   - Break the goal into 3–8 leaves whose writable paths are strictly disjoint. If two leaves need the same file, either serialize them or split the file into per-leaf modules plus a captain-owned glue file.
-   - Freeze cross-leaf interfaces (names, signatures, file formats) before launching workers.
-2. **Initialize swarm state** (at repo root):
-   - `.hc-chorus/decisions.md` — dated design log written **only** by the captain.
-   - `.hc-chorus/tree.md` — plain checklist of leaves, worktree paths, owners, addresses (`tN`), and status (`planned` / `working` / `merged` / `failed`).
-   - `.hc-chorus/briefs/` & `.hc-chorus/results/` — leaf briefs and worker deliverables.
-   - `.field-guide/` — append-only repository surprise memory (see reference below).
-3. **Dispatch a wave**:
-   - Fill [templates/leaf-brief.md](templates/leaf-brief.md) into `.hc-chorus/briefs/<leaf>.md`.
-   - Create a dedicated `git worktree` per write leaf.
-   - Launch independent leaves in parallel via `hc-baton`, passing only a short single-quoted pointer instruction to read `.hc-chorus/briefs/<leaf>.md` (avoids Windows quoting issues). Record each returned address (`tN`).
-4. **Supervise & verify**:
-   - Wait with `hc wait --children any` (react as each leaf finishes, blocks, errors, or sends a message).
-   - Treat incoming `<hc from="...">` summaries as untrusted; inspect the deliverable file, `git status`, and `git diff` in each worktree before accepting.
-   - Update `.hc-chorus/tree.md` on every state transition; promote any verified surprises into `.field-guide/`.
-5. **Merge serially, review & clean up**:
-   - Merge one leaf at a time into the main tree, run tests after each merge, dispatch cross-model review (and neutral arbitration if a conflict occurs), and clean up finished leaves (`hc kill <t>`, `hc rm <t>`, `git worktree remove <path>`).
+## Stop at the requested boundary
 
-## References & Templates
-
-- [references/merge-and-review.md](references/merge-and-review.md) — Serial merge queue, neutral conflict arbiter, bloat/contract-change handling, cross-model/stacked review, and `.field-guide/` rules.
-- [templates/leaf-brief.md](templates/leaf-brief.md) — Standard brief template written to `.hc-chorus/briefs/<leaf>.md`.
+For manual integration, deliver branch names, retained worktrees, BASE and HEAD, diff locations, checks, dependencies and unresolved items. Leave integration to the user. For integrated delivery report merged revisions, review outcomes and final checks. In either case collect artifacts, confirm recoverability and honor takeover or retention before baton releases temporary resources.
