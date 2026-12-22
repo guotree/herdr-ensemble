@@ -1,6 +1,6 @@
 # Child CLI Launch Specs & Model Verification
 
-Common `hc run --bg --json --name <name> --cwd '<dir>'` and Windows quoting/path rules live in `SKILL.md` §2. Paths shown with `~` below require `$env:USERPROFILE\...` (full path) in `read_file` and PowerShell single-quoted strings.
+Common `hc run --bg --json --name <name> --cwd '<dir>'` and Windows quoting/path rules live in [the launch guide](../SKILL.md). Paths shown with `~` below require `$env:USERPROFILE\...` (full path) in `read_file` and PowerShell single-quoted strings.
 
 Placeholders: `<provider>` = provider key; `<model_id>` = provider-scoped ID (may contain `/`); `<slug>` = exact catalog slug; `<level>` = thinking/reasoning/effort tier.
 
@@ -12,17 +12,17 @@ Placeholders: `<provider>` = provider key; `<model_id>` = provider-scoped ID (ma
 | `opencode mini` | Embedded in `-m` (first `/` splits) | `-m <provider>/<model_id>[#<level>]` | `#<level>` suffix | `~/.config/opencode/opencode.jsonc` (`opencode models` last resort: ~10–15s, omits `#<level>`) |
 | `codex` | `-c 'model_provider="<provider>"'` / `-p <profile>` (or `config.toml`) | `-m <slug>` (no provider prefix) | `-c 'model_reasoning_effort="<level>"'` | `codex debug models` + `~/.codex/config.toml` (+ `model_catalog_json`) |
 | `agy` | Account catalog (Gemini + Claude) | `--model <slug>` or `--model <family>` | Encoded in `<slug>` OR `--effort <level>` | `agy models` |
-| `hermes` | `--provider <provider>` (default `auto`, `providers:` key, or `custom` + `--base-url`) | `-m <model_id>` (no custom provider prefix) | `--reasoning <level>` | `~/AppData/Local/hermes/config.yaml` (never `hermes model` non-interactively) |
 
 ## 2. Launch Templates & CLI-Specific Gotchas
 
 ### `pi`
 ```powershell
-hc run --bg --json --name <name> --cwd '<dir>' pi [--provider <provider>] --model <model_id> --thinking <level> [--tools read,grep,find,ls] [--no-session] [--no-skills] '<task>'
+hc run --bg --json --name <name> --cwd '<dir>' pi [--provider <provider>] --model <model_id> --thinking <level> [--tools 'read,grep,find,ls'] [--no-session] [--no-skills] '<task>'
 ```
 - Levels: `off|minimal|low|medium|high|xhigh|max` (check `thinkingLevelMap` in `models.json`; unsupported levels map to `null`).
 - `--model` supports pattern/fuzzy matching; prefer split `--provider <provider> --model <model_id>` for custom providers or when `<model_id>` contains `/` (combined form splits on the first `/`).
-- Bare `pi` works on Windows (`pi.cmd`). Default tools include `bash` and `powershell`, so strict read-only checks need `--tools read,grep,find,ls` plus `--no-session` and `--no-skills`.
+- Bare `pi` works on Windows (`pi.cmd`). Default tools include `bash` and `powershell`, so restrict built-in tools for scouting with `--tools 'read,grep,find,ls'` plus `--no-session` and `--no-skills`. Extensions can still load. Require an OS sandbox when tool filtering is insufficient.
+- Post-turn OSC 7501 state stays `done` until abort/reset (does not revert to `idle`); on `hc 0.1.23`, verify the prompt via `hc read <t>` and send follow-ups without `--if`.
 
 ### `opencode mini`
 ```powershell
@@ -31,6 +31,7 @@ hc run --bg --json --name <name> --cwd '<dir>' '<opencode.exe>' mini --standalon
 - First `/` separates `<provider>` from `<model_id>`; subsequent `/` stay in `<model_id>`.
 - `--standalone` isolates the server; `--agent <name>` picks an agent (e.g. read-only/plan). `-p` aliases `--prompt` (not print mode), but write `--prompt`.
 - On Windows, pass the real `opencode.exe` parsed from `opencode.cmd` wrapped in `'...'`; never embed `"` in `--prompt` (`Unexpected positional arguments`).
+- Post-turn OSC 7501 state defaults to `idle` (`terminal-results` experimental flag is off by default; if enabled, unread/unfocused turns report `done`). Status bar omits `#<level>` — verify variant via `hc get <t>` `argv` + error-free run.
 
 ### `codex`
 ```powershell
@@ -49,17 +50,8 @@ hc run --bg --json --name <name> --cwd '<dir>' agy --no-server (--model <slug> |
 - `--mode plan` does not block writes. For soft read-only without changing global settings, pass a JSON file via `--settings '<json-file>'` (`{"permissions":{"deny":["write_file(*)","command(regex:git (commit|push)( .*)?)","command(regex:gh( .*)?)"]}}`; Windows shells require `regex:` for command prefixes; `edit_file(*)` is ignored) and verify `git status` afterward.
 - Never stage non-worktree directories under `~/.gemini/antigravity-cli/brain/` (conversation-scoped writes are rejected).
 
-### `hermes`
-```powershell
-hc run --bg --json --name <name> --cwd '<dir>' hermes chat --cli [--provider <provider> -m <model_id>] --reasoning <level> [--max-turns <N>] [--run-budget <seconds>] [--source tool] (-q '<task>' | --query-file '<path>')
-```
-- Levels: `none|minimal|low|medium|high|xhigh|max|ultra`. `--cli` forces classic REPL and OSC 7501 status.
-- Prefer `--query-file '<path>'` (mutually exclusive with `-q`) for complex/quoted/multiline tasks — zero shell interpretation on Windows.
-- Omit `-m`/`--provider` for default. Use `--max-turns`/`--run-budget` as runaway guards and `--source tool` to keep runs out of personal session lists.
-- Ignores `hc interrupt` — stop a turn with `hc keys <t> ctrl+c` (stays live, reports `idle`). Mid-turn `hc send` (without `--if idle`) redirects (`display.busy_input_mode: interrupt`).
-
 ## 3. Model Verification & `hc templates`
 
-- **Fail-fast (`pi`, `opencode mini`, `codex`, `hermes`)**: When the user gave explicit provider/model/level, launch directly and inspect configs only on error (`Model unavailable`/`Variant unavailable`). Verify via `hc get <t>` `argv` + error-free completion (visible screen mismatch = failure).
-- **`agy` verification**: Pre-check explicit IDs against `agy models` (unless already checked this session). Map only unambiguous same-family naming mismatches and report the deviation; else ask the user. Newer `-p` paths reject unknown IDs, but interactive `-i` / older paths can still fall back silently — always confirm active model/effort in `hc read <t>` bottom status bar (`kill`/`rm` by address and rerun on mismatch).
+- **Fail-fast (`pi`, `opencode mini`, `codex`)**: When the user gave explicit provider/model/level, launch directly and inspect configs only on error (`Model unavailable`/`Variant unavailable`). Compare `hc get <t>` `argv`, the visible model and error-free completion. Distinguish requested flags from runtime confirmation when the UI omits a tier. Treat mismatches as failures.
+- **`agy` verification**: Pre-check explicit IDs against `agy models` (unless already checked this session). Keep pinned IDs fixed. Resolve unambiguous family requests within the user's discretion and report the selected slug. Surface conflicts before switching. Newer `-p` paths reject unknown IDs, but interactive `-i` / older paths can still fall back silently — always confirm active model/effort in `hc read <t>` bottom status bar (`kill`/`rm` by address and rerun on mismatch).
 - **`hc templates`**: Check `hc templates` (`~/.config/herdr-core/templates/*.md`) for recurring fixed roles (e.g. `reviewer`). Template launches manage 60s readiness retry and launch-task tracking natively, avoiding `turn: 0` immediate-idle false-finishes.
