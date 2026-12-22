@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [switch]$LiveHcTest
+    [switch]$LiveHcTest,
+    [switch]$CheckIndex
 )
 
 # Maintainer regression check for herdr-ensemble (Windows PowerShell 5.1+).
@@ -8,7 +9,7 @@ param(
 # Safe and read-only unless -LiveHcTest is explicitly passed.
 
 Set-StrictMode -Version Latest
-$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Stop'
 
 $script:PassCount = 0
 $script:WarnCount = 0
@@ -34,6 +35,9 @@ function Invoke-Capture {
         [string[]]$Arguments = @()
     )
     try {
+        # Windows PowerShell wraps native stderr in ErrorRecord objects even
+        # when a CLI intentionally prints its help there.
+        $ErrorActionPreference = 'Continue'
         $output = & $Command @Arguments 2>&1 | Out-String
         $code = $LASTEXITCODE
         return [pscustomobject]@{
@@ -60,15 +64,17 @@ function Test-FlagsInHelp {
         [switch]$OptionalCli
     )
     $res = Invoke-Capture -Command $Command -Arguments $HelpArgs
-    if (-not $res.Ok -and [string]::IsNullOrWhiteSpace($res.Output)) {
-        $level = if ($OptionalCli) { 'WARN' } else { 'FAIL' }
+    $level = if ($OptionalCli) { 'WARN' } else { 'FAIL' }
+    if (-not $res.Ok) {
         Write-CheckResult -Status $level -Label $Label -Detail ("command failed (exit {0})" -f $res.Code)
         return
     }
     $missing = @()
     foreach ($flag in $RequiredFlags) {
         $escaped = [regex]::Escape($flag)
-        if ($res.Output -notmatch $escaped) {
+        # Match a declared option or command, including "-m, --model".
+        $declaration = '(?m)^[ \t]*(?:-{1,2}[\w-]+,[ \t]*)*' + $escaped + '(?=[\s,=]|$)'
+        if ($res.Output -cnotmatch $declaration) {
             $missing += $flag
         }
     }
@@ -76,8 +82,47 @@ function Test-FlagsInHelp {
         Write-CheckResult -Status 'PASS' -Label $Label -Detail ("all flags present: {0}" -f ($RequiredFlags -join ', '))
     }
     else {
-        $level = if ($OptionalCli) { 'WARN' } else { 'FAIL' }
         Write-CheckResult -Status $level -Label $Label -Detail ("missing flags: {0}" -f ($missing -join ', '))
+    }
+}
+
+function Test-HcSendHelp {
+    param([Parameter(Mandatory = $true)]$HelpResult)
+
+    $label = 'hc send --if done'
+    if (-not $HelpResult.Ok) {
+        Write-CheckResult -Status 'FAIL' -Label 'hc send flags' -Detail ("help failed (exit {0})" -f $HelpResult.Code)
+        Write-CheckResult -Status 'WARN' -Label $label -Detail 'could not verify supported states'
+        return
+    }
+
+    # Capture the option and wrapped lines up to the next flag. Only the
+    # enumerated choices count, even if the description mentions "done".
+    $option = '(?ms)^[ \t]*(?:-\w,[ \t]*)?--if(?=\s|=|$).*?(?=^[ \t]*-{1,2}[a-zA-Z]|\z)'
+    if ($HelpResult.Output -cnotmatch $option) {
+        Write-CheckResult -Status 'FAIL' -Label 'hc send flags' -Detail 'missing --if option'
+        return
+    }
+    $ifHelp = $Matches[0]
+    Write-CheckResult -Status 'PASS' -Label 'hc send flags' -Detail 'found --if option'
+    if ($ifHelp -notmatch '\[\s*possible\s+values:\s*([^\]]+)\]') {
+        Write-CheckResult -Status 'FAIL' -Label 'hc send --if idle' -Detail 'could not verify --if choices'
+        return
+    }
+
+    $states = $Matches[1].Trim() -split '\s*,\s*'
+    if ($states -cnotcontains 'idle') {
+        Write-CheckResult -Status 'FAIL' -Label 'hc send --if idle' -Detail 'required idle choice missing'
+        return
+    }
+    if ($states -ccontains 'done') {
+        Write-CheckResult -Status 'WARN' -Label $label -Detail 'help lists done (herdr-core#154). Recheck the hc-baton workaround.'
+    }
+    elseif ($states.Count -eq 2 -and $states -ccontains 'working') {
+        Write-CheckResult -Status 'PASS' -Label $label -Detail 'help lists idle and working only'
+    }
+    else {
+        Write-CheckResult -Status 'WARN' -Label $label -Detail ("unexpected --if choices: {0}" -f ($states -join ', '))
     }
 }
 
@@ -100,21 +145,22 @@ if ($hcPaths.Count -eq 0) {
 }
 else {
     $hcVer = Invoke-Capture -Command 'hc' -Arguments @('--version')
-    if ($hcVer.Ok) {
+    if ($hcVer.Ok -and $hcVer.Output.Trim()) {
         Write-CheckResult -Status 'PASS' -Label 'hc version' -Detail (($hcVer.Output.Trim() -split "`r?`n")[0])
     }
     else {
-        Write-CheckResult -Status 'FAIL' -Label 'hc version' -Detail ($hcVer.Output.Trim())
+        Write-CheckResult -Status 'FAIL' -Label 'hc version' -Detail ("missing version or command failed (exit {0})" -f $hcVer.Code)
     }
 
-    Test-FlagsInHelp -Label 'hc run flags'       -Command 'hc' -HelpArgs @('run', '--help')       -RequiredFlags @('--on', '--bg', '--json', '--cwd', '--name', '--rm', '--no-notify')
+    Test-FlagsInHelp -Label 'hc run flags'       -Command 'hc' -HelpArgs @('run', '--help')       -RequiredFlags @('--on', '--bg', '--json', '--cwd', '--name', '--rm', '--no-notify', '--outlive-parent')
     Test-FlagsInHelp -Label 'hc templates flags' -Command 'hc' -HelpArgs @('templates', '--help') -RequiredFlags @('--json')
-    Test-FlagsInHelp -Label 'hc send flags'      -Command 'hc' -HelpArgs @('send', '--help')      -RequiredFlags @('--if')
-    Test-FlagsInHelp -Label 'hc wait flags'      -Command 'hc' -HelpArgs @('wait', '--help')      -RequiredFlags @('--children')
+    $sendHelp = Invoke-Capture -Command 'hc' -Arguments @('send', '--help')
+    Test-HcSendHelp -HelpResult $sendHelp
+    Test-FlagsInHelp -Label 'hc wait flags'      -Command 'hc' -HelpArgs @('wait', '--help')      -RequiredFlags @('--children', '--json', '--timeout', '--output')
 }
 
 # 2. Child CLI PATH lookup & opencode.cmd shim parsing
-$clis = @('pi', 'opencode', 'codex', 'agy', 'hermes')
+$clis = @('pi', 'opencode', 'codex', 'agy')
 foreach ($cli in $clis) {
     $found = @(Find-OnPath -Name $cli)
     if ($found.Count -gt 0) {
@@ -158,23 +204,70 @@ if (@(Find-OnPath -Name 'codex').Count -gt 0) {
 if (@(Find-OnPath -Name 'pi').Count -gt 0) {
     Test-FlagsInHelp -Label 'pi flags' -Command 'pi' -HelpArgs @('--help') -RequiredFlags @('--provider', '--model', '--thinking', '--tools', '--no-session', '--no-skills') -OptionalCli
 }
-if (@(Find-OnPath -Name 'hermes').Count -gt 0) {
-    Test-FlagsInHelp -Label 'hermes chat flags' -Command 'hermes' -HelpArgs @('chat', '--help') -RequiredFlags @('--cli', '--reasoning', '--query-file', '--max-turns', '--run-budget', '--source') -OptionalCli
-}
 if ($resolvedOpencodeExe) {
     Test-FlagsInHelp -Label 'opencode mini flags' -Command $resolvedOpencodeExe -HelpArgs @('mini', '--help') -RequiredFlags @('--standalone', '--model', '--prompt', '--agent') -OptionalCli
 }
 
+function Test-DocumentLinks {
+    param([string]$Label, [string]$Root, [IO.FileInfo[]]$DocFiles)
+
+    $brokenLinks = @()
+    $checkedLinks = 0
+    $rootPrefix = $Root + [IO.Path]::DirectorySeparatorChar
+    foreach ($doc in $docFiles) {
+        $docText = Get-Content -LiteralPath $doc.FullName -Raw -Encoding UTF8
+        $linkMatches = [regex]::Matches($docText, '\[[^\]]+\]\(([^)#]+)(?:#[^)]+)?\)')
+        foreach ($m in $linkMatches) {
+            $target = $m.Groups[1].Value.Trim()
+            if ($target -notmatch '^https?://') {
+                $checkedLinks++
+                $resolvedTarget = [IO.Path]::GetFullPath((Join-Path $doc.DirectoryName $target))
+                if (-not $resolvedTarget.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase) -or
+                    -not (Test-Path -LiteralPath $resolvedTarget -PathType Leaf)) {
+                    $brokenLinks += ("{0} -> {1}" -f $doc.Name, $target)
+                }
+            }
+        }
+    }
+    if (@($brokenLinks).Count -eq 0) {
+        Write-CheckResult -Status 'PASS' -Label ("{0}:relative links" -f $Label) -Detail ("{0} link(s) verified" -f $checkedLinks)
+    }
+    else {
+        Write-CheckResult -Status 'FAIL' -Label ("{0}:relative links" -f $Label) -Detail ("broken: {0}" -f ($brokenLinks -join ', '))
+    }
+}
+
 # 4. Static skill hygiene checks (all skills under repo skills/)
 $repoRoot = Split-Path -Parent $PSScriptRoot
+if ($CheckIndex) {
+    # Include ignored Markdown so a local-only dependency cannot hide a broken release.
+    $paths = @('skills/*.md', 'docs/*.md', 'README.md', 'README.zh.md', 'tests/smoke.ps1')
+    $pending = Invoke-Capture -Command 'git' -Arguments (@('-C', $repoRoot, 'ls-files', '--modified', '--others', '--') + $paths)
+    if (-not $pending.Ok) {
+        Write-CheckResult -Status FAIL -Label 'Git index' -Detail ("git ls-files failed (exit {0})" -f $pending.Code)
+    }
+    elseif ($pending.Output.Trim()) {
+        Write-CheckResult -Status FAIL -Label 'Git index' -Detail ("missing or different in index: {0}" -f $pending.Output.Trim())
+    }
+    else {
+        Write-CheckResult -Status PASS -Label 'Git index' -Detail 'skill and documentation Markdown and smoke script match the index'
+    }
+}
+
+$repoDocs = @(Get-Item -LiteralPath (Join-Path $repoRoot 'README.md'), (Join-Path $repoRoot 'README.zh.md'))
+$repoDocs += Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs') -File -Filter '*.md'
+Test-DocumentLinks -Label 'repository' -Root $repoRoot -DocFiles $repoDocs
+
 $skillsDir = Join-Path $repoRoot 'skills'
 if (-not (Test-Path -LiteralPath $skillsDir)) {
     Write-CheckResult -Status 'FAIL' -Label 'skills dir exists' -Detail ("missing {0}" -f $skillsDir)
 }
 else {
     $skillDirs = @(Get-ChildItem -LiteralPath $skillsDir -Directory | Sort-Object Name)
-    if ($skillDirs.Count -eq 0) {
-        Write-CheckResult -Status 'FAIL' -Label 'skills present' -Detail ("no skill folders in {0}" -f $skillsDir)
+    foreach ($required in 'hc-baton', 'hc-voices', 'hc-chorus') {
+        if (-not (Test-Path -LiteralPath (Join-Path $skillsDir $required) -PathType Container)) {
+            Write-CheckResult -Status 'FAIL' -Label 'skills present' -Detail ("missing {0}" -f $required)
+        }
     }
     foreach ($sd in $skillDirs) {
         $skillName = $sd.Name
@@ -192,12 +285,14 @@ else {
             Write-CheckResult -Status 'FAIL' -Label ("{0}:SKILL.md size" -f $skillName) -Detail ("{0} bytes (> 5200 limit)" -f $skillItem.Length)
         }
 
-        $skillRaw = Get-Content -LiteralPath $skillMdPath -Raw
-        if ($skillRaw -match '(?s)^---\r?\n.*?\bname:\s*\S+.*?\bdescription:\s*\S+.*?\r?\n---') {
-            Write-CheckResult -Status 'PASS' -Label ("{0}:SKILL.md frontmatter" -f $skillName) -Detail 'name and description present'
+        $skillRaw = Get-Content -LiteralPath $skillMdPath -Raw -Encoding UTF8
+        $header = ($skillRaw -split '(?m)^---\r?$', 3)
+        $expectedName = '(?m)^name:[ \t]*' + [regex]::Escape($skillName) + '[ \t]*\r?$'
+        if ($header.Count -eq 3 -and $header[0] -eq '' -and $header[1] -cmatch $expectedName -and $header[1] -match '(?m)^description:[ \t]*\S') {
+            Write-CheckResult -Status 'PASS' -Label ("{0}:SKILL.md frontmatter" -f $skillName) -Detail 'name matches directory and description present'
         }
         else {
-            Write-CheckResult -Status 'FAIL' -Label ("{0}:SKILL.md frontmatter" -f $skillName) -Detail 'missing YAML frontmatter name/description'
+            Write-CheckResult -Status 'FAIL' -Label ("{0}:SKILL.md frontmatter" -f $skillName) -Detail 'missing name/description or mismatched directory'
         }
 
         $docFiles = @($skillItem)
@@ -217,113 +312,131 @@ else {
             }
         }
 
-        $brokenLinks = @()
-        $checkedLinks = 0
-        foreach ($doc in $docFiles) {
-            $docText = Get-Content -LiteralPath $doc.FullName -Raw
-            $linkMatches = [regex]::Matches($docText, '\[[^\]]+\]\(([^)#]+)(?:#[^)]+)?\)')
-            foreach ($m in $linkMatches) {
-                $target = $m.Groups[1].Value.Trim()
-                if ($target -notmatch '^https?://') {
-                    $checkedLinks++
-                    $resolvedTarget = Join-Path $doc.DirectoryName $target
-                    if (-not (Test-Path -LiteralPath $resolvedTarget)) {
-                        $brokenLinks += ("{0} -> {1}" -f $doc.Name, $target)
-                    }
-                }
-            }
+        # Each skill must ship its own linked resources when installed alone.
+        Test-DocumentLinks -Label $skillName -Root $sd.FullName -DocFiles $docFiles
+    }
+}
+
+# 5. Exercise the child's actual output and exit status, then release our terminal.
+function Invoke-HcJson {
+    param([string[]]$Arguments)
+    $result = Invoke-Capture -Command 'hc' -Arguments $Arguments
+    if (-not $result.Ok) {
+        throw ("hc {0} failed (exit {1}): {2}" -f $Arguments[0], $result.Code, $result.Output.Trim())
+    }
+    return ($result.Output | ConvertFrom-Json -ErrorAction Stop)
+}
+
+function Test-LiveHc {
+    param([string]$ShellBin, [string]$Case)
+
+    $name = 'hc-smoke-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+    $marker = "output-$name"
+    $command = switch ($Case) {
+        'success' { "Write-Output $marker" }
+        'failure' { 'exit 17' }
+        'kill'    { 'Start-Sleep -Seconds 30' }
+    }
+    $label = "live hc $Case"
+    $address = $null
+    $finished = $false
+    try {
+        $run = Invoke-HcJson @('run', '--bg', '--json', '--no-notify', '--name', $name,
+                               $ShellBin, '-NoProfile', '-Command', $command)
+        if (-not $run.PSObject.Properties['address'] -and $run.PSObject.Properties['result']) {
+            $run = $run.result.terminal
         }
-        if (@($brokenLinks).Count -eq 0) {
-            Write-CheckResult -Status 'PASS' -Label ("{0}:relative links" -f $skillName) -Detail ("{0} link(s) verified" -f $checkedLinks)
+        if ($run.address -cnotmatch '^t[a-z0-9]+$') {
+            throw "Invalid address for $name"
+        }
+        $address = $run.address
+        $terminal = Invoke-HcJson @('get', '--json', $address)
+        if ($terminal.address -cne $address -or $terminal.name -cne $name -or
+            $terminal.argv.Count -ne 4 -or $terminal.argv[0] -ne $ShellBin -or
+            $terminal.argv[1] -ne '-NoProfile' -or $terminal.argv[2] -ne '-Command' -or
+            $terminal.argv[3] -cne $command) {
+            throw "Unexpected terminal identity or arguments for $name ($address)"
+        }
+
+        if ($Case -eq 'kill') {
+            if ($terminal.state -ne 'live') {
+                throw "Expected a live process before kill, got $($terminal.state)"
+            }
+            $null = Invoke-HcJson @('kill', '--json', $address)
         }
         else {
-            Write-CheckResult -Status 'FAIL' -Label ("{0}:relative links" -f $skillName) -Detail ("broken: {0}" -f ($brokenLinks -join ', '))
+            $wait = Invoke-HcJson @('wait', '--json', '--timeout', '15', $address)
+            if ($wait.terminal -cne $address -or $wait.reason -ne 'exit' -or
+                $wait.ended -isnot [bool] -or -not $wait.ended) {
+                throw "Expected exit for $address, got $($wait.reason)"
+            }
+        }
+
+        $final = Invoke-HcJson @('get', '--json', $address)
+        if ($final.address -cne $address -or $final.name -cne $name -or $final.state -ne 'finished') {
+            throw "Expected $name ($address) to be finished"
+        }
+        $finished = $true
+        if ($Case -eq 'kill') {
+            Write-CheckResult -Status PASS -Label $label -Detail "$address went from live to finished"
+            return
+        }
+        $expected = if ($Case -eq 'success') { 0 } else { 17 }
+        foreach ($code in $wait.exit_code, $final.exit_code) {
+            if (($code -isnot [int] -and $code -isnot [long]) -or $code -ne $expected) {
+                throw "Expected integer exit $expected, got wait=$($wait.exit_code), get=$($final.exit_code)"
+            }
+        }
+        if ($Case -eq 'success') {
+            $read = Invoke-Capture -Command 'hc' -Arguments @('read', '--lines', '20', $address)
+            if (-not $read.Ok -or $read.Output -cnotmatch "(?m)^\s*$marker\s*$") {
+                throw "Missing output marker for $address"
+            }
+        }
+        Write-CheckResult -Status PASS -Label $label -Detail "$address confirmed exit $expected"
+    }
+    catch {
+        Write-CheckResult -Status FAIL -Label $label -Detail ("{0}: {1}" -f $name, $_.Exception.Message)
+    }
+    finally {
+        try {
+            # Recover a successful spawn even if its launch response was lost.
+            if (-not $address) {
+                $owned = Invoke-HcJson @('get', '--json', $name)
+                if ($owned.name -cne $name -or $owned.address -cnotmatch '^t[a-z0-9]+$') {
+                    throw "Could not verify ownership of $name"
+                }
+                $address = $owned.address
+            }
+            if (-not $finished) {
+                $current = Invoke-HcJson @('get', '--json', $address)
+                if ($current.name -cne $name -or $current.address -cne $address) {
+                    throw "Could not verify ownership of $address"
+                }
+                if ($current.state -eq 'live') {
+                    $null = Invoke-HcJson @('kill', '--json', $address)
+                }
+            }
+            $removed = Invoke-HcJson @('rm', '--json', $address)
+            if ($removed.removed -cne $address) {
+                throw "Removal of $address unconfirmed"
+            }
+            Write-CheckResult -Status PASS -Label "$label cleanup" -Detail "removed $address"
+        }
+        catch {
+            Write-CheckResult -Status FAIL -Label "$label cleanup" -Detail ("{0}: {1}" -f $name, $_.Exception.Message)
         }
     }
 }
 
-# 5. Optional live hc spawn/get/kill/rm test
 if ($LiveHcTest) {
-    Write-Host '--- Running -LiveHcTest ---'
-    $shellHits = @(Find-OnPath -Name 'pwsh')
-    $shellBin = if ($shellHits.Count -gt 0) { 'pwsh' } else { 'powershell' }
-    $runRes = Invoke-Capture -Command 'hc' -Arguments @('run', '--bg', '--json', '--name', 'hc-smoke-test', $shellBin, '-NoProfile', '-Command', 'Write-Output ok')
-    if (-not $runRes.Ok) {
-        Write-CheckResult -Status 'FAIL' -Label 'live hc run' -Detail ($runRes.Output.Trim())
-    }
-    else {
-        $address = $null
-        try {
-            $parsed = $runRes.Output | ConvertFrom-Json
-            if ($parsed.PSObject.Properties['address'] -and $parsed.address) {
-                $address = [string]$parsed.address
-            }
-            elseif ($parsed.PSObject.Properties['result'] -and $parsed.result -and $parsed.result.PSObject.Properties['terminal'] -and $parsed.result.terminal.address) {
-                $address = [string]$parsed.result.terminal.address
-            }
-        }
-        catch {
-            $address = $null
-        }
-
-        if (-not $address) {
-            Write-CheckResult -Status 'FAIL' -Label 'live hc run json' -Detail ("no address field in output: {0}" -f $runRes.Output.Trim())
-        }
-        else {
-            Write-CheckResult -Status 'PASS' -Label 'live hc run' -Detail ("started {0}" -f $address)
-            try {
-                $getRes = Invoke-Capture -Command 'hc' -Arguments @('get', '--json', $address)
-                if ($getRes.Ok) {
-                    $getParsed = $null
-                    try {
-                        $getParsed = $getRes.Output | ConvertFrom-Json
-                    }
-                    catch {
-                        $getParsed = $null
-                    }
-                    $schemaMissing = @()
-                    if ($null -eq $getParsed) {
-                        $schemaMissing += '<invalid-json>'
-                    }
-                    else {
-                        foreach ($key in @('address', 'state', 'argv')) {
-                            if (-not $getParsed.PSObject.Properties[$key]) {
-                                $schemaMissing += $key
-                            }
-                        }
-                    }
-                    if (@($schemaMissing).Count -eq 0) {
-                        Write-CheckResult -Status 'PASS' -Label 'live hc get' -Detail ("queried {0} (address/state/argv ok)" -f $address)
-                    }
-                    else {
-                        Write-CheckResult -Status 'FAIL' -Label 'live hc get' -Detail ("missing fields in get json: {0}" -f ($schemaMissing -join ', '))
-                    }
-                }
-                else {
-                    Write-CheckResult -Status 'FAIL' -Label 'live hc get' -Detail ($getRes.Output.Trim())
-                }
-            }
-            finally {
-                $killRes = Invoke-Capture -Command 'hc' -Arguments @('kill', $address)
-                if ($killRes.Ok) {
-                    Write-CheckResult -Status 'PASS' -Label 'live hc kill' -Detail ("stopped {0}" -f $address)
-                }
-                else {
-                    Write-CheckResult -Status 'FAIL' -Label 'live hc kill' -Detail ($killRes.Output.Trim())
-                }
-                $rmRes = Invoke-Capture -Command 'hc' -Arguments @('rm', $address)
-                if ($rmRes.Ok) {
-                    Write-CheckResult -Status 'PASS' -Label 'live hc rm' -Detail ("removed {0}" -f $address)
-                }
-                else {
-                    Write-CheckResult -Status 'FAIL' -Label 'live hc rm' -Detail ($rmRes.Output.Trim())
-                }
-            }
-        }
+    $shellBin = if (@(Find-OnPath -Name 'pwsh').Count -gt 0) { 'pwsh' } else { 'powershell' }
+    foreach ($caseName in 'success', 'failure', 'kill') {
+        Test-LiveHc -ShellBin $shellBin -Case $caseName
     }
 }
 else {
-    Write-Host '[SKIP] Live hc test (pass -LiveHcTest to run spawn/get/kill/rm check)'
+    Write-Host '[SKIP] Live hc test (pass -LiveHcTest to check output, exit codes, kill and cleanup)'
 }
 
 Write-Host ("=== Summary: {0} PASS, {1} WARN, {2} FAIL ===" -f $script:PassCount, $script:WarnCount, $script:FailCount)
