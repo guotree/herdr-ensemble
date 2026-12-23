@@ -5,38 +5,38 @@ description: Delegate one or more tasks through herdr-core (hc) to interactive p
 
 # Delegate with hc
 
-Honor the user's assignments, model, sequence, retention and delivery boundary. Fill gaps only. The lead owns goals and acceptance, hc owns terminals, and each CLI owns its session history. A session can serve several tasks and a task can change hands.
+Honor the user's assignments, model, sequence, retention and delivery boundary. Fill gaps only. The lead owns goals and acceptance, hc owns terminals, and each CLI owns its session history.
 
 ## 1. Choose the handoff
 
-- Short checks can use a prompt and terminal reply. Point to existing specs or commits. For a long answer request a file and a short summary.
-- For follow-ups, interruptions, takeover or a change of writer, read [task delegation](references/task-delegation.md). Use project records or a brief and report. Record the actual address and worktree.
-- Launch helper planners through baton. Review proposals before dispatch. Use `hc-voices` for optional selection and `hc-chorus` for shared contracts, dependencies or integration.
-- Give each child its scope, deliverable, stop condition and a ban on nested delegation. Isolate concurrent writers in dedicated worktrees. Verify worker access. See [operations](references/ops-and-recovery.md) for Git, WSL, remote, long commands or failures.
+- Short checks can use a prompt and terminal reply. Cite existing specs or commits. Request a file and short summary for long output.
+- Use [task delegation](references/task-delegation.md) for follow-ups, ongoing records, interruptions, takeover or a change of writer. Reuse project records or a brief and report; record the actual address and worktree when using records.
+- Give each child its scope, deliverable, stop condition and a ban on further delegation. Isolate concurrent writers in dedicated worktrees and verify access. See [operations](references/ops-and-recovery.md) for worktrees, WSL, remote tasks, background commands or failures.
+- Reuse the caller's verified constraints. Use `hc-voices` for selection gaps or outstanding required policy checks, `hc-chorus` for shared contracts or dependencies. Review helper planners' proposals before dispatch.
 
 ## 2. Launch or reuse
 
-Apply caller limits before each launch, retry, fallback and follow-up. Resolve effective CLI, model and tier including profiles, templates and reused sessions. Check required consent covers this task and turn. Pause affected work on ambiguity, conflict or missing approval. Recheck after changes or recovery.
+Apply caller limits before each launch, retry, fallback and follow-up. Resolve the effective CLI, provider, model, tier and tools including profiles, templates and reused sessions. Ensure required consent covers the task, worker and turn. Pause affected work on ambiguity, conflict or missing approval. Reuse verified facts within their scope, rechecking changes and recovery.
 
-Check the selected [CLI spec](references/cli-specs.md) for flags, isolation, templates and model verification. Reuse verified live sessions for continuity, fresh ones for independent review. For takeover after parent exit add `--outlive-parent` at launch. For late requests check `parent` and `die_with_parent` first.
+Read the relevant [CLI spec](references/cli-specs.md) for launch flags, isolation and model verification. Reuse verified live sessions for continuity, fresh ones for independent review. Add `--outlive-parent` for planned takeover after parent exit.
 
-- Run `hc run --bg --json --name <name> --cwd '<dir>' <interactive CLI and first task>` separately per child. If pre-send verification is required, launch an authorized empty session, verify, then send at a ready prompt. Avoid early template delivery. Omit standalone `--` and one-shot modes. Use the returned `tN` or `machine/tN` for every later command. Names can be reused. Never stop or restart the core unless asked.
-- Windows PowerShell: single-quote paths, prompts and comma lists. Expand home explicitly. Put complex prompts in files. Under Codex prefix rules use separate bare `hc` commands without pipes or redirects. See [Windows host notes](references/cli-specs.md#windows-hosts) for shims and agy.
-- Verify `hc get --json <t>` (launch `cwd`, current `foreground.cwd` when available, argv, delivery if present) and `hc read <t>`. Confirm the active worktree before reusing a writer. Check active model and effort, especially the agy status bar. Flag unverified tiers. Stop on a mismatch.
+- Run `hc run --bg --json --name <name> --cwd '<dir>' <interactive CLI and first task>` per child. Omit standalone `--` and one-shot modes. If verification must precede delivery, start an authorized empty session with no automatic template task, verify, then send at a ready prompt.
+- Use the returned `tN` or `machine/tN` for later commands. Never stop or restart the core unless asked. On Windows use the [host notes](references/cli-specs.md#windows-hosts).
+- Verify `hc get --json <t>` and `hc read <t>` for identity, argv, cwd, delivery and active model/tier. Confirm the actual worktree before writes. Flag unverified tiers and stop on mismatches. In `get`, `cwd` is the launch directory, `foreground.cwd` is current when available. Resolve missing or conflicting evidence before resuming writes.
 
 ## 3. Wait and steer
 
-For a Windows agy lead only, optimize short, independent, read-only replies from fresh disposable local pi or opencode mini sessions with explicit provider, model and tier. After all required checks, skip routine `hc ls`. Where supported, launch ready children together, then batch get and read. Keep commands separate. Skip wait per address only for a completed first turn with matching reply and settled prompt. Reject prompt echoes. Resolve conflicting snapshots or pending work normally. Batch cleanup only across accepted disposable addresses.
+For a Windows agy lead with fresh, disposable local pi or opencode mini independent read-only short replies and explicit provider, model and tier, use [the short-check procedure](references/cli-specs.md#windows-agy-short-checks).
 
-Normally use `hc wait <t>` and inspect the reply. Use `hc wait --children any` or `all` only when the attached set matches the intended batch. Check the event address. On timeout check `hc read --lines 40 <t>` and wait again if progressing. On `reason: message` return control for delivery. Verify claims. Inspect dialogs and errors. Even `ended: true` with `idle` at turn 0 can be startup.
+Normally use `hc wait <t>` and inspect the reply. Use `--children any` or `all` only when the attached set matches the intended batch. Check the event address. On timeout read the screen, wait if progressing or diagnose a stall. On `reason: message` return control for delivery. Even `ended: true` with `idle` at turn 0 can be startup. Read the screen and wait again if booting or thinking; inspect trust, login and errors otherwise.
 
 Before following up, check `hc get <t>` for a live terminal and `status.state`, then inspect the prompt.
 
 - `idle` at prompt → `hc send --if idle <t> '<message>'`.
 - `done` at prompt → `hc send <t> '<message>'` on hc 0.1.23 (herdr-core#154). Confirm a new turn or the expected output.
 - `working` → wait or deliberately steer with `hc interrupt <t>` and recheck. For a blocked dialog inspect the question. Never force input past user prompts.
-- `status_mismatch` or blocked send typed nothing. For `started: null` or timeout, check get, read and artifacts before any resend or replacement.
+- `status_mismatch` or blocked send typed nothing. Recheck readiness. For `started: null` or timeout, check get, read and artifacts, resolve delivery and recheck authorization before any resend or replacement. See [other failures](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix).
 
 ## 4. Accept and release
 
-Check deliverables, diffs and tests against current decisions. Retain recurring reviewers as requested. For [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user), give the attach command and lifetime limits, then stop sending. For disposable terminals you created, run `hc kill <t>` if live. Run `hc rm <t>` only once finished. Recover artifacts and check retention before removing a temporary worktree.
+Check deliverables, diffs and tests against current decisions. Honor session retention and [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user). Save required terminal evidence and artifacts. For disposable terminals you created, run `hc kill <t>` if live and confirm finished before `hc rm <t>`. For temporary worktrees use [the release procedure](references/ops-and-recovery.md#1-git-worktree-lifecycle-parallel-write-children).

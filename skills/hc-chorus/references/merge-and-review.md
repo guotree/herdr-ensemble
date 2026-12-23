@@ -4,9 +4,9 @@ Respect the requested review timing and endpoint. Use baton for every dispatch, 
 
 ## Accept a leaf
 
-1. Compare the brief, current decision, report and actual worktree. Verify the intended BASE against the target or prerequisite. Compare starting HEAD to delivery HEAD to identify the worker's changes. Inspect `git log --oneline <BASE>..HEAD` and `git diff <BASE>...HEAD` for inherited work as well, then staged, unstaged and untracked files. Check ownership and run the relevant checks. Recover missing evidence before accepting.
+1. Compare the assignment, current decision, result and actual worktree when applicable. Verify the recorded BASE against the agreed target or prerequisite. Use baton's worktree verification for inherited work, worker's changes and pending files. Check ownership, behavior and relevant tests before accepting; recover missing evidence.
 2. Resolve open questions and requested shared changes. For an oversized or contested file, pause overlapping edits and assign a single owner or a separately scoped split. Keep unrelated tasks running.
-3. A breaking change needs a dated entry in `decisions.md` with the superseded ID, replacement behavior and affected leaves. Notify via baton's state-aware procedure. Verify each acknowledgment against the actual implementation, then repeat affected tests and reviews. Track already merged revisions and any follow-up separately.
+3. For a breaking change follow the entry's contract revision procedure and verify the acknowledgment against actual implementation. Repeat affected tests and reviews.
 
 For **manual integration**, complete the agreed pre-delivery review and return the retained branches, worktrees, change ranges, checks, outstanding integration steps and risks. Preserve the user's copies and finish here.
 
@@ -20,9 +20,9 @@ For **manual integration**, complete the agreed pre-delivery review and return t
 
 ## Independent review and conflicts
 
-Choose reviewers and arbiters within the lead's resource and approval limits. A mandatory review grants no additional authorization. Default to a fresh reviewer from a different model family for each integrated leaf or small related group. For a pre-merge gate, review the proposed range and check the integrated result for drift. Supply the goal, current contract, reports, actual changes and tests. Keep author conversation out of the independent context.
+Honor requested review gates, timing, independence and resource limits. Choose review depth by scope and consequence. For bounded, low-risk work with focused passing checks, lead review is sufficient by default. For substantive or uncertain changes, use a fresh reviewer from a different model family where authorized; group related leaves into one review when the evidence fits. For high-risk work on core modules, shared manifests, contested files or arbitration, use independent review and a second blind reviewer from a distinct family. An intended review grants no additional authorization. Report unavailable independent review and observe required gates. For a pre-merge gate, review the proposed range and check the integrated result for drift. Supply the goal, current contract, reports, actual changes and tests; keep author conversation out of the independent context.
 
-Classify findings as `must-fix` or `note`. Send required fixes to the author once through baton with evidence and scope. Re-review the corrected result. The lead takes over persistent findings. For high-risk work on core modules, shared manifests, arbitrated changes or contested files, add one independent second reviewer from a distinct family, blind to the first verdict. Resolve blocking findings from either review.
+Classify findings as `must-fix` or `note`. Send required fixes to the author once through baton with evidence and scope. Re-review corrections. The lead takes over persistent findings and resolves blocking findings from all reviewers.
 
 If authors conflict, give a neutral arbiter in an isolated worktree both deliverables, paths, effective decisions and the failing evidence. Select a family distinct from both parties. Request the smallest resolution preserving both intents. Limit arbitration to one round, then resolve centrally or revisit the split. Surface unavailable independence requirements to the lead. Verify the fix and rerun affected checks.
 

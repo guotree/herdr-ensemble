@@ -12,7 +12,7 @@
 | “启动一位审查者，连续审两轮，主 Agent 退出后我还要接管终端。” | **hc-baton** 启动时加上 `--outlive-parent`，核实后交付 `hc attach` 命令。 |
 | “推荐一位低成本检索者。沿用我的团队，这次只换实现模型。” | [hc-voices](skills/hc-voices/SKILL.md) 按字段选型，指出能力冲突。 |
 | “前后端共用接口，按我指定的两个分支开发，我自己合并。” | [hc-chorus](skills/hc-chorus/SKILL.md) 通过 baton 协调，交付独立分支、工作树和验证证据。 |
-| “实现并集成前后端。” | **hc-chorus** 协调依赖、串行合并、独立审查和联合测试。 |
+| “实现并集成前后端。” | **hc-chorus** 协调依赖、串行合并、按风险审查和联合测试。 |
 
 ## 安装
 
@@ -41,17 +41,15 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 - **任务交接**。优先引用已有文档。多轮协作可在 `.hc/<task-id>/` 或约定位置使用[任务书和报告](skills/hc-baton/references/task-delegation.md)。中断后，主 Agent 先核实现有工作再决定是否重新委派。
 - **临时接管**。随父进程退出的子终端即使已连接也会同时关闭。可以保持父进程运行并立即接管，或将任务[交接到新会话](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user)。
 - **后台命令**需要退出码时，保留终端，用 `hc wait --json <t>` 和 `hc get --json <t>` 核对进程结束及子进程的数字 `exit_code`，保存日志后再移除。快速退出时 `--rm` 可能提前清除结果。
-- **协作记录**默认放在 `.hc-chorus/<run-id>/`，旧任务沿用原路径。主 Agent 在[任务树](skills/hc-chorus/templates/tree.md)和 `decisions.md` 中跟踪任务状态和契约变更，区分已交付、已验收和已集成。要求自行合并时，交付保留的分支、工作树、BASE、HEAD、验证结果和待办项。
+- **协作记录**默认放在 `.hc-chorus/<run-id>/`，也可复用项目记录，旧任务沿用原路径。主 Agent 在[任务树](skills/hc-chorus/templates/tree.md)或等效记录中区分已交付、已验收和已集成，引用已有契约与证据。按风险及用户指定的审查要求确定审查深度。要求自行合并时，交付保留的分支、工作树、BASE、HEAD、验证结果和待办项。
 
-[Windows 工作树实测](skills/hc-baton/references/ops-and-recovery.md)中，pi 和 opencode mini 能直接提交。codex 和 agy 写出了本地文件，但 Git 访问受限，后续由主 Agent 组织回收。实际权限取决于当前沙箱，覆盖范围见[路线图](docs/roadmap.md)。
+[Windows 工作树实测](docs/roadmap.md#windows-工作树实测)中，pi 和 opencode mini 能直接提交。codex 和 agy 写出了本地文件，但 Git 访问受限，后续由主 Agent 组织回收。实际权限取决于当前沙箱。
 
 ### Windows agy 主会话的短任务
 
-仅当主 Agent 在 Windows 上使用 agy，每项任务都指定了供应商、模型和思考档位，且使用全新、一次性的本地 pi 或 opencode mini 会话做独立只读短答时，才适用[短任务流程](skills/hc-baton/SKILL.md#3-wait-and-steer)。
+仅当主 Agent 在 Windows 上使用 agy，每项任务都指定了供应商、模型和思考档位，且使用全新、一次性的本地 pi 或 opencode mini 会话做独立只读短答时，才适用[短任务流程](skills/hc-baton/references/cli-specs.md#windows-agy-short-checks)。
 
-- 核实策略、工具权限、隔离和路由后，省去例行 `hc ls` 和重复路径探测。宿主支持并发时，分阶段并行启动、读取状态与屏幕，各条命令独立执行。命名管道拒绝访问时，按[宿主权限流程](skills/hc-baton/references/cli-specs.md#windows-hosts)处理受影响的调用。
-- 逐个核对返回地址。只有首轮已完成、实际回复匹配且提示符已稳定时，才能省去该地址的 `hc wait`。排除提示词回显和启动时的 `idle + turn 0`。其余任务按地址等待，只有挂接的子终端集合与目标批次一致时才用 `--children`。
-- opencode mini 的 `argv` 可确认传入的 `#档位`。状态栏省略档位，确认实际生效需要额外证据。仅对本次创建且已验收的一次性终端并行清理，仍在运行的先 `kill`，确认结束后再 `rm`。
+复用已核实的配置，宿主支持时分阶段并发操作终端，仅对确认完成且回复匹配的任务省去等待。
 
 ## 个人派工规则
 
@@ -59,6 +57,7 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 
 - Inventory 列可用资源，Policies 写硬性限制和审批范围，Preferences 排序，Knowledge 记使用经验。旧偏好与角色备注中的明确限制继续生效。
 - Voices 保存命名配置，Teams 绑定角色。优先采用指定团队，其次是 `default`，再其次是旧 R1–R4 表（`legacy`），最后直接选型。即使 `default` 只填了一部分，也仅在明确引用时复用旧绑定，例如 `legacy/R3`。
+- 已完整解析的固定配置直接核对策略和授权。需要解析绑定、补齐字段或推荐配置时，按需读取[选型指南](skills/hc-voices/references/selection.md)。
 
 在每个担任主 Agent 的宿主用户指令中另行加入以下内容，让规则也覆盖指定模型的任务。
 

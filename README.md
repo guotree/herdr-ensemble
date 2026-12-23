@@ -12,7 +12,7 @@ Windows-first skills for delegating work across interactive CLIs with [herdr-cor
 | “Start a reviewer for two rounds and let me take over after the lead exits.” | **hc-baton** launches with `--outlive-parent` and returns the verified `hc attach` command. |
 | “Recommend a low-cost scout. Use my usual team but switch the implementation model for this run.” | [hc-voices](skills/hc-voices/SKILL.md) resolves only the requested fields and explains capability conflicts. |
 | “The API and UI share a schema. Use my two branches and let me merge them.” | [hc-chorus](skills/hc-chorus/SKILL.md) coordinates through baton and delivers separate branches, worktrees and evidence. |
-| “Implement and integrate both sides.” | **hc-chorus** coordinates dependencies, serial integration, independent review and joint tests. |
+| “Implement and integrate both sides.” | **hc-chorus** coordinates dependencies, serial integration, risk-based review and joint tests. |
 
 ## Install
 
@@ -41,17 +41,15 @@ For delegation install [herdr-core](https://herdr.dev/core/) (tested with `hc 0.
 - **Task records.** Point to existing specs. For longer exchanges use a [brief and report](skills/hc-baton/references/task-delegation.md) under `.hc/<task-id>/` or an agreed location. The lead checks current work before reassigning an interrupted task.
 - **Late takeover.** A child tied to its parent exits with it, even when attached. Keep the parent open for immediate access or [arrange a handoff](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user) to a new session.
 - **Background commands.** When exit status matters, keep the terminal. Use `hc wait --json <t>` and `hc get --json <t>` to confirm termination and the child’s numeric `exit_code`. Save logs before removal. With `--rm`, a fast exit can erase the result.
-- **Shared work.** Track delivery, acceptance and integration separately in the [run tree](skills/hc-chorus/templates/tree.md) and contract changes in `decisions.md` under `.hc-chorus/<run-id>/`. Existing runs keep their paths. For manual integration, hand over retained branches and worktrees, BASE, HEAD, checks and open items.
+- **Shared work.** Track delivery, acceptance and integration separately in the [run tree](skills/hc-chorus/templates/tree.md) or existing project records. Link shared decisions and evidence where they already live. The default record location is `.hc-chorus/<run-id>/`. Existing runs keep their paths. Review depth follows risk and requested gates. For manual integration, hand over retained branches and worktrees, BASE, HEAD, checks and open items.
 
-In a [Windows worktree exercise](skills/hc-baton/references/ops-and-recovery.md), pi and opencode mini committed directly. Codex and agy produced local files but encountered Git permission or visibility limits. The lead recovered the work. Check the active sandbox for each run. See the [roadmap](docs/roadmap.md) for coverage.
+In a [Windows worktree exercise](docs/roadmap.md#windows-工作树实测), pi and opencode mini committed directly. Codex and agy produced local files but encountered Git permission or visibility limits. The lead recovered the work. Check the active sandbox for each run.
 
 ### Short checks from a Windows agy lead
 
-The [short-check procedure](skills/hc-baton/SKILL.md#3-wait-and-steer) applies only to a Windows agy lead requesting independent, short, read-only replies from fresh, disposable local pi or opencode mini sessions with explicit provider, model and tier.
+The [short-check procedure](skills/hc-baton/references/cli-specs.md#windows-agy-short-checks) applies only to a Windows agy lead requesting independent, short, read-only replies from fresh, disposable local pi or opencode mini sessions with explicit provider, model and tier.
 
-- After checking policy, tools, isolation and routing, skip routine `hc ls` and redundant path probes. Where supported, launch in parallel, then batch status and screen reads. Keep commands separate. For pipe access denials, use the [host permission flow](skills/hc-baton/references/cli-specs.md#windows-hosts) for affected calls.
-- Check each returned address. Skip `hc wait` only for a completed first turn with the expected reply and a settled prompt. Reject prompt echoes and startup `idle + turn 0`. Otherwise wait by address. Use `--children` only when the attached set matches the intended batch.
-- For opencode mini, `argv` shows the requested `#tier`. The status bar omits it, so runtime confirmation needs additional evidence. Batch cleanup only for accepted disposable sessions you created. Use `kill` if live and `rm` once finished.
+Reuse verified configuration, batch independent terminal calls where supported, and skip waiting only for confirmed completed replies.
 
 ## Personal delegation rules
 
@@ -59,6 +57,7 @@ To use personal policies, install `hc-voices` and copy the sections you need fro
 
 - Inventory lists available resources, Policies sets hard limits and approval scopes, Preferences ranks choices and Knowledge records observations. Explicit limits in legacy preferences and role notes still apply.
 - Voices names configurations and Teams maps roles to them. Use the explicitly selected team, then `default`, then the old R1–R4 table (`legacy`), then direct selection. Even a partial `default` imports an old binding only by explicit reference, e.g. `legacy/R3`.
+- For a fully resolved assignment, voices checks policy and returns the effective limits and approval status directly. Use the [selection guide](skills/hc-voices/references/selection.md) for bindings, missing fields or recommendations.
 
 Add the following to each lead host’s user instructions to cover fixed assignments too.
 

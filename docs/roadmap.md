@@ -33,9 +33,10 @@
 
 ## 4. 待验证事项
 
-1. 按 [B1a](refactoring-plan.md#7-验收场景) 在 Windows agy 主会话复测真实 pi 和 opencode mini 短答，分别记录准备、启动、等待、验证和清理耗时，以及宿主实际弹出的审批次数。仅在全新、一次性、本地、配置明确的独立只读短答中使用[短任务流程](../skills/hc-baton/SKILL.md#3-wait-and-steer)。
+1. 按 [B1a](refactoring-plan.md#7-验收场景) 在 Windows agy 主会话复测真实 pi 和 opencode mini 短答，分别记录准备、启动、等待、验证和清理耗时，以及宿主实际弹出的审批次数。仅在全新、一次性、本地、配置明确的独立只读短答中使用[短任务流程](../skills/hc-baton/references/cli-specs.md#windows-agy-short-checks)。
 2. 用虚构策略在各宿主验证固定指派、模板和复用会话的授权范围，以及并行、重试、续发和恢复时的处理。补充各宿主的单装发现和双语触发记录。
 3. 补充丢失聊天历史后恢复、各 CLI 换终端续接、不同 Windows 信任与沙箱配置、远端和 WSL 的路径映射。协作演练保留逐次集成、复审与最终测试证据。
+4. 对比精简前后的固定配置策略核对、短答委派与小规模集成。记录实际读取内容、工具调用、审批次数、审查调用、耗时和 token 消耗（宿主可提供时），同时核对原有授权、验收和恢复行为。
 
 ## 5. 验证记录
 
@@ -62,6 +63,19 @@
 | B4 | [恢复步骤](../skills/hc-baton/references/task-delegation.md)覆盖运行中、已交付和意外退出。三种丢失历史场景均待单独留证 |
 | V1–V2 | 已演练旧表、仅清单、缺少资料、字段覆盖和权限冲突。部分 default 与 legacy 并存的取值、个人资料一致性及实际启动配置待补脱敏记录 |
 | V3–V4 | [个人派工规则](../README.zh.md#个人派工规则)覆盖指定模型、单次与多轮授权、旧配置。多宿主真实派工仍待逐项验收 |
-| W1–W2 | [Windows 工作树实测](../skills/hc-baton/references/ops-and-recovery.md)按 CLI 记录读写、提交、回收与清理结果 |
+| W1–W2 | [Windows 工作树实测](#windows-工作树实测)按 CLI 记录读写、提交、回收与清理结果 |
 | C1–C3 | 临时项目演练过独立分支交付、按依赖集成、契约变更、旧任务树恢复和跨模型复审。逐次合并、审查和联合测试结果待补充 |
 | S1 | 冒烟检查覆盖文件、相对链接和索引一致性。各宿主单装及双语请求触发待单独验收 |
+
+### Windows 工作树实测
+
+2026-12-22，Windows、hc 0.1.23。临时仓库与同级 worktree 的路径含空格，任务使用主树中的绝对 brief 路径、工作树本地 report 和单独复制的 ignored fixture。结果依赖当时的宿主权限。
+
+| CLI | 实际观察 |
+|---|---|
+| pi | 读取 brief、写入工件并提交。另一个会话核对并提交了已有未跟踪文件 |
+| opencode mini | 读取、报告并提交。中途出现交互式问题，需要核对最终契约行为 |
+| codex, workspace-write | 信任提示指向主仓库，读取 brief 并写入文件。status 和 diff 成功，暂存因主树 `.git/worktrees/.../index.lock` 权限失败。主 Agent 在没有 worker report 的情况下回收文件 |
+| agy | 读取 brief、写入文件和报告。在子会话内 status 和 diff 报 invalid gitfile，主 Agent 可以访问同一 checkout |
+
+主 Agent 核对并提交 agy 的成果，另一只读 codex 会话直接回复审查证据。回收本地报告并释放临时终端后，四个 linked worktree 均正常移除。其他信任配置、远端和 WSL 待单独验证。

@@ -17,18 +17,7 @@ Isolate concurrent write children in separate `git worktree` paths (outside `~/.
 5. For an inaccessible Git directory, record the exact failure, preserve files and stop the writer. An authorized lead can inspect the diff in that checkout, verify new paths and stage only accepted files there. Record the resulting SHA. Check for an existing commit first.
 6. Collect reports, ignored files and other requested artifacts. Release disposable terminals before `git worktree remove '<worktree-path>'`. Check ownership, retention, clean status and a recoverable commit first. If Windows denies removal, inspect active processes and open handles, release only owned ones and retry. Preserve unmerged branches. For a disposable merged branch use `git branch -d '<branch>'` from the integration checkout.
 
-### Windows observations (hc 0.1.23, December 2026)
-
-A disposable repo with spaces in sibling paths used an absolute main-tree brief, a worktree-local report and a separately copied ignored fixture. These observations depend on host permissions.
-
-| Interactive CLI | Observed behavior |
-|---|---|
-| pi | Read the brief, wrote local artifacts, committed. A second session verified and committed an existing untracked file. |
-| opencode mini | Read, reported and committed. A question dialog interrupted a turn. Verify actual contract behavior after any interactive answer. |
-| codex, workspace-write | Trust prompt identified the main repository root. Read the brief and wrote locally. Git status and diff worked, staging failed on the main tree's `.git/worktrees/.../index.lock`. Recovered the file without a worker report. |
-| agy | Read the brief, wrote a file and local report. Git status and diff reported an invalid gitfile in the child context. The lead could inspect the same checkout. |
-
-The lead verified and committed the agy output from its checkout. A read-only codex reviewer returned evidence directly. After collecting local reports and releasing the test terminals, all four linked worktrees were removed normally. Other trust configurations, remote paths and WSL need separate checks.
+On Windows, verify Git access from the worker. A writable linked checkout can still fail on Git metadata outside its writable roots (`index.lock` or invalid gitfile). Use the lead-side recovery above when needed.
 
 ## 2. Cross-Machine & WSL (`--on <machine>`)
 
@@ -56,15 +45,11 @@ hc read --lines 60 <t>
 
 ## 4. Failure & Delivery Recovery Matrix
 
-Common `hc` exit codes: `3` (`not_found`), `7` (`needs_target`), `9` (`blocked`), `10` (`status_mismatch`), `11` (`finished`), `124` (non-`--bg` `hc run` hit its 180s timeout — prints `[hc] still running as tN`, process keeps running; wait/read instead of duplicating).
+For wait/send outcomes follow the [entry guide](../SKILL.md#3-wait-and-steer). Common `hc` exit codes: `3` (`not_found`), `7` (`needs_target`), `9` (`blocked`), `10` (`status_mismatch`), `11` (`finished`), `124` (non-`--bg` run exceeded 180s; check the returned address and wait/read before retrying).
 
 | Signal | Likely Cause | Action |
 |---|---|---|
 | `hc run` registry save failure | State save failed after spawn | Check `hc ls --all` before retrying; if `--rm` already ran, verify side effects first. |
-| `status: idle`, `turn: 0` right after launch | CLI-flag-seeded turn (e.g. `opencode mini --prompt`) has not transitioned yet | `hc read <t>`; wait again if booting/thinking, else recover from trust/login/error. |
 | `first_message.sent: false` | Launch prompt not delivered (startup dialog/gate) | Inspect `hc read <t>` and resolve the gate within permissions. Recheck delivery, configuration, approval and readiness before sending. |
-| `status_mismatch` on `send --if idle` | Child is `working` or stayed `done` after a finished turn (`pi`, Claude Code; `hc 0.1.23` `--if` only allows `idle\|working`, `herdr-core#154`); nothing was typed | Re-check `hc get <t>` and `hc read --lines 40 <t>`; `hc wait <t>` if `working`; if `done` and at prompt, send without `--if`. |
-| Unconfirmed delivery (`started: null` / timeout) | Input may already have started executing | Inspect `hc read <t>`, `hc get <t>` and artifacts. Resolve delivery and recheck authorization before resending or replacing. |
 | `status: blocked` | Auth handshake (`agy`), trust dialog, permission prompt, or question | `hc read <t>`; confirm routine trust only when appropriate; escalate user prompts. Never `--force` past user prompts. |
 | `status: error` / unexpected `finished` | Crash, non-zero exit, or CLI/provider error without reporting | Inspect `hc get <t>` (`exit_code`, `reason`, `argv`) and `hc read --lines 60 <t>` before retrying. |
-| `reason: timeout` (180s) | Periodic check-in while running or quietly stuck | `hc read --lines 40 <t>`; wait again if progressing, else diagnose/interrupt. |
