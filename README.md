@@ -4,6 +4,8 @@ English | [简体中文](README.zh.md)
 
 Windows-first skills for delegating work across interactive CLIs with [herdr-core](https://github.com/herdrdev/herdr-core). The lead agent fills gaps in your plan, respects your assignments and verifies the result. Native `hc` commands handle terminals, event-driven waits and communication.
 
+See the [architecture note](docs/architecture.md) for repository layers, runtime boundaries and state conventions.
+
 ## Choose a skill
 
 | Request | Skill and delivery |
