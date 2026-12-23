@@ -4,6 +4,8 @@
 
 基于 [herdr-core](https://github.com/herdrdev/herdr-core) 的跨 CLI Agent 技能合集，优先支持 Windows。主 Agent 遵循你指定的分工、顺序和交付范围，补齐其余决策并验收成果。终端管理、事件等待和通信直接使用原生 `hc` 命令。
 
+仓库分层、运行边界与状态约定见[架构说明](docs/architecture.zh.md)。
+
 ## 按任务选用
 
 | 你可以这样说 | 使用的技能和交付方式 |
