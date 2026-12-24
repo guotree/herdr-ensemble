@@ -2,7 +2,7 @@
 
 Use these qualitative starting points when local observations are sparse. Prefer evidence for the specific version, task, tools and tier. Check availability, cost and supported levels per provider. Keep provider IDs and personal experience in the private roster.
 
-| Family | Tasks to consider | Risk to check | Helpful brief |
+| Family | Tasks to consider | Risk to check | Assignment guidance |
 | --- | --- | --- | --- |
 | Gemini | Architecture, decomposition, multimodal or long-context synthesis | Over-planning a small change | Ask for the smallest useful output and a check for each assumption. |
 | GPT | Spec review, debugging and edit-test iterations | Following a faulty premise literally or stalling on ambiguity | Link the actual files, ask for counterexamples and define acceptance. |

@@ -327,19 +327,19 @@ else {
             }
         }
         if ($skillName -eq 'hc-voices') {
-            # Only the shipped example must demonstrate all six optional sections.
+            # The shipped example must contain exactly the four optional sections.
             $example = Join-Path $sd.FullName 'templates/voices.local.example.md'
             $headings = @()
             if (Test-Path -LiteralPath $example -PathType Leaf) {
                 $headings = @(Get-Content -LiteralPath $example -Encoding UTF8 | Where-Object { $_ -match '^## ' })
             }
-            $missing = @('Inventory', 'Policies', 'Preferences', 'Knowledge', 'Voices', 'Teams') |
-                Where-Object { $headings -cnotcontains "## $_" }
-            if ($missing) {
-                Write-CheckResult -Status FAIL -Label 'roster template' -Detail ("missing sections: {0}" -f ($missing -join ', '))
+            $expected = @('## Policies', '## Inventory', '## Presets', '## Knowledge')
+            $missing = @($expected | Where-Object { $headings -cnotcontains $_ })
+            if ($headings.Count -ne $expected.Count -or $missing.Count -gt 0) {
+                Write-CheckResult -Status FAIL -Label 'roster template' -Detail ("expected exactly [{0}]; found [{1}]" -f ($expected -join ', '), ($headings -join ', '))
             }
             else {
-                Write-CheckResult -Status PASS -Label 'roster template' -Detail 'all six sections present'
+                Write-CheckResult -Status PASS -Label 'roster template' -Detail 'exactly four sections present'
             }
         }
     }
