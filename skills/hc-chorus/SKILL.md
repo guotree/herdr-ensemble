@@ -1,35 +1,28 @@
 ---
 name: hc-chorus
-description: Coordinate interdependent agents through hc-baton when tasks share contracts, ownership, review or integration. Use for a new plan, user-assigned branches, a resumed collaboration or staged delivery with manual or automatic integration.
+description: Coordinate interdependent hc agents when work shares contracts, ownership, review or integration. Use for a new plan, user-assigned branches, resumed collaboration or staged delivery.
 ---
 
 # Coordinate shared work
 
-Install and load `hc-baton` by name for every terminal, worktree and task handoff. The lead owns dispatch, decisions and acceptance. Workers never dispatch other workers. Honor the user's assignments, order, review requirements and delivery endpoint.
+Load `hc-score` for task context and `hc-baton` for terminals and worktrees. The lead dispatches, rules on conflicts and accepts delivery. Workers never dispatch. Honor the user's assignments, order, review requirements and delivery endpoint.
 
-Inherit the lead's resource limits and approval scope for every leaf, reviewer, repair and arbiter. Pass applicable constraints to baton even for fixed assignments. Use `hc-voices` when the lead requests a policy check or needs selection help. Recheck remaining approvals after a handoff or restart. If independence and limits conflict, pause that step, report the gap and keep unrelated work moving.
+Carry applicable resource limits and remaining authorization into each leaf, review, repair and arbitration. Use `hc-voices` for policy checks and selection gaps. Recheck after handoffs or restarts. Pause affected work when independence and limits conflict and keep unrelated work moving.
 
-## Decide what needs coordination
+## Establish the plan
 
-Use chorus for shared contracts, dependencies or integration. Independent tasks can go straight to baton.
+- For a goal use [decomposition](references/decomposition.md) to identify verifiable units, prerequisites, ownership and joint checks.
+- For existing assignments preserve fixed choices. Validate overlapping writes, dependencies, cycles, resources and feasibility of the endpoint. Surface genuine conflicts.
+- For a resumed task use Score recovery first. Preserve the root and any prior work. Confirm previous writers released the affected paths before splitting work. Independent checks can go directly through Baton.
 
-- **Goal only** — use [decomposition](references/decomposition.md) to identify verifiable units, dependencies, ownership and joint checks.
-- **Existing assignments** — keep fixed choices and fill gaps only. Validate overlapping writes, prerequisites, cycles, resources and feasibility of the requested endpoint. Surface genuine conflicts before affected work. Continue independent tasks.
-- **Resuming** — find the recorded directory and reconcile the actual state below before dispatching.
+## Coordinate the tasks
 
-## Execute the agreed plan
-
-1. Record the target, acceptance checks and stopping point. Default to integrated delivery for a full implementation request. Reuse suitable project records or a unique `.hc-chorus/<run-id>/`. The lead maintains the [tree](templates/tree.md) (or equivalent). Use `decisions.md` or a shared spec for contracts and revisions when needed. Link the authoritative decisions and affected leaves.
-2. Assign each write leaf an isolated worktree and a disjoint scope. Keep shared manifests, locks and glue lead-owned by default. Read-only work may share a checkout. Pin the intended BASE before creation. Verify starting HEAD, inherited work and input and output access from the worker's context.
-3. Preserve task scope, decisions, dependencies, results and recovery evidence for write or resumable leaves in existing records or brief/report under `tasks/<leaf>/`. Short read-only replies may use the tree alone. Use baton's handoff and relevant [coordination fields](templates/leaf-brief.md) once. Record the returned address and worker-visible paths in the tree or linked records.
-4. Launch ready leaves concurrently within agreed limits. Use baton's event waits. On completion, question, failure or decision change, verify evidence, update the tree and recompute readiness. Continue independent work. If progress stalls, identify the missing condition and owner.
-5. For a contract revision, date the decision, record what it replaces and notify affected workers through baton, updating their briefs or referenced spec. Require acknowledgment of ID and behavior. Reopen affected checks and retain integration history.
-6. Verify each result. Follow [review and integration](references/merge-and-review.md), scaling review to risk and honoring requested gates. Record delivery, acceptance and integration separately using actual evidence.
-
-## Resume safely
-
-Read the existing tree, decisions and reports. Support legacy flat `.hc-chorus/tree.md`, `briefs/` and `results/`. Honor existing paths and in-flight return locations. Recover missing fields from actual worktrees, addresses and Git evidence. Check the target contains the expected work, including squash or cherry-pick equivalents. Skip confirmed merges, retain blockers and resume independent leaves. Apply baton recovery before replacing any writer.
+1. Use Score's root `task.md` for the user request, delivery boundary, child links and joint checks. Link shared rulings in the root `decisions.md`. Default to integrated delivery for a full implementation request. Add `tasks/<slot>/task.md` for each independently owned assignment. Record prerequisites as specific input revisions, decisions or evidence. A short read-only reply may be recorded by the lead in the parent.
+2. Give each write task an isolated worktree and disjoint scope. Keep shared manifests, locks and glue lead-owned by default. Pin BASE before creation. Verify starting HEAD, inherited work, protected paths and access from the worker's context.
+3. Launch ready tasks concurrently within agreed limits. Use Baton's event waits. On delivery, question, failure or decision change, reconcile the report with Score, update the owning task and recompute readiness. Identify the missing condition and responsible party for any stall.
+4. For changed contracts or dependencies use Score's decision and dependency rules through all consumers, including integrated work. Verify acknowledgments against behavior. Preserve integration history.
+5. Follow [review and integration](references/merge-and-review.md). On recovery verify actual target contents including squash, cherry-pick or revert. Skip confirmed integrations and resume pending checks. Keep unresolved blockers visible.
 
 ## Stop at the requested boundary
 
-For manual integration, deliver branch names, retained worktrees, BASE and HEAD, diff locations, checks, dependencies and unresolved items. Leave integration to the user. For integrated delivery report merged revisions, review outcomes and final checks. In either case collect artifacts, confirm recoverability and honor takeover or retention before baton releases temporary resources.
+For manual integration deliver retained branches and worktrees, BASE and HEAD, diff locations, checks, dependencies and open items. For integrated delivery report merged revisions, review outcomes and final checks. Collect evidence and honor takeover or retention before release. To return to a single executor, reconcile the children and resume the root with the verified inputs and remaining work.

@@ -11,28 +11,41 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 | Request | Skill and delivery |
 | --- | --- |
 | “Run five independent read-only checks and summarize.” | [hc-baton](skills/hc-baton/SKILL.md) dispatches directly and verifies the replies. |
-| “Start a reviewer for two rounds and let me take over after the lead exits.” | **hc-baton** launches with `--outlive-parent` and returns the verified `hc attach` command. |
+| “Resume this task with another executor.” | [hc-score](skills/hc-score/SKILL.md) recovers the request, evidence and remaining work. **hc-baton** verifies the previous session and dispatches the replacement. |
+| “Start a reviewer for two rounds and let me take over after the lead exits.” | **hc-baton** uses **hc-score** for continuity, launches with `--outlive-parent` and returns the verified `hc attach` command. |
 | “Recommend a low-cost scout. Use my usual team but switch the implementation model for this run.” | [hc-voices](skills/hc-voices/SKILL.md) resolves only the requested fields and explains capability conflicts. |
+| “Use maestro to plan this change, let a cheaper executor edit this checkout, and review the diff.” | [hc-maestro](skills/hc-maestro/SKILL.md) plans and reviews read-only, dispatching execution and hand-backs through baton. |
 | “The API and UI share a schema. Use my two branches and let me merge them.” | [hc-chorus](skills/hc-chorus/SKILL.md) coordinates through baton and delivers separate branches, worktrees and evidence. |
 | “Implement and integrate both sides.” | **hc-chorus** coordinates dependencies, serial integration, risk-based review and joint tests. |
 
 ## Install
 
-**baton** works alone. **voices** can check policies or recommend configurations independently and uses baton for execution. **chorus requires baton**. Fixed assignments can skip selection. Leads configured to apply personal policies still check authorization before dispatch.
+| Use case | Skills to install |
+| --- | --- |
+| Repeatable one-turn read-only checks | `hc-baton` |
+| Read task records or prepare a handoff | `hc-score` |
+| Check personal policies or select a configuration | `hc-voices` |
+| Delegate edits, follow up on a task or replace a worker | `hc-baton`, `hc-score` |
+| Coordinate interdependent tasks | `hc-chorus`, `hc-baton`, `hc-score` |
+| Plan, execute and review with one executor | `hc-maestro`, `hc-baton`, `hc-score`, `hc-voices` |
 
-For this checkout, copy or symlink each required directory under `skills/` into your host's skill directory (e.g. `~/.agents/skills/`). Include its references and templates. For chorus install both `skills/hc-baton` and `skills/hc-chorus`. Check the loaded path if another copy exists.
+Include `hc-voices` when selecting resources or enabling [personal delegation rules](#personal-delegation-rules). Check applicable consent even for fixed assignments.
 
-For the published repository use the skills CLI to install the suite.
+For this checkout, copy or symlink the complete skill directories you need from `skills/` into your host's skill directory (e.g. `~/.agents/skills/`). Include references and templates. Check the loaded path if multiple copies exist.
+
+The commands below install from the remote repository. To use local changes before publication, copy or link the skill directories from this checkout as described above.
 
 ```bash
 npx skills add guotree/herdr-ensemble
 ```
 
-For individual global installs run the lines you need, including baton for chorus.
+For individual global installs select the skills and dependencies above.
 
 ```bash
 npx skills add guotree/herdr-ensemble --skill hc-baton -g
+npx skills add guotree/herdr-ensemble --skill hc-score -g
 npx skills add guotree/herdr-ensemble --skill hc-voices -g
+npx skills add guotree/herdr-ensemble --skill hc-maestro -g
 npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 ```
 
@@ -40,32 +53,27 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 
 For delegation install [herdr-core](https://herdr.dev/core/) (tested with `hc 0.1.23`) and authenticate the [child CLIs](skills/hc-baton/references/cli-specs.md) you use. The Windows workflow uses PowerShell 5.1+ or pwsh, plus Git for parallel write worktrees.
 
-- **Task records.** Point to existing specs. For longer exchanges use a [brief and report](skills/hc-baton/references/task-delegation.md) under `.hc/<task-id>/` or an agreed location. The lead checks current work before reassigning an interrupted task.
+- **When to record.** Repeatable one-turn read-only checks can finish in the terminal. Before a follow-up, capture the original request, first reply and evidence. For writes, dependencies or resumable work, create the record before dispatch. Use a writable external directory for a read-only target.
+- **Task handoff.** The lead maintains [the assignment](skills/hc-score/templates/task.md) at `.hc/<id>/task.md` and records the workspace before edits. Workers append [reports](skills/hc-score/templates/report.md) to the adjacent `report.md`. The lead records replies from read-only workers. Keep shared rulings in the root `decisions.md` and child assignments in `tasks/<slot>/task.md`. Keep the same root across modes. [Example of splitting and rejoining a task](skills/hc-score/references/recovery.md#split-and-rejoin)
 - **Late takeover.** A child tied to its parent exits with it, even when attached. Keep the parent open for immediate access or [arrange a handoff](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user) to a new session.
 - **Background commands.** When exit status matters, keep the terminal. Use `hc wait --json <t>` and `hc get --json <t>` to confirm termination and the child’s numeric `exit_code`. Save logs before removal. With `--rm`, a fast exit can erase the result.
-- **Shared work.** Track delivery, acceptance and integration separately in the [run tree](skills/hc-chorus/templates/tree.md) or existing project records. Link shared decisions and evidence where they already live. The default record location is `.hc-chorus/<run-id>/`. Existing runs keep their paths. Review depth follows risk and requested gates. For manual integration, hand over retained branches and worktrees, BASE, HEAD, checks and open items.
+- **Shared work.** Track delivery, acceptance and integration separately. Review depth follows risk and requested gates. For manual integration return retained branches and worktrees, BASE, HEAD, checks and open items.
 
 In a [Windows worktree exercise](docs/roadmap.md#windows-工作树实测), pi and opencode mini committed directly. Codex and agy produced local files but encountered Git permission or visibility limits. The lead recovered the work. Check the active sandbox for each run.
 
-### Short checks from a Windows agy lead
-
-The [short-check procedure](skills/hc-baton/references/cli-specs.md#windows-agy-short-checks) applies only to a Windows agy lead requesting independent, short, read-only replies from fresh, disposable local pi or opencode mini sessions with explicit provider, model and tier.
-
-Reuse verified configuration, batch independent terminal calls where supported, and skip waiting only for confirmed completed replies.
-
 ## Personal delegation rules
 
-To use personal policies, install `hc-voices` and copy the sections you need from the [roster template](skills/hc-voices/templates/voices.local.example.md) to `~/.config/herdr-ensemble/voices.local.md`. Replace or remove the sample rows. All six sections are optional.
+To use personal policies, install `hc-voices` and copy the sections you need from the [roster template](skills/hc-voices/templates/voices.local.example.md) to `~/.config/herdr-ensemble/voices.local.md`. Replace or remove the sample rows. All four sections are optional.
 
-- Inventory lists available resources, Policies sets hard limits and approval scopes, Preferences ranks choices and Knowledge records observations. Explicit limits in legacy preferences and role notes still apply.
-- Voices names configurations and Teams maps roles to them. Use the explicitly selected team, then `default`, then the old R1–R4 table (`legacy`), then direct selection. Even a partial `default` imports an old binding only by explicit reference, e.g. `legacy/R3`.
-- For a fully resolved assignment, voices checks policy and returns the effective limits and approval status directly. Use the [selection guide](skills/hc-voices/references/selection.md) for bindings, missing fields or recommendations.
+- `Policies` sets hard limits and approval scopes, `Inventory` lists available resources (with optional ranking preferences), `Presets` maps roles or aliases directly to verified configurations or `hc template` references, and `Knowledge` records local observations and dispatch guidance.
+- See the [selection guide](skills/hc-voices/references/selection.md) for preset and team selection, missing fields and recommendations.
+- For a fully resolved assignment, voices checks policy and returns the effective limits and approval status directly.
 
-Add the following to each lead host’s user instructions to cover fixed assignments too.
+**To apply personal policies to fixed assignments as well, add the following to each lead host’s user instructions.**
 
-> Before delegating through hc, use hc-voices to check local policies even for a named model, team, template or existing session. If the skill is unavailable, read the policies directly in `~/.config/herdr-ensemble/voices.local.md`. Pause affected work if verification fails. Resolve the effective CLI, provider, model and tier and obtain required consent before dispatch. Pass only applicable constraints to hc-chorus and hc-baton. Reuse global rules within a run and track remaining authorization per worker. Recheck scope before retries, fallbacks and follow-ups. Refresh after changes or recovery. Keep private bindings and approvals local.
+> Before delegating through hc, use hc-voices to check local policies even for a named model, team, template or existing session. If the skill is unavailable, read Policies and applicable Presets notes directly in `~/.config/herdr-ensemble/voices.local.md`. Apply all matching restrictions. Pause affected work if verification fails. Resolve the effective CLI, provider, model, tier and tools and obtain required consent before dispatch. A single-use approval covers one invocation for one worker. Broader scope requires explicit user authorization. Pass only applicable constraints to hc-baton and any upper orchestration skill (such as hc-chorus or hc-maestro). Reuse global rules within a run and track remaining authorization per worker. Recheck scope before retries, fallbacks and follow-ups. After changes or recovery, reconcile remaining uses against explicit consent and the host’s private invocation history. Pause the affected restricted use if delivery or remaining consent is uncertain. Keep private bindings and approvals on the host.
 
-A single-use approval covers one invocation for one worker. Broader approval requires explicit user authorization. These instructions guide the lead agent. Direct calls outside this workflow follow the client’s own controls.
+These instructions guide the lead agent. Direct calls outside this workflow follow the client’s own controls.
 
 ## Maintainer checks
 
@@ -75,9 +83,9 @@ powershell -NoProfile -File .\tests\smoke.ps1 -LiveHcTest
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckIndex
 ```
 
-The default check covers hc and optional child CLI help and options, the opencode shim, skill names and descriptions, relative file links across both READMEs, docs and skill packages, and size limits (5,200 bytes per entry and 7,500 per reference or template). It checks all six sample roster sections and that baton and chorus omit the private roster path. Missing optional CLIs produce warnings. A failed check sets exit code 1.
+The [smoke script](tests/smoke.ps1) checks hc and optional child CLI flags, the opencode shim, relative document paths, the five skill packages and their size limits, the public roster template and private roster path isolation. It also checks that `hc-score` is the sole owner of the `task.md` and `report.md` templates. Missing optional CLIs produce warnings. A failed check sets exit code 1.
 
 - `-LiveHcTest` checks output, exit codes 0 and 17, termination of a running process and cleanup in three temporary terminals.
 - Run `-CheckIndex` after staging the release. It fails if the READMEs, Markdown under `docs/` or `skills/`, or the smoke script are missing from the Git index or differ from it. Both switches can be combined.
 
-Verify agent dispatch, multi-turn recovery and integration separately using the [acceptance scenarios](docs/refactoring-plan.md#7-验收场景). See the [verification record](docs/roadmap.md#5-验证记录) for environments, results and coverage gaps.
+Verify agent dispatch, multi-turn recovery and integration separately using the [acceptance scenarios](docs/refactoring-plan.md#验收场景). See the [verification record](docs/roadmap.md#5-验证记录) for environments, results and coverage gaps.
