@@ -15,23 +15,14 @@
   <rect x="74" y="140" width="126" height="6" rx="3" fill="#D5622B"/>
   <text x="72" y="180" font-size="19.5" fill="#6B675E">Windows-first · cross-CLI agent skills · herdr-core (hc 0.1.23)</text>
 
-  <g fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3">
-    <rect x="1388" y="92" width="160" height="38" rx="19"/>
-    <rect x="1560" y="92" width="104" height="38" rx="19"/>
-    <rect x="1676" y="92" width="172" height="38" rx="19"/>
-  </g>
-  <g class="m" font-size="13.2" fill="#181A1F" text-anchor="middle">
-    <text x="1468" y="117">main @ e0e3cc9</text>
-    <text x="1612" y="117">GPL-3.0</text>
-    <text x="1762" y="117">5 skills · 29 files</text>
-  </g>
+  <rect x="1744" y="92" width="104" height="38" rx="19" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3"/>
+  <text x="1796" y="117" class="m" font-size="13.2" fill="#181A1F" text-anchor="middle">GPL-3.0</text>
   <line x1="72" y1="204" x2="1848" y2="204" stroke="#DCD6C8" stroke-width="1.2"/>
 
   <!-- ============ LEFT PANEL: SKILLS ============ -->
   <rect x="72" y="220" width="680" height="788" rx="14" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3"/>
   <rect x="96" y="238" width="4" height="24" rx="2" fill="#D5622B"/>
   <text x="112" y="259" font-size="23.5" font-weight="700" fill="#181A1F">Five skill packages</text>
-  <text x="728" y="257" class="m" font-size="12" fill="#6B675E" text-anchor="end">5 SKILLS · 19 FILES</text>
   <line x1="96" y1="276" x2="728" y2="276" stroke="#E2DCCF" stroke-width="1.2"/>
 
   <!-- card 01 hc-baton -->
@@ -244,7 +235,7 @@
     <circle cx="1302" cy="511" r="4" fill="#D5622B"/>
     <text x="1322" y="516.5" font-size="15.5" font-weight="700" fill="#181A1F">agy</text>
   </g>
-  <text x="1348" y="562" font-size="12.5" fill="#6B675E" text-anchor="middle">4 executors · isolated worktrees · separate sessions</text>
+  <text x="1348" y="562" font-size="12.5" fill="#6B675E" text-anchor="middle">Example executor CLIs</text>
 
   <!-- accept circle -->
   <text x="1572" y="336" font-size="15.5" font-weight="700" fill="#181A1F" text-anchor="middle">Independent Acceptance</text>
@@ -255,7 +246,7 @@
   <!-- side note -->
   <line x1="1654" y1="378" x2="1654" y2="444" stroke="#DCD6C8" stroke-width="1.2"/>
   <text x="1666" y="396" font-size="11.4" fill="#6B675E">Startup ≠ delivery evidence</text>
-  <text x="1666" y="418" font-size="11.4" fill="#6B675E">Isolated worktrees for writes</text>
+  <text x="1666" y="418" font-size="11.4" fill="#6B675E">Worktree per parallel write</text>
   <text x="1666" y="440" font-size="11.4" fill="#6B675E">Separate CLI histories</text>
 
   <!-- ============ BOTTOM-RIGHT CARD 1: PROTOCOL ============ -->
@@ -315,7 +306,7 @@
   <line x1="1004" y1="984" x2="1826" y2="984" stroke="#DCD6C8" stroke-width="1.4"/>
 
   <circle cx="1092" cy="984" r="5.5" fill="#D5622B"/>
-  <text x="1092" y="968" font-size="13.2" font-weight="700" fill="#D5622B" text-anchor="middle">P1 hc-audition</text>
+  <text x="1092" y="968" font-size="13.2" font-weight="700" fill="#A84620" text-anchor="middle">P1 hc-audition</text>
   <text x="1092" y="1000" font-size="11.2" fill="#6B675E" text-anchor="middle">Blind trials · pick best</text>
 
   <circle cx="1262" cy="984" r="4" fill="#181A1F"/>
@@ -337,5 +328,4 @@
   <!-- ============ FOOTER ============ -->
   <line x1="72" y1="1030" x2="1848" y2="1030" stroke="#DCD6C8" stroke-width="1.2"/>
   <text x="72" y="1058" font-size="12" fill="#6B675E">Based only on public tracked repository files · excludes local private policies and archives</text>
-  <text x="1848" y="1058" class="m" font-size="11.5" fill="#6B675E" text-anchor="end">herdr-ensemble · main @ e0e3cc9 · GPL-3.0 · 29 tracked files</text>
 </svg>
