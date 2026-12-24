@@ -264,9 +264,21 @@ if (-not (Test-Path -LiteralPath $skillsDir)) {
 }
 else {
     $skillDirs = @(Get-ChildItem -LiteralPath $skillsDir -Directory | Sort-Object Name)
-    foreach ($required in 'hc-baton', 'hc-voices', 'hc-chorus') {
+    foreach ($required in 'hc-baton', 'hc-score', 'hc-voices', 'hc-chorus', 'hc-maestro') {
         if (-not (Test-Path -LiteralPath (Join-Path $skillsDir $required) -PathType Container)) {
             Write-CheckResult -Status 'FAIL' -Label 'skills present' -Detail ("missing {0}" -f $required)
+        }
+    }
+    # Every coordinator uses the same task and report files when ownership changes.
+    foreach ($templateName in 'task.md', 'report.md') {
+        $owners = @($skillDirs | Where-Object {
+            Test-Path -LiteralPath (Join-Path $_.FullName "templates/$templateName") -PathType Leaf
+        } | ForEach-Object { $_.Name })
+        if ($owners.Count -eq 1 -and $owners[0] -ceq 'hc-score') {
+            Write-CheckResult -Status PASS -Label $templateName -Detail 'shared template owned by hc-score'
+        }
+        else {
+            Write-CheckResult -Status FAIL -Label $templateName -Detail ("expected hc-score only, found [{0}]" -f ($owners -join ', '))
         }
     }
     foreach ($sd in $skillDirs) {
@@ -315,7 +327,7 @@ else {
         # Each skill must ship its own linked resources when installed alone.
         Test-DocumentLinks -Label $skillName -Root $sd.FullName -DocFiles $docFiles
 
-        if ($skillName -in 'hc-baton', 'hc-chorus') {
+        if ($skillName -in 'hc-baton', 'hc-score', 'hc-chorus', 'hc-maestro') {
             $coupled = @($docFiles | Where-Object {
                 Select-String -LiteralPath $_.FullName -SimpleMatch 'voices.local.md' -Quiet -Encoding UTF8
             })
