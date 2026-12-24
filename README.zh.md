@@ -2,6 +2,8 @@
 
 [English](README.md) | 简体中文
 
+![herdr-ensemble — 跨 CLI Agent 编排](assets/hero.svg)
+
 基于 [herdr-core](https://github.com/herdrdev/herdr-core) 的跨 CLI Agent 技能合集，优先支持 Windows。主 Agent 遵循你指定的分工、顺序和交付范围，补齐其余决策并验收成果。终端管理、事件等待和通信直接使用原生 `hc` 命令。
 
 仓库分层、运行边界与状态约定见[架构说明](docs/architecture.zh.md)。
@@ -17,6 +19,12 @@
 | “用 maestro 让更便宜的执行者在当前仓库调查、出方案并改代码，由主 Agent 独立验收。” | [hc-maestro](skills/hc-maestro/SKILL.md) 由一名执行者包揽调查、方案、实现与自测，主 Agent 设定边界、裁决检查点并独立验收。 |
 | “前后端共用接口，按我指定的两个分支开发，我自己合并。” | [hc-chorus](skills/hc-chorus/SKILL.md) 通过 baton 协调，交付独立分支、工作树和验证证据。 |
 | “实现并集成前后端。” | **hc-chorus** 协调依赖、串行合并、按风险审查和联合测试。 |
+
+## 仓库全景
+
+[![herdr-ensemble 仓库全景概览](assets/herdr-ensemble-overview-hero.svg)](assets/herdr-ensemble-overview-hero.svg)
+
+*点击图片查看高清原图；完整分层、运行边界与状态约定见[架构说明](docs/architecture.zh.md)。*
 
 ## 安装
 

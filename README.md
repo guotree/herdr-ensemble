@@ -2,6 +2,8 @@
 
 English | [简体中文](README.zh.md)
 
+![herdr-ensemble — Multi-CLI Agent Orchestration](assets/hero.svg)
+
 Windows-first skills for delegating work across interactive CLIs with [herdr-core](https://github.com/herdrdev/herdr-core). The lead agent fills gaps in your plan, respects your assignments and verifies the result. Native `hc` commands handle terminals, event-driven waits and communication.
 
 See the [architecture note](docs/architecture.md) for repository layers, runtime boundaries and state conventions.
@@ -17,6 +19,12 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 | “Use maestro so a cheaper executor investigates, plans and edits this checkout, and verify the result.” | [hc-maestro](skills/hc-maestro/SKILL.md) lets one executor investigate, plan, implement and self-check while the lead sets boundaries, rules on checkpoints and verifies independently. |
 | “The API and UI share a schema. Use my two branches and let me merge them.” | [hc-chorus](skills/hc-chorus/SKILL.md) coordinates through baton and delivers separate branches, worktrees and evidence. |
 | “Implement and integrate both sides.” | **hc-chorus** coordinates dependencies, serial integration, risk-based review and joint tests. |
+
+## Overview
+
+[![herdr-ensemble repository overview](assets/herdr-ensemble-overview-hero-en.svg)](assets/herdr-ensemble-overview-hero-en.svg)
+
+*Click to view full-size SVG. See the [architecture note](docs/architecture.md) for layers, runtime boundaries and state conventions.*
 
 ## Install
 

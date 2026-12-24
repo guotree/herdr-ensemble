@@ -1,0 +1,341 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="en" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="herdr-ensemble repository overview">
+  <title>herdr-ensemble · Repository overview</title>
+  <desc>Warm-paper editorial infographic: five skill packages and install matrix, hero-style delegation architecture, task record protocol, maintenance checks and roadmap.</desc>
+  <style>
+    text { font-family: 'Bahnschrift','Segoe UI','Noto Sans',Arial,sans-serif; }
+    .m { font-family: 'Cascadia Mono','Cascadia Code',Consolas,'Courier New',monospace; }
+  </style>
+
+  <!-- paper background -->
+  <rect x="0" y="0" width="1920" height="1080" fill="#F6F2E7"/>
+
+  <!-- ============ HEADER ============ -->
+  <text x="72" y="122" font-size="80" font-weight="800" fill="#181A1F" letter-spacing="-1">herdr-ensemble</text>
+  <rect x="74" y="140" width="126" height="6" rx="3" fill="#D5622B"/>
+  <text x="72" y="180" font-size="19.5" fill="#6B675E">Windows-first · cross-CLI agent skills · herdr-core (hc 0.1.23)</text>
+
+  <g fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3">
+    <rect x="1388" y="92" width="160" height="38" rx="19"/>
+    <rect x="1560" y="92" width="104" height="38" rx="19"/>
+    <rect x="1676" y="92" width="172" height="38" rx="19"/>
+  </g>
+  <g class="m" font-size="13.2" fill="#181A1F" text-anchor="middle">
+    <text x="1468" y="117">main @ e0e3cc9</text>
+    <text x="1612" y="117">GPL-3.0</text>
+    <text x="1762" y="117">5 skills · 29 files</text>
+  </g>
+  <line x1="72" y1="204" x2="1848" y2="204" stroke="#DCD6C8" stroke-width="1.2"/>
+
+  <!-- ============ LEFT PANEL: SKILLS ============ -->
+  <rect x="72" y="220" width="680" height="788" rx="14" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3"/>
+  <rect x="96" y="238" width="4" height="24" rx="2" fill="#D5622B"/>
+  <text x="112" y="259" font-size="23.5" font-weight="700" fill="#181A1F">Five skill packages</text>
+  <text x="728" y="257" class="m" font-size="12" fill="#6B675E" text-anchor="end">5 SKILLS · 19 FILES</text>
+  <line x1="96" y1="276" x2="728" y2="276" stroke="#E2DCCF" stroke-width="1.2"/>
+
+  <!-- card 01 hc-baton -->
+  <g>
+    <rect x="96" y="292" width="632" height="68" rx="10" fill="#F6F2E7" stroke="#DCD6C8" stroke-width="1.2"/>
+    <text x="112" y="332" class="m" font-size="14" font-weight="700" fill="#D5622B">01</text>
+    <g transform="translate(138,315)" fill="none" stroke="#181A1F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="1" y="3" width="20" height="16" rx="3"/>
+      <path d="M5 8l4 3-4 3M12 15h4"/>
+    </g>
+    <text x="176" y="321" class="m" font-size="17" font-weight="700" fill="#181A1F">hc-baton</text>
+    <text x="176" y="342" font-size="13.2" fill="#6B675E">Dispatch terminals · waits · handoff recovery</text>
+    <text x="712" y="321" class="m" font-size="12.2" fill="#6B675E" text-anchor="end">3 refs</text>
+    <text x="712" y="342" font-size="12" fill="#6B675E" text-anchor="end">Read-only standalone · Score for writes</text>
+  </g>
+
+  <!-- card 02 hc-score -->
+  <g>
+    <rect x="96" y="368" width="632" height="68" rx="10" fill="#F6F2E7" stroke="#DCD6C8" stroke-width="1.2"/>
+    <text x="112" y="408" class="m" font-size="14" font-weight="700" fill="#D5622B">02</text>
+    <g transform="translate(138,391)" fill="none" stroke="#181A1F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M6 1.5h8l4 4V20.5H6z"/>
+      <path d="M14 1.5v4h4M9 10h6M9 13.5h6M9 17h4"/>
+    </g>
+    <text x="176" y="397" class="m" font-size="17" font-weight="700" fill="#181A1F">hc-score</text>
+    <text x="176" y="418" font-size="13.2" fill="#6B675E">Task records · appended reports · cleanup</text>
+    <text x="712" y="397" class="m" font-size="12.2" fill="#6B675E" text-anchor="end">2 refs + 2 templates</text>
+    <text x="712" y="418" font-size="12" fill="#6B675E" text-anchor="end">Sole template owner · pre-write baseline</text>
+  </g>
+
+  <!-- card 03 hc-voices -->
+  <g>
+    <rect x="96" y="444" width="632" height="68" rx="10" fill="#F6F2E7" stroke="#DCD6C8" stroke-width="1.2"/>
+    <text x="112" y="484" class="m" font-size="14" font-weight="700" fill="#D5622B">03</text>
+    <g transform="translate(138,467)" fill="none" stroke="#181A1F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 6h18M2 11h18M2 16h18"/>
+      <circle cx="8" cy="6" r="2" fill="#F6F2E7"/>
+      <circle cx="15" cy="11" r="2" fill="#F6F2E7"/>
+      <circle cx="7" cy="16" r="2" fill="#F6F2E7"/>
+    </g>
+    <text x="176" y="473" class="m" font-size="17" font-weight="700" fill="#181A1F">hc-voices</text>
+    <text x="176" y="494" font-size="13.2" fill="#6B675E">Policy checks · capability selection · consent</text>
+    <text x="712" y="473" class="m" font-size="12.2" fill="#6B675E" text-anchor="end">3 refs + 1 template</text>
+    <text x="712" y="494" font-size="12" fill="#6B675E" text-anchor="end">Check Policies first · per-call consent</text>
+  </g>
+
+  <!-- card 04 hc-maestro -->
+  <g>
+    <rect x="96" y="520" width="632" height="68" rx="10" fill="#F6F2E7" stroke="#DCD6C8" stroke-width="1.2"/>
+    <text x="112" y="560" class="m" font-size="14" font-weight="700" fill="#D5622B">04</text>
+    <g transform="translate(138,543)" fill="none" stroke="#181A1F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 18h5v-5h5v-5h6"/>
+      <circle cx="19" cy="8" r="2" fill="#F6F2E7"/>
+    </g>
+    <text x="176" y="549" class="m" font-size="17" font-weight="700" fill="#181A1F">hc-maestro</text>
+    <text x="176" y="570" font-size="13.2" fill="#6B675E">Single-executor loop · independent acceptance</text>
+    <text x="712" y="549" class="m" font-size="12.2" fill="#6B675E" text-anchor="end">1 ref</text>
+    <text x="712" y="570" font-size="12" fill="#6B675E" text-anchor="end">Requires Baton + Score + Voices</text>
+  </g>
+
+  <!-- card 05 hc-chorus -->
+  <g>
+    <rect x="96" y="596" width="632" height="68" rx="10" fill="#F6F2E7" stroke="#DCD6C8" stroke-width="1.2"/>
+    <text x="112" y="636" class="m" font-size="14" font-weight="700" fill="#D5622B">05</text>
+    <g transform="translate(138,619)" fill="none" stroke="#181A1F" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="5" cy="11" r="2.5" fill="#F6F2E7"/>
+      <circle cx="17" cy="5" r="2.5" fill="#F6F2E7"/>
+      <circle cx="17" cy="17" r="2.5" fill="#F6F2E7"/>
+      <path d="M7 10l8-4M7 12l8 4"/>
+    </g>
+    <text x="176" y="625" class="m" font-size="17" font-weight="700" fill="#181A1F">hc-chorus</text>
+    <text x="176" y="646" font-size="13.2" fill="#6B675E">Dependencies · worktree isolation · integration review</text>
+    <text x="712" y="625" class="m" font-size="12.2" fill="#6B675E" text-anchor="end">2 refs</text>
+    <text x="712" y="646" font-size="12" fill="#6B675E" text-anchor="end">Requires Baton + Score (+Voices)</text>
+  </g>
+
+  <!-- install matrix -->
+  <text x="96" y="700" font-size="16.5" font-weight="700" fill="#181A1F">Install by scenario</text>
+  <text x="728" y="699" class="m" font-size="11.5" fill="#6B675E" text-anchor="end">INSTALL MATRIX</text>
+  <rect x="96" y="710" width="632" height="38" rx="8" fill="#F7ECE5" stroke="#EDD4C5" stroke-width="1.1"/>
+  <text x="114" y="735" class="m" font-size="14" fill="#181A1F">npx skills add guotree/herdr-ensemble</text>
+  <text x="710" y="734" class="m" font-size="11.2" fill="#6B675E" text-anchor="end">--skill &lt;name&gt; -g per skill</text>
+
+  <!-- matrix rows -->
+  <g>
+    <text x="96" y="784" font-size="13.8" fill="#6B675E">One-turn read-only checks</text>
+    <rect x="649" y="767" width="79" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="688.5" y="783.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-baton</text>
+    <line x1="96" y1="793.5" x2="728" y2="793.5" stroke="#ECE6DA" stroke-width="1"/>
+  </g>
+  <g>
+    <text x="96" y="819" font-size="13.8" fill="#6B675E">Task records / handoff prep</text>
+    <rect x="649" y="802" width="79" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="688.5" y="818.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-score</text>
+    <line x1="96" y1="828.5" x2="728" y2="828.5" stroke="#ECE6DA" stroke-width="1"/>
+  </g>
+  <g>
+    <text x="96" y="854" font-size="13.8" fill="#6B675E">Policy check / capability selection</text>
+    <rect x="640" y="837" width="88" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="684" y="853.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-voices</text>
+    <line x1="96" y1="863.5" x2="728" y2="863.5" stroke="#ECE6DA" stroke-width="1"/>
+  </g>
+  <g>
+    <text x="96" y="889" font-size="13.8" fill="#6B675E">Delegate edits / follow-up / recovery</text>
+    <rect x="564" y="872" width="79" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="603.5" y="888.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-baton</text>
+    <rect x="649" y="872" width="79" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="688.5" y="888.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-score</text>
+    <line x1="96" y1="898.5" x2="728" y2="898.5" stroke="#ECE6DA" stroke-width="1"/>
+  </g>
+  <g>
+    <text x="96" y="924" font-size="13.8" fill="#6B675E">Dependencies / parallel tasks</text>
+    <rect x="471" y="907" width="87" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="514.5" y="923.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-chorus</text>
+    <rect x="564" y="907" width="79" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="603.5" y="923.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-baton</text>
+    <rect x="649" y="907" width="79" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="688.5" y="923.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-score</text>
+    <line x1="96" y1="933.5" x2="728" y2="933.5" stroke="#ECE6DA" stroke-width="1"/>
+  </g>
+  <g>
+    <text x="96" y="959" font-size="12.8" fill="#6B675E">One executor: investigate, build, self-check</text>
+    <rect x="368" y="942" width="96" height="24" rx="12" fill="#F7ECE5" stroke="#E4C2AE" stroke-width="1.1"/>
+    <text x="416" y="958.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-maestro</text>
+    <rect x="470" y="942" width="88" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="514" y="958.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-voices</text>
+    <rect x="564" y="942" width="79" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="603.5" y="958.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-baton</text>
+    <rect x="649" y="942" width="79" height="24" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.1"/>
+    <text x="688.5" y="958.5" class="m" font-size="12.2" fill="#181A1F" text-anchor="middle">hc-score</text>
+  </g>
+  <text x="96" y="991" font-size="12" fill="#6B675E">All skills ship SKILL.md + references/; hc-score is the sole owner of task.md and report.md templates.</text>
+
+  <!-- ============ TOP-RIGHT PANEL: ARCHITECTURE ============ -->
+  <rect x="776" y="220" width="1072" height="452" rx="14" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3"/>
+  <rect x="800" y="238" width="4" height="24" rx="2" fill="#D5622B"/>
+  <text x="816" y="259" font-size="23.5" font-weight="700" fill="#181A1F">Runtime architecture · dispatch-first · independent acceptance</text>
+  <text x="1824" y="257" class="m" font-size="12" fill="#6B675E" text-anchor="end">hc-maestro / hc-chorus · hc-baton</text>
+  <line x1="800" y1="276" x2="1824" y2="276" stroke="#E2DCCF" stroke-width="1.2"/>
+
+  <!-- support rail (drawn behind nodes) -->
+  <g stroke="#DCD6C8" stroke-width="1.3" fill="none">
+    <line x1="846" y1="433" x2="846" y2="590"/>
+    <line x1="1572" y1="436" x2="1572" y2="590"/>
+    <line x1="846" y1="590" x2="1572" y2="590"/>
+  </g>
+  <circle cx="1060" cy="590" r="4" fill="#FBF9F4" stroke="#D5622B" stroke-width="1.6"/>
+  <circle cx="1330" cy="590" r="4" fill="#FBF9F4" stroke="#D5622B" stroke-width="1.6"/>
+  <text x="1060" y="616" class="m" font-size="13.5" font-weight="700" fill="#181A1F" text-anchor="middle">hc-score</text>
+  <text x="1060" y="636" class="m" font-size="11.8" fill="#6B675E" text-anchor="middle">.hc/&lt;id&gt;/task.md + report.md</text>
+  <text x="1330" y="616" class="m" font-size="13.5" font-weight="700" fill="#181A1F" text-anchor="middle">hc-voices</text>
+  <text x="1330" y="636" font-size="12.2" fill="#6B675E" text-anchor="middle">Pre-dispatch Policies check</text>
+
+  <!-- origin -->
+  <text x="800" y="336" font-size="17" font-weight="700" fill="#181A1F">Lead agent</text>
+  <text x="800" y="356" font-size="12.5" fill="#6B675E">Goals · boundaries · rulings · acceptance</text>
+  <circle cx="846" cy="410" r="23" fill="#D5622B"/>
+
+  <!-- flow curves -->
+  <g fill="none" stroke="#181A1F" stroke-width="1.8" stroke-linecap="round">
+    <path d="M 869 410 C 880 410 888 392 902 392"/>
+    <path d="M 869 410 C 880 410 888 428 902 428"/>
+    <path d="M 1034 392 C 1043 392 1048 410 1058 410"/>
+    <path d="M 1034 428 C 1043 428 1048 410 1058 410"/>
+
+    <path d="M 1148 410 C 1172 410 1196 319 1240 319"/>
+    <path d="M 1148 410 C 1172 410 1196 383 1240 383"/>
+    <path d="M 1148 410 C 1172 410 1196 447 1240 447"/>
+    <path d="M 1148 410 C 1172 410 1196 511 1240 511"/>
+
+    <path d="M 1456 319 C 1486 319 1516 410 1546 410"/>
+    <path d="M 1456 383 C 1486 383 1516 410 1546 410"/>
+    <path d="M 1456 447 C 1486 447 1516 410 1546 410"/>
+    <path d="M 1456 511 C 1486 511 1516 410 1546 410"/>
+  </g>
+
+  <!-- orchestration pills -->
+  <g>
+    <rect x="902" y="378" width="132" height="28" rx="14" fill="#FBF9F4" stroke="#181A1F" stroke-width="1.4"/>
+    <text x="968" y="397" class="m" font-size="13.2" font-weight="700" fill="#181A1F" text-anchor="middle">hc-maestro</text>
+    <rect x="902" y="414" width="132" height="28" rx="14" fill="#FBF9F4" stroke="#181A1F" stroke-width="1.4"/>
+    <text x="968" y="433" class="m" font-size="13.2" font-weight="700" fill="#181A1F" text-anchor="middle">hc-chorus</text>
+    <rect x="1058" y="394" width="90" height="32" rx="16" fill="#F7ECE5" stroke="#D5622B" stroke-width="1.4"/>
+    <text x="1103" y="415" class="m" font-size="13.2" font-weight="700" fill="#181A1F" text-anchor="middle">hc-baton</text>
+  </g>
+
+  <!-- executor capsules -->
+  <g>
+    <rect x="1240" y="294" width="216" height="50" rx="11" fill="#F6F2E7" stroke="#181A1F" stroke-width="1.8"/>
+    <path d="M 1262 313 l 9 6 l -9 6" fill="none" stroke="#181A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="1277" y1="323" x2="1289" y2="323" stroke="#181A1F" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="1302" cy="319" r="4" fill="#D5622B"/>
+    <text x="1322" y="324.5" font-size="15.5" font-weight="700" fill="#181A1F">pi</text>
+
+    <rect x="1240" y="358" width="216" height="50" rx="11" fill="#F6F2E7" stroke="#181A1F" stroke-width="1.8"/>
+    <path d="M 1262 377 l 9 6 l -9 6" fill="none" stroke="#181A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="1277" y1="387" x2="1289" y2="387" stroke="#181A1F" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="1302" cy="383" r="4" fill="#D5622B"/>
+    <text x="1322" y="388.5" font-size="15.5" font-weight="700" fill="#181A1F">opencode mini</text>
+
+    <rect x="1240" y="422" width="216" height="50" rx="11" fill="#F6F2E7" stroke="#181A1F" stroke-width="1.8"/>
+    <path d="M 1262 441 l 9 6 l -9 6" fill="none" stroke="#181A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="1277" y1="451" x2="1289" y2="451" stroke="#181A1F" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="1302" cy="447" r="4" fill="#D5622B"/>
+    <text x="1322" y="452.5" font-size="15.5" font-weight="700" fill="#181A1F">codex</text>
+
+    <rect x="1240" y="486" width="216" height="50" rx="11" fill="#F6F2E7" stroke="#181A1F" stroke-width="1.8"/>
+    <path d="M 1262 505 l 9 6 l -9 6" fill="none" stroke="#181A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="1277" y1="515" x2="1289" y2="515" stroke="#181A1F" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="1302" cy="511" r="4" fill="#D5622B"/>
+    <text x="1322" y="516.5" font-size="15.5" font-weight="700" fill="#181A1F">agy</text>
+  </g>
+  <text x="1348" y="562" font-size="12.5" fill="#6B675E" text-anchor="middle">4 executors · isolated worktrees · separate sessions</text>
+
+  <!-- accept circle -->
+  <text x="1572" y="336" font-size="15.5" font-weight="700" fill="#181A1F" text-anchor="middle">Independent Acceptance</text>
+  <text x="1572" y="356" font-size="12.5" fill="#6B675E" text-anchor="middle">Evidence · rulings</text>
+  <circle cx="1572" cy="410" r="26" fill="#FBF9F4" stroke="#181A1F" stroke-width="2.2"/>
+  <path d="M 1560 410 l 8 9 l 17 -20" fill="none" stroke="#181A1F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- side note -->
+  <line x1="1654" y1="378" x2="1654" y2="444" stroke="#DCD6C8" stroke-width="1.2"/>
+  <text x="1666" y="396" font-size="11.4" fill="#6B675E">Startup ≠ delivery evidence</text>
+  <text x="1666" y="418" font-size="11.4" fill="#6B675E">Isolated worktrees for writes</text>
+  <text x="1666" y="440" font-size="11.4" fill="#6B675E">Separate CLI histories</text>
+
+  <!-- ============ BOTTOM-RIGHT CARD 1: PROTOCOL ============ -->
+  <rect x="776" y="690" width="526" height="236" rx="14" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3"/>
+  <text x="800" y="728" font-size="19.5" font-weight="700" fill="#181A1F"><tspan class="m" font-size="18.5">.hc/&lt;id&gt;/</tspan><tspan dx="7">Task protocol</tspan></text>
+  <rect x="1176" y="709" width="102" height="24" rx="12" fill="#F7ECE5" stroke="#E4C2AE" stroke-width="1.1"/>
+  <text x="1227" y="725" class="m" font-size="11.2" fill="#181A1F" text-anchor="middle">hc-score</text>
+  <line x1="800" y1="742" x2="1278" y2="742" stroke="#E2DCCF" stroke-width="1.1"/>
+
+  <text x="800" y="766" class="m" font-size="14" font-weight="700" fill="#181A1F">task.md</text>
+  <text x="884" y="766" font-size="12.4" fill="#181A1F">Minimal initial task; append rulings, state, acceptance</text>
+
+  <text x="800" y="790" class="m" font-size="14" font-weight="700" fill="#181A1F">report.md</text>
+  <text x="884" y="790" font-size="12.4" fill="#181A1F">Appended handback: Status / Evidence / Next / Ownership</text>
+
+  <text x="800" y="814" font-size="12.5" font-weight="700" fill="#181A1F">Entry</text>
+  <text x="842" y="814" class="m" font-size="12" fill="#6B675E">A1 R0 #1</text>
+  <text x="928" y="814" font-size="12.2" fill="#6B675E">A attempt · R revision · # report number</text>
+
+  <rect x="800" y="830" width="478" height="66" rx="8" fill="#F7ECE5" stroke="#EFD6C7" stroke-width="1.1"/>
+  <rect x="800" y="834" width="4" height="58" rx="2" fill="#D5622B"/>
+  <text x="816" y="852" font-size="12.5" font-weight="700" fill="#181A1F">Cleanup red lines H5–H10</text>
+  <text x="816" y="872" font-size="11.8" fill="#181A1F">Never recursively delete shared <tspan class="m">.hc/</tspan>; remove only owned files</text>
+  <text x="816" y="889" font-size="11.8" fill="#6B675E">and empty owned subdirs · <tspan class="m">handoffs/</tspan> is private; no links, keep siblings</text>
+
+  <!-- ============ BOTTOM-RIGHT CARD 2: SMOKE ============ -->
+  <rect x="1322" y="690" width="526" height="236" rx="14" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3"/>
+  <text x="1346" y="728" font-size="19.5" font-weight="700" fill="#181A1F"><tspan class="m" font-size="18.5">tests/smoke.ps1</tspan><tspan dx="7">Smoke checks</tspan></text>
+  <rect x="1694" y="709" width="130" height="24" rx="12" fill="#F7ECE5" stroke="#E4C2AE" stroke-width="1.1"/>
+  <text x="1759" y="725" font-size="11.5" font-weight="700" fill="#181A1F" text-anchor="middle">Regression checks</text>
+  <line x1="1346" y1="742" x2="1824" y2="742" stroke="#E2DCCF" stroke-width="1.1"/>
+
+  <rect x="1346" y="752" width="478" height="30" rx="7" fill="#F6F2E7" stroke="#E2DCCF" stroke-width="1.1"/>
+  <text x="1360" y="771.5" class="m" font-size="12" fill="#181A1F">powershell -NoProfile -File .\tests\smoke.ps1</text>
+  <text x="1812" y="771" font-size="11.2" fill="#6B675E" text-anchor="end">Read-only default</text>
+
+  <circle cx="1352" cy="802" r="2.6" fill="#D5622B"/>
+  <text x="1362" y="806" font-size="13.2" font-weight="700" fill="#181A1F">Default</text>
+  <text x="1424" y="806" font-size="12.2" fill="#181A1F">hc version/flags, child CLI PATH &amp; shim, doc links/anchors,</text>
+  <text x="1424" y="825" font-size="12.2" fill="#181A1F">package size, template owner, private paths (missing CLI: WARN)</text>
+
+  <circle cx="1352" cy="848" r="2.6" fill="#181A1F"/>
+  <text x="1362" y="852" class="m" font-size="12.4" font-weight="700" fill="#181A1F">-LiveHcTest</text>
+  <text x="1452" y="852" font-size="12.2" fill="#181A1F">3 temporary terminals: output, exit 0/17, termination, cleanup</text>
+
+  <circle cx="1352" cy="877" r="2.6" fill="#181A1F"/>
+  <text x="1362" y="881" class="m" font-size="12.4" font-weight="700" fill="#181A1F">-CheckIndex</text>
+  <text x="1452" y="881" font-size="12.2" fill="#181A1F">Staged release files match workspace; works with <tspan class="m">-LiveHcTest</tspan></text>
+
+  <text x="1362" y="908" font-size="11.8" fill="#6B675E">Read-only by default; <tspan class="m">-LiveHcTest</tspan> opts in and cleans up after terminal tests.</text>
+
+  <!-- ============ ROADMAP BAR ============ -->
+  <rect x="776" y="940" width="1072" height="68" rx="12" fill="#FBF9F4" stroke="#DCD6C8" stroke-width="1.3"/>
+  <text x="800" y="970" font-size="16.5" font-weight="700" fill="#181A1F">Roadmap</text>
+  <text x="800" y="990" class="m" font-size="11" fill="#6B675E">ROADMAP · P1 / P2</text>
+  <line x1="962" y1="952" x2="962" y2="996" stroke="#E2DCCF" stroke-width="1.1"/>
+  <line x1="1004" y1="984" x2="1826" y2="984" stroke="#DCD6C8" stroke-width="1.4"/>
+
+  <circle cx="1092" cy="984" r="5.5" fill="#D5622B"/>
+  <text x="1092" y="968" font-size="13.2" font-weight="700" fill="#D5622B" text-anchor="middle">P1 hc-audition</text>
+  <text x="1092" y="1000" font-size="11.2" fill="#6B675E" text-anchor="middle">Blind trials · pick best</text>
+
+  <circle cx="1262" cy="984" r="4" fill="#181A1F"/>
+  <text x="1262" y="968" font-size="13.2" font-weight="700" fill="#181A1F" text-anchor="middle">P2 hc-chamber</text>
+  <text x="1262" y="1000" font-size="11.2" fill="#6B675E" text-anchor="middle">Dynamic swarm coordination</text>
+
+  <circle cx="1428" cy="984" r="4" fill="#181A1F"/>
+  <text x="1428" y="968" font-size="13.2" font-weight="700" fill="#181A1F" text-anchor="middle">P2 hc-cadence</text>
+  <text x="1428" y="1000" font-size="11.2" fill="#6B675E" text-anchor="middle">Multi-round iteration loop</text>
+
+  <circle cx="1594" cy="984" r="4" fill="#181A1F"/>
+  <text x="1594" y="968" font-size="13.2" font-weight="700" fill="#181A1F" text-anchor="middle">P2 hc-coda</text>
+  <text x="1594" y="1000" font-size="11.2" fill="#6B675E" text-anchor="middle">Cross-CLI handoff summary</text>
+
+  <circle cx="1756" cy="984" r="4" fill="#FBF9F4" stroke="#6B675E" stroke-width="1.6"/>
+  <text x="1756" y="968" font-size="13.2" font-weight="700" fill="#6B675E" text-anchor="middle">Future hc-tour</text>
+  <text x="1756" y="1000" font-size="11.2" fill="#6B675E" text-anchor="middle">Multi-host tours · later</text>
+
+  <!-- ============ FOOTER ============ -->
+  <line x1="72" y1="1030" x2="1848" y2="1030" stroke="#DCD6C8" stroke-width="1.2"/>
+  <text x="72" y="1058" font-size="12" fill="#6B675E">Based only on public tracked repository files · excludes local private policies and archives</text>
+  <text x="1848" y="1058" class="m" font-size="11.5" fill="#6B675E" text-anchor="end">herdr-ensemble · main @ e0e3cc9 · GPL-3.0 · 29 tracked files</text>
+</svg>
