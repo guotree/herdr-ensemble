@@ -12,7 +12,7 @@ For **manual integration**, complete the agreed pre-delivery review and return t
 
 ## Default integrated delivery
 
-- Order by prerequisites, then risk, with shared-file changes later when possible. The lead handles shared edits. Confirm the target checkout and isolate unrelated local edits.
+- Order by prerequisites, then risk, with shared-file changes later when possible. The lead handles shared edits assigned to the lead in the plan. Confirm the target checkout and isolate unrelated local edits.
 - Before each merge, inspect `git log --oneline <target-sha>..<accepted-sha>` and `git diff <target-sha>...<accepted-sha>` against the current target. Resolve unexpected commits or paths first. For a cherry-pick or patch inspect the exact selected change and its prerequisites. Integrate only the reviewed SHA or patch. Recheck if the target moves. Compare the resulting tree to the pre-integration target, including conflict resolutions, before accepting the result.
 - If local changes block a merge, preserve the index and worktree. When authorized, integrate in a clean worktree pinned to the target SHA. After review and checks, verify the original target is still at that SHA and the change avoids protected work. Fast-forward with `git merge --ff-only <verified-sha>` when safe. If blocked, retain the result and report the integration gap. Recheck the original staged, unstaged and untracked contents and the actual target.
 - Run the relevant build and tests after each integration. Record the target revision even if tests fail. Pause dependent work on failure and diagnose against the previous passing revision. Resume a failed check from the recorded integration instead of applying a change twice.
@@ -28,7 +28,7 @@ Honor requested review gates, timing, independence and resource limits. Choose r
 - **High risk.** For core modules, shared manifests, contested files or arbitration, use independent review and a second blind reviewer from a distinct family.
 - Each review requires applicable authorization. Report unavailable independent review and observe required gates. For a pre-merge gate, review the proposed range and check the integrated result for drift. Supply the goal, current contract, actual changes and tests. Exclude author conversation. For a blind review withhold prior findings and author conclusions until the reviewer returns an independent assessment.
 
-Classify findings as `must-fix` or `note`. Send required fixes to the author once through baton with evidence and scope. Re-review corrections. The lead takes over persistent findings and resolves blocking findings from all reviewers.
+Classify findings as `must-fix` or `note`. Send required fixes to the author once through baton with evidence and scope. Re-review corrections. For persistent findings, use authorized reassignment or apply Baton's ownership rule before changing the writer. The lead resolves review disagreements and verifies that blocking findings are addressed.
 
 If authors conflict, give a neutral arbiter in an isolated worktree both deliverables, paths, effective decisions and the failing evidence. Select a family distinct from both parties. Request the smallest resolution preserving both intents. Limit arbitration to one round, then resolve centrally or revisit the split. Surface unavailable independence requirements to the lead. Verify the fix and rerun affected checks.
 

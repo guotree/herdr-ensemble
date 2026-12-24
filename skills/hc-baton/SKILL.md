@@ -5,11 +5,11 @@ description: Delegate one or more tasks through herdr-core (hc) to interactive p
 
 # Delegate with hc
 
-Honor the user's assignments, model, sequence, retention and delivery boundary. Fill gaps only. The lead owns goals and acceptance, hc owns terminals, and each CLI owns its session history.
+Reserve each delegated scope for its worker from the start. The lead owns coordination and acceptance. Honor assigned models, sequence, delivery and retention.
 
-## 1. Choose the handoff
+## 1. Dispatch as soon as the assignment is ready
 
-- Give each worker its scope, inputs, deliverable, checks, stopping point and a ban on further delegation. Repeatable one-turn read-only checks can use the prompt and terminal reply alone.
+- Read only what is needed to define scope, safe inputs and checks. The worker investigates and produces the assigned result, including for read-only work. Give the worker a stopping point and prohibit further delegation. One-turn checks can use the terminal alone.
 - For delegated edits, dependencies, follow-ups or resumable tasks load `hc-score` by name before dispatch. Use its task and report protocol across all modes. Send the exact identity and worker-visible pointer supplied by the lead. See [handoff](references/task-delegation.md) for paths, callbacks, session recovery and takeover.
 - Isolate concurrent writers in dedicated worktrees. See [operations](references/ops-and-recovery.md) for worktrees, WSL, remote tasks, background commands and failures.
 - Reuse verified caller limits. Use `hc-voices` for selection gaps or outstanding policy checks, `hc-maestro` for requested plan-and-execute, and `hc-chorus` for shared contracts or integration. Review helper planners' proposals before dispatch.
@@ -25,6 +25,8 @@ Read the relevant [CLI spec](references/cli-specs.md) for launch flags, isolatio
 - Verify `hc get --json <t>` and `hc read <t>` for identity, argv, cwd, delivery and active model/tier. Confirm the actual worktree before writes. Flag unverified tiers and stop on mismatches. In `get`, `cwd` is the launch directory, `foreground.cwd` is current when available. Resolve missing or conflicting evidence before resuming writes.
 
 ## 3. Wait and steer
+
+While a worker owns a scope, handle separate work or verify returned evidence. If dispatch or progress is blocked, try authorized recovery or reassignment. Take over only under an agreed fallback or explicit user direction. If a worker started, confirm it stopped or handed back first.
 
 Normally use `hc wait <t>` and inspect the reply. Use `--children any` or `all` only when the attached set matches the intended batch. Check the event address. On timeout read the screen, wait if progressing or diagnose a stall. On `reason: message` return control for delivery. Even `ended: true` with `idle` at turn 0 can be startup. Read the screen and wait again if booting or thinking; inspect trust, login and errors otherwise.
 

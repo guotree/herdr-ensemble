@@ -53,6 +53,7 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 
 实际委派需要安装 [herdr-core](https://herdr.dev/core/)（实测 `hc 0.1.23`），并登录需要使用的[子 CLI](skills/hc-baton/references/cli-specs.md)。Windows 环境使用 PowerShell 5.1+ 或 pwsh，并行写任务用 Git worktree 隔离。
 
+- **先派工**。主 Agent 核对范围、输入和所需授权后，就把具备条件的任务派出去。任务内的调查与交付由执行者负责。主 Agent 负责决策、验收和分工时已约定由它处理的部分。
 - **记录时机**。单轮、可重复的只读检查可直接在终端答复。需要续发时，先把原始要求、首轮回复和证据写入任务记录。写入、存在依赖或需要恢复的任务在首次派发前建档。目标目录只读时，把记录放在可写的外部目录。
 - **任务交接**。主 Agent 在 `.hc/<id>/task.md` 维护[任务书](skills/hc-score/templates/task.md)，写入前记录工作区状态。执行者在同目录的 `report.md` 追加[报告](skills/hc-score/templates/report.md)，只读执行者由主 Agent 代记。共享决定放在根目录的 `decisions.md`，子任务使用 `tasks/<slot>/task.md`。切换协作方式时沿用原任务目录。[拆分与收尾示例](skills/hc-score/references/recovery.md#split-and-rejoin)
 - **临时接管**。随父进程退出的子终端即使已连接也会同时关闭。可以保持父进程运行并立即接管，或将任务[交接到新会话](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user)。
