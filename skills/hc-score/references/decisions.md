@@ -2,6 +2,16 @@
 
 Keep a local ruling in the `Decisions and inputs` entry of the [task](../templates/task.md). For shared decisions keep one `decisions.md` at the root. Assign each ruling a stable ID within that root. Include its source, reason, required behavior, date, superseded IDs and direct consumers. Preserve prior rulings so the next worker can see why an approach failed.
 
+## Rulings on blocking questions
+
+Three authority domains apply to blocking questions and prompts, with no `Q#` pending-question ledger and no first-resolution-wins rule:
+
+- **Worker scope and implementation questions** — the lead rules within user constraints and bounces routine choices back to the worker.
+- **User-level constraint changes and CLI permission or trust prompts** — only the user approves. The lead may deny a prompt and give an in-scope alternative route.
+- **Host-private resource consent** — handled only through `hc-voices`; never written to shared `.hc/` records and never recorded in the task.
+
+Keep dispatch and review states separate: CLI `status: blocked` means a gate or prompt awaits resolution; Score `blocked` means an external prerequisite is missing; `needs_context` means missing information or a lead ruling; `checkpoint` is a review stop at a requested gate. Record each shareable ruling in the task or root `decisions.md`; ask one focused question at a time.
+
 ## Apply a change
 
 1. Record the user's correction or the new evidence at the root. User constraints take priority over lead assumptions and worker proposals. Resolve conflicting sources with the lead. Only an explicit correction can relax a user requirement.

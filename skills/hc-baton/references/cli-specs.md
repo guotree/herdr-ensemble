@@ -47,7 +47,7 @@ hc run --bg --json --name <name> --cwd '<dir>' codex --no-daemon [-s read-only|w
 hc run --bg --json --name <name> --cwd '<dir>' agy --no-server (--model <slug> | --model <family> --effort <level>) [--settings '<json-file>'] -i '<task>'
 ```
 - Levels: `none|low|medium|high|xhigh|max`. Never mix an effort-suffixed `<slug>` with a conflicting `--effort` (`conflicts with --effort`). Use `-i` for an authorized initial task. See model verification below for pre-send checks. Avoid print mode (`-p`).
-- Startup may briefly report `blocked, turn 0` (`auth`); fresh directories/worktrees may prompt folder trust — inspect via `hc read <t>` before confirming (`hc keys <t> enter`).
+- Startup may briefly report `blocked, turn 0` (`auth`); wait through normal `auth` handshakes. Fresh directories/worktrees may prompt folder trust — inspect via `hc read <t>`; confirm routine folder trust (`hc keys <t> enter`) only when within explicit user authorization, otherwise escalate to the user or deny the prompt and give an in-scope alternative route. User-level constraint changes and CLI permission or trust prompts are user-approved only; never `--force` past user prompts. Host-private resource consent goes through `hc-voices` only.
 - `--mode plan` does not block writes. For soft read-only without changing global settings, pass a JSON file via `--settings '<json-file>'` (`{"permissions":{"deny":["write_file(*)","command(regex:git (commit|push)( .*)?)","command(regex:gh( .*)?)"]}}`; Windows shells require `regex:` for command prefixes; `edit_file(*)` is ignored) and verify `git status` afterward.
 - Never stage non-worktree directories under `~/.gemini/antigravity-cli/brain/` (conversation-scoped writes are rejected).
 

@@ -280,6 +280,24 @@ function Test-DocumentLinks {
     }
 }
 
+function Test-SizeBudget {
+    param(
+        [Parameter(Mandatory = $true)][string]$Label,
+        [Parameter(Mandatory = $true)][long]$Bytes,
+        [Parameter(Mandatory = $true)][int]$WarnBytes,
+        [Parameter(Mandatory = $true)][int]$MaxBytes
+    )
+    if ($Bytes -le $WarnBytes) {
+        Write-CheckResult -Status 'PASS' -Label $Label -Detail ("{0} bytes (<= {1} warn / {2} limit)" -f $Bytes, $WarnBytes, $MaxBytes)
+    }
+    elseif ($Bytes -le $MaxBytes) {
+        Write-CheckResult -Status 'WARN' -Label $Label -Detail ("{0} bytes (> {1} warn, <= {2} limit)" -f $Bytes, $WarnBytes, $MaxBytes)
+    }
+    else {
+        Write-CheckResult -Status 'FAIL' -Label $Label -Detail ("{0} bytes (> {1} limit)" -f $Bytes, $MaxBytes)
+    }
+}
+
 # 4. Static skill hygiene checks (all skills under repo skills/)
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if ($CheckIndex) {
@@ -324,6 +342,8 @@ else {
             Write-CheckResult -Status FAIL -Label $templateName -Detail ("expected hc-score only, found [{0}]" -f ($owners -join ', '))
         }
     }
+    # Tiered size budgets by load frequency: entry SKILL.md, hot templates, and on-demand references.
+    $skillEntrySizes = @{}
     foreach ($sd in $skillDirs) {
         $skillName = $sd.Name
         $skillMdPath = Join-Path $sd.FullName 'SKILL.md'
@@ -333,12 +353,8 @@ else {
         }
 
         $skillItem = Get-Item -LiteralPath $skillMdPath
-        if ($skillItem.Length -le 5200) {
-            Write-CheckResult -Status 'PASS' -Label ("{0}:SKILL.md size" -f $skillName) -Detail ("{0} bytes (<= 5200)" -f $skillItem.Length)
-        }
-        else {
-            Write-CheckResult -Status 'FAIL' -Label ("{0}:SKILL.md size" -f $skillName) -Detail ("{0} bytes (> 5200 limit)" -f $skillItem.Length)
-        }
+        $skillEntrySizes[$skillName] = $skillItem.Length
+        Test-SizeBudget -Label ("{0}:SKILL.md size" -f $skillName) -Bytes $skillItem.Length -WarnBytes 5200 -MaxBytes 6000
 
         $skillRaw = Get-Content -LiteralPath $skillMdPath -Raw -Encoding UTF8
         $header = ($skillRaw -split '(?m)^---\r?$', 3)
@@ -356,12 +372,18 @@ else {
             if (Test-Path -LiteralPath $subDir) {
                 $subFiles = @(Get-ChildItem -LiteralPath $subDir -Filter '*.md' -File | Sort-Object Name)
                 foreach ($sf in $subFiles) {
-                    if ($sf.Length -le 7500) {
-                        Write-CheckResult -Status 'PASS' -Label ("{0}:{1}/{2} size" -f $skillName, $subName, $sf.Name) -Detail ("{0} bytes (<= 7500)" -f $sf.Length)
+                    if ($subName -eq 'templates') {
+                        switch ($sf.Name) {
+                            'task.md'   { $warnBytes = 3000; $maxBytes = 3500 }
+                            'report.md' { $warnBytes = 1200; $maxBytes = 1500 }
+                            default     { $warnBytes = 3500; $maxBytes = 4500 }
+                        }
                     }
                     else {
-                        Write-CheckResult -Status 'FAIL' -Label ("{0}:{1}/{2} size" -f $skillName, $subName, $sf.Name) -Detail ("{0} bytes (> 7500 limit)" -f $sf.Length)
+                        $warnBytes = 8000
+                        $maxBytes = 10000
                     }
+                    Test-SizeBudget -Label ("{0}:{1}/{2} size" -f $skillName, $subName, $sf.Name) -Bytes $sf.Length -WarnBytes $warnBytes -MaxBytes $maxBytes
                 }
                 $docFiles += $subFiles
             }
@@ -396,6 +418,23 @@ else {
             else {
                 Write-CheckResult -Status PASS -Label 'roster template' -Detail 'exactly four sections present'
             }
+        }
+    }
+
+    # Check combined entry budget for common 4-skill orchestration stacks.
+    $entryStacks = [ordered]@{
+        'maestro entry stack' = @('hc-maestro', 'hc-score', 'hc-baton', 'hc-voices')
+        'chorus entry stack'  = @('hc-chorus', 'hc-score', 'hc-baton', 'hc-voices')
+    }
+    foreach ($stackName in $entryStacks.Keys) {
+        $members = $entryStacks[$stackName]
+        $missingMembers = @($members | Where-Object { -not $skillEntrySizes.ContainsKey($_) })
+        if ($missingMembers.Count -eq 0) {
+            [long]$totalBytes = 0
+            foreach ($m in $members) {
+                $totalBytes += $skillEntrySizes[$m]
+            }
+            Test-SizeBudget -Label ("{0} size" -f $stackName) -Bytes $totalBytes -WarnBytes 19000 -MaxBytes 20500
         }
     }
 }

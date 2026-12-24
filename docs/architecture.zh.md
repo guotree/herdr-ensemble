@@ -68,4 +68,4 @@ Git 项目用一份 `.hc/.gitignore` 忽略任务记录。写入前保存起始�
 
 目标目录只读时使用可写的外部记录目录。严禁递归删除共享 `.hc/`：最终验收并回收证据后，仅按清单移除本次创建且拥有的可释放非 Git 文件和已空的自有子目录，保留兄弟任务、未知文件、`.hc/.gitignore`、链接目标、并发与中断记录及历史格式（[释放与清理规则](../skills/hc-score/references/recovery.md#release-and-cleanup)）。项目已有 `.field-guide/` 或明确启用时，由主 Agent 保存经验证的可复用经验。`handoffs/` 是本地私有归档。
 
-用户私有配置与批准信息留在宿主侧。会话中断后，主 Agent 从任务记录、终端和实际工作区核实进度，从宿主恢复授权依据。剩余授权无法确认时暂停受影响的调用。
+用户私有配置与批准信息留在宿主侧。会话中断后，主 Agent 从任务记录、终端和实际工作区核实进度，从宿主恢复授权依据。剩余授权无法确认时暂停受影响的调用。写入权记录为 active、fenced 或 released：fenced（未能证实停写与交回，fenced != released）的分配不可验收且其工作区与路径保持受保护；发送结果使用 confirmed、not_delivered 或 unconfirmed，unconfirmed 须先核实再考虑重发。
