@@ -1,42 +1,30 @@
-# <full task ID> — <outcome>
+# <full task ID> — <goal>
 
 - revision: R0
 - attempt: A1
 
-Lead-maintained. Fill applicable sections, omit unused fields and keep the worker instructions with each assignment. Omit the active attempt while coordinating without a worker.
+Lead-maintained. Fill only the minimal core needed to start safely at `R0`, keep worker instructions self-contained, and append state as events occur. Omit the active attempt while coordinating without a worker.
 
-## Request
+## Goal and boundary
 
-- Goal and reason: <user wording or durable source>
-- Requirements and corrections: <IDs, constraints, what changed, exclusions>
-- Assumptions and open questions: <lead assumptions, who decides>
-- Delivery requirements: <endpoint, review gates, Git policy, retention>
-
-## Assignment
-
-- Role and writable scope: <owner, exact paths, protected work>
-- Inputs: <parent if any, requirement IDs, decision IDs and behavior, versioned sources and sections>
-- Work: <ordered outcomes, remaining step, failed approaches and why>
-- Stop and return: <specific conditions, unresolved choices>
-- Checks: <requirement → command or observation → expected result>
-- Return: <adjacent `report.md` or mapped path, report format, artifacts and reply route>
+- Goal: <user wording or durable source, delivery endpoint, Git and retention policy>
+- Constraints: <hard requirements, user corrections, exclusions, user-level acceptance goals (not pre-diagnosed defect lists)>
+- Scope and baseline: <machine, workspace path, allowed writable paths, protected work, mechanical pre-write baseline reference>
+- Return and stop: <adjacent `report.md` or mapped path, report format/callback route, stop conditions (consequential ambiguity, out-of-scope edits, false premise, unexpected drift, two failures on one step)>
 
 ## Worker instructions
 
-Read this task on entry and on every update. Match the full ID, attempt, revision, workspace and inputs before writing. Acknowledge the applicable decisions in your own words. On repeated instructions check your report and current files before repeating an action. Stop on mismatch, conflicting instructions, unexpected edits or work outside scope. Report the gap and wait for the lead. Delegate no further work.
+Read this task on entry and on every update. Match the full ID, attempt, revision, workspace and applicable decisions before writing. Acknowledge effective decisions in your own words. You own investigation, findings, concrete approach, implementation and self-checks inside the allowed scope. Delegate no further work.
 
-Append a report entry at a checkpoint, question, blocker, failure or completion. Start at `#1` for each attempt and keep numbering across revisions. Include evidence, skipped checks, remaining work and whether you have stopped writing. Notify the lead with the full ID, attempt, revision, entry number, status and report location. For a read-only assignment send the entry in the terminal for the lead to record.
+On repeated instructions check your report and current files before repeating an action. Stop on mismatch, conflicting instructions, unexpected edits or work outside scope, report the gap and wait for the lead.
 
-## Handoff
+Append a report entry at each `checkpoint` (including a requested plan-review stop before edits), `needs_context`, `needs_replan`, `blocked`, `failed` or `done`. Start at `#1` for each attempt and keep numbering across revisions. State evidence, skipped checks, remaining work and whether you have stopped writing. Notify the lead with `<full ID> <A#> <R#> <#n> <status> <report path>`. For a read-only assignment return the entry in the terminal for the lead to record.
 
-- Workspace: <machine, path, branch, intended BASE, starting HEAD or file baseline, protected state reference>
-- Write ownership: <active / released, paths, last writer and attempt, outstanding processes, evidence>
-- Session: <address, parent and lifetime, path mapping, reuse or takeover>
-- Progress: <verified steps, blocker, next action and owner>
-- Dispatch: <pending action or confirmed outcome, last handled attempt and entry>
-- Delivery: <pending / delivered, exact output, location and evidence>
-- Children: <task links, prerequisites and readiness evidence, shared exclusions, joint checks>
-- History: <append dated handoffs, accepted outputs and integration results with their original versions>
-- Acceptance: <pending / accepted / reopened, attempt, revision, decisions, input and output versions, checks>
-- Integration: <pending / user-owned / merged, target revision, checks, fixes>
-- Release: <retained artifacts, worktrees and sessions, cleanup>
+## State and history
+
+Append as events occur; omit unused lines at R0.
+
+- Session and dispatch: <terminal address, lifetime (e.g. `--outlive-parent`), path mapping, write ownership (`active / released`), pending action or confirmed outcome, last handled attempt and entry>
+- Decisions and inputs: <local rulings or root `decisions.md` link, verified input versions, failed approaches to avoid and why>
+- Children: <`tasks/<slot>/task.md` links, prerequisites and readiness evidence, shared exclusions, joint checks>
+- Review and release: <delivery evidence, independent lead acceptance (`pending / accepted / reopened`, attempt, revision, decisions, inputs, output, `requirement -> observable check -> evidence/result`), integration status and target revision, owned disposable paths created by this run, retained items>

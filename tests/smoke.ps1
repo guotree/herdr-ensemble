@@ -208,17 +208,53 @@ if ($resolvedOpencodeExe) {
     Test-FlagsInHelp -Label 'opencode mini flags' -Command $resolvedOpencodeExe -HelpArgs @('mini', '--help') -RequiredFlags @('--standalone', '--model', '--prompt', '--agent') -OptionalCli
 }
 
+function Get-HeadingSlugs {
+    param(
+        [Parameter(Mandatory = $true)][string]$FilePath,
+        [Parameter(Mandatory = $true)][hashtable]$Cache
+    )
+    if ($Cache.ContainsKey($FilePath)) {
+        return $Cache[$FilePath]
+    }
+    $slugs = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $counts = @{}
+    $lines = (Get-Content -LiteralPath $FilePath -Raw -Encoding UTF8) -split "`r?`n"
+    foreach ($line in $lines) {
+        if ($line -match '^#{1,6}\s+(.+?)\s*$') {
+            $slug = $Matches[1].Trim().ToLowerInvariant()
+            $slug = $slug -replace '`', ''
+            $slug = $slug -replace '\[([^\]]+)\]\([^)]+\)', '$1'
+            $slug = [regex]::Replace($slug, '[^\p{L}\p{N}\s\-_]', '')
+            $slug = $slug -replace ' ', '-'
+            if ($counts.ContainsKey($slug)) {
+                $n = $counts[$slug]
+                $counts[$slug] = $n + 1
+                $null = $slugs.Add(("{0}-{1}" -f $slug, $n))
+            }
+            else {
+                $counts[$slug] = 1
+                $null = $slugs.Add($slug)
+            }
+        }
+    }
+    $Cache[$FilePath] = $slugs
+    return $slugs
+}
+
 function Test-DocumentLinks {
     param([string]$Label, [string]$Root, [IO.FileInfo[]]$DocFiles)
 
     $brokenLinks = @()
     $checkedLinks = 0
+    $checkedAnchors = 0
+    $slugCache = @{}
     $rootPrefix = $Root + [IO.Path]::DirectorySeparatorChar
-    foreach ($doc in $docFiles) {
+    foreach ($doc in $DocFiles) {
         $docText = Get-Content -LiteralPath $doc.FullName -Raw -Encoding UTF8
-        $linkMatches = [regex]::Matches($docText, '\[[^\]]+\]\(([^)#]+)(?:#[^)]+)?\)')
+        $linkMatches = [regex]::Matches($docText, '\[[^\]]+\]\(([^)#]+)(?:#([^)]+))?\)')
         foreach ($m in $linkMatches) {
             $target = $m.Groups[1].Value.Trim()
+            $anchor = if ($m.Groups[2].Success) { $m.Groups[2].Value.Trim().ToLowerInvariant() } else { $null }
             if ($target -notmatch '^https?://') {
                 $checkedLinks++
                 $resolvedTarget = [IO.Path]::GetFullPath((Join-Path $doc.DirectoryName $target))
@@ -226,11 +262,18 @@ function Test-DocumentLinks {
                     -not (Test-Path -LiteralPath $resolvedTarget -PathType Leaf)) {
                     $brokenLinks += ("{0} -> {1}" -f $doc.Name, $target)
                 }
+                elseif ($anchor) {
+                    $checkedAnchors++
+                    $targetSlugs = Get-HeadingSlugs -FilePath $resolvedTarget -Cache $slugCache
+                    if (-not $targetSlugs.Contains($anchor)) {
+                        $brokenLinks += ("{0} -> {1}#{2}" -f $doc.Name, $target, $anchor)
+                    }
+                }
             }
         }
     }
     if (@($brokenLinks).Count -eq 0) {
-        Write-CheckResult -Status 'PASS' -Label ("{0}:relative links" -f $Label) -Detail ("{0} link(s) verified" -f $checkedLinks)
+        Write-CheckResult -Status 'PASS' -Label ("{0}:relative links" -f $Label) -Detail ("{0} link(s) and {1} anchor(s) verified" -f $checkedLinks, $checkedAnchors)
     }
     else {
         Write-CheckResult -Status 'FAIL' -Label ("{0}:relative links" -f $Label) -Detail ("broken: {0}" -f ($brokenLinks -join ', '))

@@ -4,7 +4,7 @@
 
 For recorded work send the full task ID, attempt, revision, worker-visible `task.md` path and action from `hc-score`. Verify the worker can read the assigned version and inputs from its actual machine and cwd. For remote or restricted worktrees copy only required material and verify it after each update.
 
-For a writing task verify the actual checkout before edits. When the launch command cannot guarantee that, launch empty or give an inspection-only first instruction, verify, then authorize the next action within scope.
+When scope, baseline and configuration can be confirmed before launch, send the complete task at launch. Launch an empty session (or give an inspection-only first step) only when the actual checkout, model or tier must be verified inside the live terminal before edits. Record **terminal startup** (process, argv, cwd, active model/tier) separately from **task delivery** (confirmed new turn, matching reply or report entry after sending the assignment).
 
 ## Route a report
 

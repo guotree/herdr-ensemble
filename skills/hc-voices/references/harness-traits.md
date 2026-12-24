@@ -1,6 +1,6 @@
 # Choose a harness by required capability
 
-Check the actual environment and enabled tools. A model family alone says little about file access. For execution consult `hc-baton` for CLI syntax and verification.
+Check the actual environment and enabled tools based on known task needs. A model family alone says little about file access. For execution consult `hc-baton` for CLI syntax and verification.
 
 | Harness | Useful when | Check before selection |
 | --- | --- | --- |

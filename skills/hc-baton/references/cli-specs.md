@@ -53,5 +53,5 @@ hc run --bg --json --name <name> --cwd '<dir>' agy --no-server (--model <slug> |
 
 ## 2. Model Verification & `hc templates`
 
-- **`agy` verification**: Pre-check explicit IDs against `agy models` (reuse within the session while current). Keep pinned IDs fixed and resolve family requests within delegated discretion, reporting the selected slug. Interactive launches can fall back silently. On pre-send checks omit `-i '<task>'`. Confirm active model and effort in the status bar.
+- **`agy` verification**: Pre-check explicit IDs against `agy models` (reuse within the session while current). Keep pinned IDs fixed and resolve family requests within delegated discretion, reporting the selected slug. Interactive launches can fall back silently. On pre-send checks omit `-i '<task>'`; confirm active model and effort in the status bar as **startup evidence**, then send the task and separately confirm a new turn or matching reply as **delivery evidence**.
 - **`hc templates`**: Inspect the selected template, defaults, tools and initial task before launch; verify effective configuration and delivery under the entry's rules even with launch-task tracking.

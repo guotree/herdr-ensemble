@@ -2,16 +2,16 @@
 
 ## Selection and escalation
 
-Declare an **executor capability profile** instead of hardcoding a CLI or model: read/write and command execution in the target checkout, reliable instruction following, multi-turn follow-up support, and lower cost or latency where feasible.
+Declare an **executor capability profile** from known task needs without pre-diagnosing target internals: read/write and command execution in the target checkout, multimodal/rendering need when applicable, reliable instruction following, multi-turn follow-up support, and lower cost or latency where feasible.
 
 Resolve through `hc-voices` with four-level precedence:
 
 1. **User pin** — honor explicit CLI, provider, model, tier or template choices; fill gaps only.
 2. **Presets role** — match `executor` or `implementer` (including fallback notes).
-3. **Complexity-matched choice** — match `Inventory`/`Knowledge` to plan risk: fast low-cost options for routine edits, stronger edit accuracy for subtle multi-file logic, and locally verified Windows/sandbox behavior when relevant.
+3. **Complexity-matched choice** — match `Inventory`/`Knowledge` to request risk from the user prompt and known scope (without pre-reading target internals): fast low-cost options for routine edits, stronger edit accuracy for subtle multi-file logic, and locally verified Windows/sandbox behavior when relevant.
 4. **No personal config** — suggest an installed local CLI and flag unverified model, tier, cost and policy details.
 
-For two consecutive failures on one step, repeated drift or a capability mismatch, consider a stronger fallback via `hc-voices`. Verify authorization for the new choice. Request multi-turn scope upfront when appropriate for restricted executors.
+For two consecutive failures on one step, repeated drift or a newly discovered capability mismatch, consider a stronger fallback via `hc-voices`. Confirm the old writer stopped and verify fresh policy and authorization for the escalated choice before dispatch. Request multi-turn scope upfront when appropriate for restricted executors.
 
 ## Continue or replace
 
@@ -19,8 +19,8 @@ Use `hc-score` recovery after interruption and before any change of writer. Cont
 
 | Condition | Lead action |
 | --- | --- |
-| `checkpoint` | Verify completed work, record progress and send the next step in the same attempt. |
-| `needs_context` | Answer or record a ruling. Send the current task pointer and require acknowledgment of changed decisions. |
+| `checkpoint` | Review completed work or an executor-drafted plan (when the user asked to review before edits). After confirmation, send the next authorization in the same attempt; bump `R` only if requirements or constraints change. |
+| `needs_context` | Rule only on goals, boundaries, shared contracts or out-of-scope requests. Send the current task pointer, require acknowledgment of changed decisions, and leave routine choices to the executor. |
 | Minor review gap | Give exact diff or test evidence and scope for a focused correction. |
 | `blocked` | Resolve the prerequisite or surface it. Resume only when it holds. |
 | `needs_replan`, two failures on a step, looping or unusable context | Stop the old writer, reconcile edits, revise the plan as needed and start a fresh attempt. |
@@ -29,6 +29,6 @@ Use `hc-score` recovery after interruption and before any change of writer. Cont
 
 ## Review
 
-Write checks once. Reuse a shared command or script, or audit the executor's check for honest coverage and rerun it. Keep routine review with the lead unless a required modality is missing or the user requests independent review.
+The executor submits self-checks and evidence with `done`. After hand-back, verify the result independently against the user's current request and Score's original baseline. Audit the executor's checks for honest coverage (reject weakened assertions, missed constraints or unexplained edits), rerun critical checks or run targeted independent inspection (such as rendering/behavior spot checks) when evidence is incomplete.
 
-Verify current disk state against Score's original baseline and retained changes. Inspect the index, unstaged differences, untracked and ignored deliverables, and protected file contents. Check HEAD against the starting commit and approved changes. Outside Git check target and relevant sibling files. Reject weakened tests and unexplained edits. Rerun critical checks when the evidence is incomplete.
+Inspect the Git index, unstaged differences, untracked and ignored deliverables, protected file contents, and `HEAD` against the starting commit and approved changes. Outside Git check target and relevant sibling files.

@@ -5,16 +5,16 @@ description: Keep resumable hc task context in .hc/ across agents, checkouts and
 
 # Keep a task recoverable
 
-The lead owns the request, decisions and acceptance. Each worker owns its reports. Use `hc-baton` for terminal operations and `hc-voices` for resource policy when applicable. Keep private bindings, approvals, credentials and unrelated conversation out of shared records.
+The lead owns the goal, boundaries, decisions and independent acceptance. Each worker owns investigation, approach, implementation, self-checks and reports inside its assigned scope. Use `hc-baton` for terminal operations and `hc-voices` for resource policy when applicable. Keep private bindings, approvals, credentials and unrelated conversation out of shared records.
 
 ## Start with one task
 
 A repeatable one-turn read-only check can stay in the terminal, including a batch of independent checks. Before following up on a terminal-only check, capture the original request, reply and evidence in a task record. For writes, dependencies or resumable work, record the task **before dispatch**.
 
 1. Create `<workspace-root>/.hc/<id>/task.md` from [task.md](templates/task.md). Use a unique timestamp and short slug, e.g. `20261224153000-login`. Create exclusively and retry collisions with a suffix. For a read-only target place records in a writable external directory and retain its path. When storing records in Git, add `*` to `.hc/.gitignore` once, preserving existing entries.
-2. Keep the user's goal, reasons, hard limits, corrections and delivery boundary recoverable at the root. Preserve decisive wording or a durable source. Label assumptions separately. Map each requirement to an observable check. Link large inputs by version and section.
-3. Before edits capture the [workspace baseline](references/recovery.md#before-writes). Make the worker instructions in the task self-contained. Workers append to `report.md` beside their `task.md` by default. The lead records terminal replies for read-only workers. Supply the [report format](templates/report.md) inline or as a readable copy. For a different return path, record both the worker and lead locations. A child may have no skills installed.
-4. For independently owned assignments add `tasks/<slot>/task.md` recursively. The full ID includes the root and slot path, e.g. `20261224153000-login/api`. Give each child only its applicable requirements, decision meanings, exact input versions and parent link. Record dependencies and joint checks in the parent. Keep the root ID and prior evidence across splits, joins and changes of orchestration. See [changing owners](references/recovery.md#split-and-rejoin). Only the lead dispatches.
+2. Fill only the minimal core needed to start safely: user goal and delivery boundary, hard constraints and corrections, writable scope, mechanical pre-write baseline, stop conditions, identity and return route. Do not diagnose target internals, draft check scripts or build trial outputs to populate the initial task; anything the worker can discover goes to the worker. Label assumptions separately and link large inputs by version and section.
+3. Before edits capture the [workspace baseline](references/recovery.md#before-writes). Make worker instructions self-contained. Workers append to `report.md` beside their `task.md` by default; the lead records terminal replies for read-only workers. Supply the [report format](templates/report.md) inline or as a readable copy, and map both paths if they differ. A child may have no skills installed.
+4. Append decisions, session details, owned disposable paths and independent acceptance as events occur. For independently owned assignments add `tasks/<slot>/task.md` recursively; the full ID includes the root and slot path, e.g. `20261224153000-login/api`. Give each child only applicable constraints, decision meanings, exact input versions and parent link. Track dependencies and joint checks in the parent, keeping the root ID across splits, joins and mode changes. See [changing owners](references/recovery.md#split-and-rejoin). Only the lead dispatches.
 
 ## Exchange work
 
@@ -25,6 +25,6 @@ A repeatable one-turn read-only check can stay in the terminal, including a batc
 
 ## Accept or resume
 
-Verify the requested behavior against the user's current requirements, actual changes and checks. Record the accepted attempt, revision, inputs, output and evidence in the task. Track delivery, acceptance and integration separately. Preserve skipped checks, open questions and the next owner.
+Verify the requested behavior independently against the user's current requirements, actual changes and checks. At acceptance, map each user requirement to an observable check and record its evidence and outcome. Record the accepted attempt, revision, inputs, output and evidence in the task. Track delivery, acceptance and integration separately. Preserve skipped checks, open questions and the next owner.
 
-On handoff or interruption [reconcile the task](references/recovery.md#resume-or-reassign) before dispatch. Retain evidence needed for active dependents, takeover or requested history. After final delivery collect requested artifacts, then remove only disposable non-Git task records created for this work and their empty root.
+On handoff or interruption [reconcile the task](references/recovery.md#resume-or-reassign) before dispatch. Retain evidence needed for active dependents, takeover or requested history. Never delete a shared `.hc/` directory recursively; after final acceptance and collection, clean only owned disposable non-Git records following [release and cleanup](references/recovery.md#release-and-cleanup).

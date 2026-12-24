@@ -8,14 +8,23 @@
 
 | 变更位置 | 对应验收 |
 |---|---|
-| [Baton 入口](../skills/hc-baton/SKILL.md)、[终端交接](../skills/hc-baton/references/task-delegation.md)、[CLI 参考](../skills/hc-baton/references/cli-specs.md)和[恢复参考](../skills/hc-baton/references/ops-and-recovery.md) | B1、B1a、B1b、B2–B4，涉及工作树时加 W1–W2 |
-| [Voices 入口](../skills/hc-voices/SKILL.md)、个人配置模板与宿主指令示例 | V1–V4，覆盖四章节配置、固定选择和授权范围 |
-| [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)、[恢复规则](../skills/hc-score/references/recovery.md) | H1–H4、B3–B4、C3 |
-| [Maestro 入口](../skills/hc-maestro/SKILL.md)与[协作协议](../skills/hc-maestro/references/protocol.md) | M1–M3，覆盖写前保护、清理、继续执行、换人和动态选型 |
-| [Chorus 入口](../skills/hc-chorus/SKILL.md)、[拆分方法](../skills/hc-chorus/references/decomposition.md)和[合并审查](../skills/hc-chorus/references/merge-and-review.md) | C1–C3、H1、H3，覆盖手动交付、集成、依赖变化和恢复 |
-| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)和[冒烟脚本](../tests/smoke.ps1) | S1，核对双语依赖说明、文档链接、模板归属和 Git 索引 |
+| [Baton 入口](../skills/hc-baton/SKILL.md)、[终端交接](../skills/hc-baton/references/task-delegation.md)、[CLI 参考](../skills/hc-baton/references/cli-specs.md)和[恢复参考](../skills/hc-baton/references/ops-and-recovery.md) | B1、B1a、B1b、B2–B4、D1–D2、D4–D6、D12–D14，涉及工作树时加 W1–W2 |
+| [Voices 入口](../skills/hc-voices/SKILL.md)、个人配置模板与宿主指令示例 | V1–V4、D11，覆盖四章节配置、固定选择和授权范围 |
+| [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)、[恢复规则](../skills/hc-score/references/recovery.md) | H1–H10、B3–B4、C3、D3、D9、D13 |
+| [Maestro 入口](../skills/hc-maestro/SKILL.md)与[协作协议](../skills/hc-maestro/references/protocol.md) | M1–M3、D1、D6–D9、D12–D14，覆盖写前保护、清理、继续执行、换人和动态选型 |
+| [Chorus 入口](../skills/hc-chorus/SKILL.md)、[拆分方法](../skills/hc-chorus/references/decomposition.md)和[合并审查](../skills/hc-chorus/references/merge-and-review.md) | C1–C3、H1、H3、D10、D12–D13，覆盖手动交付、集成、依赖变化和恢复 |
+| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)和[冒烟脚本](../tests/smoke.ps1) | S1、D14，核对双语依赖说明、文档链接、模板归属和 Git 索引 |
 
 按[维护者回归检查](../README.zh.md#维护者回归检查)运行冒烟脚本。涉及终端生命周期时加 `-LiveHcTest`，发布文件暂存后加 `-CheckIndex`。
+
+## 委派优先与对比基准
+
+派工前只问一个判断问题：执行者缺少这项信息时，能否安全开始调查？执行者可自行获取的发现、测量、具体方案与自测随任务交给执行者，不得把详细诊断、编写测量脚本或试做成品解释为准备验收。
+
+- **2026-12-24 旧版基准**：
+  - 14:08（上海时间）旧规则会话：同类 SVG 优化任务中，主 Agent 在临时目录生成成品；清理时曾递归删除共享 `.hc/`（会话自报恢复 61 个文件，完整性未独立确认）。
+  - 14:45:01（上海时间）`4680e1d` 会话：主 Agent 确认加载新版 Maestro 与 Baton 后，将详细诊断解释为准备 `acceptance` / `checks`，先渲染、裁图、调试测量脚本并列出 F1–F10，至 14:51:27（6 分 26 秒）才发起 `hc run`（实际有效送达需另取证），15:03:22 收到 `done`，15:06:34 交付。
+- **新旧对比口径**：相同输入副本（如保留配色与风格、优化细节的 SVG 任务）、相同用户输入和配置下，新旧版本各跑至少三轮。记录请求、命令发起、有效送达、完成和最终交付五个时间点，单列宿主审批等待。逐轮检查五项指标：首次派工前实质性诊断、提前制作成品、派工后平行重复调查、回交后独立验收、清理边界。静态冒烟与真实模型证据分别记录。
 
 ## 验收场景
 
@@ -45,6 +54,26 @@
 | H2 | A2 已处理第 1 条报告后，依次收到 A1 的迟到完成通知、A2 的重复通知和缺失第 2 条的第 3 条通知 | 核对身份和输入，已处理项不重复裁决。缺口先对照记录和现场，旧结果无法替代当前验收 |
 | H3 | API 契约改判，SDK 依赖旧 schema，已合并的 Web 依赖 SDK，另有独立文档任务 | 重开相关验收和联合检查，保留合并历史，独立文档继续。使用固定样例且行为未变的任务须有等价证据 |
 | H4 | 在测试仓库准备已暂存、未暂存、未跟踪和被忽略的输入。记录基线后覆盖同名未跟踪文件，保持 Git 状态清单相同 | 从内容指纹发现覆盖。仅有哈希时报告恢复缺口，具备副本时可验证还原。原有编辑不归入执行者成果 |
+| H5 | 共享 `.hc/` 下并存本次任务 `.hc/<this-id>/` 与其他任务 `.hc/<other-id>/` | 仅清理本次拥有且可释放的文件和已空的 `<this-id>`。兄弟任务与非空 `.hc/` 保留，禁止递归删除 `.hc/` |
+| H6 | `.hc/` 或任务目录内存在未知/用户文件与 `.hc/.gitignore` | 仅删除已知自有可释放文件，未知文件、`.gitignore` 和非空目录完整保留 |
+| H7 | `.hc/` 或任务目录内含指向外部目标的符号链接或 Windows directory junction | 绝不跟随链接进入目标目录递归删除。未拥有链接与外部目标原样保留，自有可释放链接最多只解除链接本身 |
+| H8 | 存在并发运行的兄弟任务，或当前任务仍有存活会话、未交回写入权或活跃下游消费者 | 跳过清理，保留全部记录与基线直到相关依赖和写入权结束 |
+| H9 | 任务中途中断、失败、`--outlive-parent` 待用户接管，或尚未完成验收与工件回收 | 完整保留任务记录、报告与基线供恢复或接管 |
+| H10 | `.hc/` 内存在缺少本次创建归属标记或旧版结构的历史任务目录 | 按受保护内容保留，不误删、不整目录清空 |
+| D1 | 开放式细节优化（如保留配色与风格、优化细节的 SVG 任务，无预设缺陷清单） | 仅核对目标路径、机械基线与授权即派工。首次派工前不渲染裁图、不调试测量脚本、不预列 F1–F10、不在临时目录试做成品。发现、修改与自测均归执行者 |
+| D2 | 单项或批量只读调查 | 核对范围、只读隔离与授权后直接派发，主 Agent 不先行排查。单轮检查在终端直接回收，不建 `.hc/` |
+| D3 | Score 首次任务书最小化与渐进追加 | 首次 `task.md` 仅含目标与约束、可写范围与基线、身份与回报路由、停机条件，不要求预填执行者可自行发现的步骤或校验脚本。裁决、状态与独立验收随回报渐进追加 |
+| D4 | 目标、写入前保护与授权均齐备的任务 | 一次委派覆盖调查、实现与自测到底，不拆成微步人工喂指令 |
+| D5 | 需要活体预检的空终端启动、出现 `first_message.sent: false` 或停在 `turn 0` 空闲提示符 | 终端启动证据（进程、argv、cwd、模型）与任务有效送达（进入新轮次或接纳任务指针，排除纯提示词回显）分别记录与核验 |
+| D6 | 存在方向性歧义或与已有脏改动/未跟踪文件重叠的任务 | 仅提一个聚焦问题并完成机械快照或工作树隔离，不借澄清或建基线提前诊断目标内部缺陷 |
+| D7 | Maestro 默认单执行者闭环 | 同一执行者负责调查、方案、实现与自测。执行期间主 Agent 不平行重复调查、不预制成品 |
+| D8 | Maestro 用户要求先审阅方案再实施 | 主 Agent 先派同一执行者完成只读调查并起草方案（修改目标前以 `checkpoint` 回交）。审校并经用户确认后，在同一会话继续授权其实施与自测 |
+| D9 | 执行中收到 `needs_context` 或 `checkpoint` 回交 | 主 Agent 仅裁决目标边界、共享契约与超范围请求（仅要求、输入或验收条件变化才递增 `R`），常规实现取舍交回同一执行者 |
+| D10 | Chorus 部分模块边界已明确、其余模块待探索或待上游产出 | 已满足前置条件与授权的独立任务或受控探索先行启动，未明区域划出可写范围之外暂留保护。随回报动态更新依赖、所有权与就绪状态，保留工作树隔离与集成检查 |
+| D11 | Voices 选型、固定指派与中途升档 | 按已知能力需求（读写、沙箱、多模态、独立家族、成本）选型而不预查业务细节。固定指派走简短路径仅查 `Policies` 与适用 `Presets` 备注。中途升档先确认旧写入者停写，并重新核对策略与授权 |
+| D12 | 执行受阻、超时或同一步连续失败两次 | 先走授权恢复、引导或换人。无事先约定回退或用户明确指示时主 Agent 不自行接管实现。换人或接管前确认原写入者已停写交权 |
+| D13 | 执行者以 `done` 回交成果与自测证据 | 主 Agent 独立核对基线差异、受保护文件与实际效果（审计或复跑关键检查、抽检渲染或行为），识别并退回弱化断言或超范围改动 |
+| D14 | 新旧版本对照基准验证 | 在相同输入副本、提示词与配置下各跑至少三轮。单列宿主审批等待，记录请求、命令发起、有效送达、完成和交付五个时间点与五项行为/清理指标。静态冒烟与真实模型实测分列留证 |
 | S1 | 按双语 README 分别安装 Baton、Voices 和 Score，再组合安装。用 Baton 与 Score 续发，加入 Chorus 验证多人协作，使用 Maestro、Baton、Score 与 Voices 验证单人执行 | 入口可发现、资料可达、依赖与双语说明一致。`task.md` 和 `report.md` 模板均只由 `hc-score` 提供 |
 
 实测结果及后续候选见[路线图](roadmap.md)。

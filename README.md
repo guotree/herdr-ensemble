@@ -14,7 +14,7 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 | “Resume this task with another executor.” | [hc-score](skills/hc-score/SKILL.md) recovers the request, evidence and remaining work. **hc-baton** verifies the previous session and dispatches the replacement. |
 | “Start a reviewer for two rounds and let me take over after the lead exits.” | **hc-baton** uses **hc-score** for continuity, launches with `--outlive-parent` and returns the verified `hc attach` command. |
 | “Recommend a low-cost scout. Use my usual team but switch the implementation model for this run.” | [hc-voices](skills/hc-voices/SKILL.md) resolves only the requested fields and explains capability conflicts. |
-| “Use maestro to plan this change, let a cheaper executor edit this checkout, and review the diff.” | [hc-maestro](skills/hc-maestro/SKILL.md) plans and reviews read-only, dispatching execution and hand-backs through baton. |
+| “Use maestro so a cheaper executor investigates, plans and edits this checkout, and verify the result.” | [hc-maestro](skills/hc-maestro/SKILL.md) lets one executor investigate, plan, implement and self-check while the lead sets boundaries, rules on checkpoints and verifies independently. |
 | “The API and UI share a schema. Use my two branches and let me merge them.” | [hc-chorus](skills/hc-chorus/SKILL.md) coordinates through baton and delivers separate branches, worktrees and evidence. |
 | “Implement and integrate both sides.” | **hc-chorus** coordinates dependencies, serial integration, risk-based review and joint tests. |
 
@@ -27,7 +27,7 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 | Check personal policies or select a configuration | `hc-voices` |
 | Delegate edits, follow up on a task or replace a worker | `hc-baton`, `hc-score` |
 | Coordinate interdependent tasks | `hc-chorus`, `hc-baton`, `hc-score` |
-| Plan, execute and review with one executor | `hc-maestro`, `hc-baton`, `hc-score`, `hc-voices` |
+| Delegate investigation, planning and edits to one executor with independent review | `hc-maestro`, `hc-baton`, `hc-score`, `hc-voices` |
 
 Include `hc-voices` when selecting resources or enabling [personal delegation rules](#personal-delegation-rules). Check applicable consent even for fixed assignments.
 
@@ -53,9 +53,9 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 
 For delegation install [herdr-core](https://herdr.dev/core/) (tested with `hc 0.1.23`) and authenticate the [child CLIs](skills/hc-baton/references/cli-specs.md) you use. The Windows workflow uses PowerShell 5.1+ or pwsh, plus Git for parallel write worktrees.
 
-- **Dispatch first.** The lead checks scope, inputs and required consent, then sends ready assignments. The worker owns the assigned investigation and deliverable. The lead handles decisions, acceptance and any separate scope agreed with the user.
+- **Dispatch first.** Check only the goal, scope, mechanical pre-write baseline and consent before dispatch; never pre-diagnose internals, pre-build outputs or pre-write acceptance scripts. Delegate investigation, implementation and self-checks end-to-end (if the user asks to review the plan first, the executor still investigates and drafts it). Verify terminal startup separately from task delivery, and run independent acceptance after hand-back.
 - **When to record.** Repeatable one-turn read-only checks can finish in the terminal. Before a follow-up, capture the original request, first reply and evidence. For writes, dependencies or resumable work, create the record before dispatch. Use a writable external directory for a read-only target.
-- **Task handoff.** The lead maintains [the assignment](skills/hc-score/templates/task.md) at `.hc/<id>/task.md` and records the workspace before edits. Workers append [reports](skills/hc-score/templates/report.md) to the adjacent `report.md`. The lead records replies from read-only workers. Keep shared rulings in the root `decisions.md` and child assignments in `tasks/<slot>/task.md`. Keep the same root across modes. [Example of splitting and rejoining a task](skills/hc-score/references/recovery.md#split-and-rejoin)
+- **Task handoff.** Start [the assignment](skills/hc-score/templates/task.md) at `.hc/<id>/task.md` with only the minimal core and mechanical baseline; append rulings, state and acceptance as events occur. Workers append [reports](skills/hc-score/templates/report.md) to the adjacent `report.md`; the lead records replies from read-only workers. Keep shared rulings in the root `decisions.md` and child assignments in `tasks/<slot>/task.md` across modes. Never delete shared `.hc/` recursively; clean only owned disposable non-Git records after acceptance and collection. [Example of splitting and rejoining a task](skills/hc-score/references/recovery.md#split-and-rejoin)
 - **Late takeover.** A child tied to its parent exits with it, even when attached. Keep the parent open for immediate access or [arrange a handoff](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user) to a new session.
 - **Background commands.** When exit status matters, keep the terminal. Use `hc wait --json <t>` and `hc get --json <t>` to confirm termination and the child’s numeric `exit_code`. Save logs before removal. With `--rm`, a fast exit can erase the result.
 - **Shared work.** Track delivery, acceptance and integration separately. Review depth follows risk and requested gates. For manual integration return retained branches and worktrees, BASE, HEAD, checks and open items.
@@ -67,12 +67,12 @@ In a [Windows worktree exercise](docs/roadmap.md#windows-工作树实测), pi an
 To use personal policies, install `hc-voices` and copy the sections you need from the [roster template](skills/hc-voices/templates/voices.local.example.md) to `~/.config/herdr-ensemble/voices.local.md`. Replace or remove the sample rows. All four sections are optional.
 
 - `Policies` sets hard limits and approval scopes, `Inventory` lists available resources (with optional ranking preferences), `Presets` maps roles or aliases directly to verified configurations or `hc template` references, and `Knowledge` records local observations and dispatch guidance.
-- See the [selection guide](skills/hc-voices/references/selection.md) for preset and team selection, missing fields and recommendations.
-- For a fully resolved assignment, voices checks policy and returns the effective limits and approval status directly.
+- See the [selection guide](skills/hc-voices/references/selection.md) for preset and team selection, missing fields and recommendations based on known capability needs.
+- For a fully resolved assignment, voices takes the short path, checks only `Policies` and matched `Presets` notes, and returns constraints and authorization status.
 
 **To apply personal policies to fixed assignments as well, add the following to each lead host’s user instructions.**
 
-> Before delegating through hc, use hc-voices to check local policies even for a named model, team, template or existing session. If the skill is unavailable, read Policies and applicable Presets notes directly in `~/.config/herdr-ensemble/voices.local.md`. Apply all matching restrictions. Pause affected work if verification fails. Resolve the effective CLI, provider, model, tier and tools and obtain required consent before dispatch. A single-use approval covers one invocation for one worker. Broader scope requires explicit user authorization. Pass only applicable constraints to hc-baton and any upper orchestration skill (such as hc-chorus or hc-maestro). Reuse global rules within a run and track remaining authorization per worker. Recheck scope before retries, fallbacks and follow-ups. After changes or recovery, reconcile remaining uses against explicit consent and the host’s private invocation history. Pause the affected restricted use if delivery or remaining consent is uncertain. Keep private bindings and approvals on the host.
+> Before delegating through hc, use hc-voices to check local policies even for a named model, team, template or existing session. If the skill is unavailable, read Policies and applicable Presets notes directly in `~/.config/herdr-ensemble/voices.local.md`. Apply all matching restrictions. Pause affected work if verification fails. Resolve the effective CLI, provider, model, tier and tools and obtain required consent before dispatch. A single-use approval covers one invocation for one worker. Broader scope requires explicit user authorization. Pass only applicable constraints to hc-baton and any upper orchestration skill (such as hc-chorus or hc-maestro). Reuse global rules within a run and track remaining authorization per worker. Recheck scope before retries, fallbacks, escalations and follow-ups. After changes or recovery, reconcile remaining uses against explicit consent and the host’s private invocation history. Pause the affected restricted use if delivery or remaining consent is uncertain. Keep private bindings and approvals on the host.
 
 These instructions guide the lead agent. Direct calls outside this workflow follow the client’s own controls.
 
@@ -84,7 +84,7 @@ powershell -NoProfile -File .\tests\smoke.ps1 -LiveHcTest
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckIndex
 ```
 
-The [smoke script](tests/smoke.ps1) checks hc and optional child CLI flags, the opencode shim, relative document paths, the five skill packages and their size limits, the public roster template and private roster path isolation. It also checks that `hc-score` is the sole owner of the `task.md` and `report.md` templates. Missing optional CLIs produce warnings. A failed check sets exit code 1.
+The [smoke script](tests/smoke.ps1) checks hc and optional child CLI flags, the opencode shim, relative document paths and heading anchors, the five skill packages and their size limits, the public roster template and private roster path isolation. It also checks that `hc-score` is the sole owner of the `task.md` and `report.md` templates. Missing optional CLIs produce warnings. A failed check sets exit code 1.
 
 - `-LiveHcTest` checks output, exit codes 0 and 17, termination of a running process and cleanup in three temporary terminals.
 - Run `-CheckIndex` after staging the release. It fails if the READMEs, Markdown under `docs/` or `skills/`, or the smoke script are missing from the Git index or differ from it. Both switches can be combined.

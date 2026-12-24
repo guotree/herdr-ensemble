@@ -1,6 +1,6 @@
 # Decisions and dependencies
 
-Keep a local ruling in the [task](../templates/task.md). For shared decisions keep one `decisions.md` at the root. Assign each ruling a stable ID within that root. Include its source, reason, required behavior, date, superseded IDs and direct consumers. Preserve prior rulings so the next worker can see why an approach failed.
+Keep a local ruling in the `Decisions and inputs` entry of the [task](../templates/task.md). For shared decisions keep one `decisions.md` at the root. Assign each ruling a stable ID within that root. Include its source, reason, required behavior, date, superseded IDs and direct consumers. Preserve prior rulings so the next worker can see why an approach failed.
 
 ## Apply a change
 

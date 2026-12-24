@@ -14,7 +14,7 @@
 | “换一个执行者接着做。” | [hc-score](skills/hc-score/SKILL.md) 恢复任务要求、证据和剩余工作，**hc-baton** 核实原终端状态并派发给接手者。 |
 | “启动一位审查者，连续审两轮，主 Agent 退出后我还要接管终端。” | **hc-baton** 配合 **hc-score** 记录任务，启动时加上 `--outlive-parent`，核实后交付 `hc attach` 命令。 |
 | “推荐一位低成本检索者。沿用我的团队，这次只换实现模型。” | [hc-voices](skills/hc-voices/SKILL.md) 按字段选型，指出能力冲突。 |
-| “用 maestro 只读规划并审校，交给更便宜的执行者在当前仓库改代码。” | [hc-maestro](skills/hc-maestro/SKILL.md) 只读规划与验收，通过 baton 派发执行与回交。 |
+| “用 maestro 让更便宜的执行者在当前仓库调查、出方案并改代码，由主 Agent 独立验收。” | [hc-maestro](skills/hc-maestro/SKILL.md) 由一名执行者包揽调查、方案、实现与自测，主 Agent 设定边界、裁决检查点并独立验收。 |
 | “前后端共用接口，按我指定的两个分支开发，我自己合并。” | [hc-chorus](skills/hc-chorus/SKILL.md) 通过 baton 协调，交付独立分支、工作树和验证证据。 |
 | “实现并集成前后端。” | **hc-chorus** 协调依赖、串行合并、按风险审查和联合测试。 |
 
@@ -27,7 +27,7 @@
 | 核对个人策略或选择执行配置 | `hc-voices` |
 | 委派写入、同一任务续发或换人接手 | `hc-baton`、`hc-score` |
 | 协调多个相互依赖的任务 | `hc-chorus`、`hc-baton`、`hc-score` |
-| 主 Agent 规划审校，一名执行者实施 | `hc-maestro`、`hc-baton`、`hc-score`、`hc-voices` |
+| 单个执行者调查、方案、实现与自测，主 Agent 独立验收 | `hc-maestro`、`hc-baton`、`hc-score`、`hc-voices` |
 
 需要选型或启用[个人派工规则](#个人派工规则)时，加装 `hc-voices`。固定指派同样要核对适用的授权。
 
@@ -53,9 +53,9 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 
 实际委派需要安装 [herdr-core](https://herdr.dev/core/)（实测 `hc 0.1.23`），并登录需要使用的[子 CLI](skills/hc-baton/references/cli-specs.md)。Windows 环境使用 PowerShell 5.1+ 或 pwsh，并行写任务用 Git worktree 隔离。
 
-- **先派工**。主 Agent 核对范围、输入和所需授权后，就把具备条件的任务派出去。任务内的调查与交付由执行者负责。主 Agent 负责决策、验收和分工时已约定由它处理的部分。
+- **先派工**。派工前只核对目标范围、写前机械基线和所需授权，不提前诊断内部细节、不预制成品、不抢写验收脚本。条件齐全就一次委派调查、实现与自测到底（用户要求先审方案时，仍由执行者先调查并提出方案）。空终端启动与任务送达分别取证，回交后由主 Agent 独立验收。
 - **记录时机**。单轮、可重复的只读检查可直接在终端答复。需要续发时，先把原始要求、首轮回复和证据写入任务记录。写入、存在依赖或需要恢复的任务在首次派发前建档。目标目录只读时，把记录放在可写的外部目录。
-- **任务交接**。主 Agent 在 `.hc/<id>/task.md` 维护[任务书](skills/hc-score/templates/task.md)，写入前记录工作区状态。执行者在同目录的 `report.md` 追加[报告](skills/hc-score/templates/report.md)，只读执行者由主 Agent 代记。共享决定放在根目录的 `decisions.md`，子任务使用 `tasks/<slot>/task.md`。切换协作方式时沿用原任务目录。[拆分与收尾示例](skills/hc-score/references/recovery.md#split-and-rejoin)
+- **任务交接**。在 `.hc/<id>/task.md` 建立最小初始[任务书](skills/hc-score/templates/task.md)（只填目标边界、范围、写前基线与回报路由），裁决、状态和验收随执行渐进追加。执行者在同目录的 `report.md` 追加[报告](skills/hc-score/templates/report.md)，只读执行者由主 Agent 代记。共享决定放在根目录的 `decisions.md`，子任务使用 `tasks/<slot>/task.md`，切换协作方式时沿用原任务目录。严禁递归删除共享 `.hc/`，验收并回收后仅清理本次拥有的可释放非 Git 记录。[拆分与收尾示例](skills/hc-score/references/recovery.md#split-and-rejoin)
 - **临时接管**。随父进程退出的子终端即使已连接也会同时关闭。可以保持父进程运行并立即接管，或将任务[交接到新会话](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user)。
 - **后台命令**需要退出码时，保留终端，用 `hc wait --json <t>` 和 `hc get --json <t>` 核对进程结束及子进程的数字 `exit_code`，保存日志后再移除。快速退出时 `--rm` 可能提前清除结果。
 - **协作交付**。主 Agent 区分已交付、已验收和已集成，按风险及用户指定要求确定审查深度。要求自行合并时，交付保留的分支、工作树、BASE、HEAD、验证结果和待办项。
@@ -67,12 +67,12 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 需要个人策略时，安装 `hc-voices`，将[模板](skills/hc-voices/templates/voices.local.example.md)中所需章节复制到 `~/.config/herdr-ensemble/voices.local.md`，替换或移除示例行。四个章节均可选。
 
 - `Policies` 写硬性限制和审批范围，`Inventory` 列可用资源（可附软偏好），`Presets` 直接将角色或别名映射到已验证配置或 `hc template`，`Knowledge` 记本地实测经验与派工提示。
-- 预设与团队的选择、补齐字段和配置推荐见[选型指南](skills/hc-voices/references/selection.md)。
-- 已完整解析的固定配置直接核对策略和授权。
+- 预设与团队的选择、补齐字段和按已知能力需求推荐见[选型指南](skills/hc-voices/references/selection.md)。
+- 已完整解析的固定配置走简短路径，仅核对 `Policies` 和命中的 `Presets` 备注并返回约束和授权状态。
 
 **要让个人策略也覆盖指定模型的任务，请在每个担任主 Agent 的宿主用户指令中加入以下内容。**
 
-> 通过 hc 派工前，先用 hc-voices 核对本地策略，包括指定模型、团队、模板或复用会话的任务。若技能不可用，直接读取 `~/.config/herdr-ensemble/voices.local.md` 中的 Policies 和适用的 Presets 备注。所有匹配的限制同时生效。无法核实时暂停受影响的派工。解析实际 CLI、供应商、模型、档位与工具，取得必要批准。单次批准仅覆盖一位执行者的一次调用，更大范围以用户明确授权为准。只向 hc-baton 及上层编排技能（如 hc-chorus、hc-maestro）传递适用约束。同一次协作可复用全局规则，逐个执行者核对剩余授权。重试、切换备用配置和续发前复核范围，配置变化或任务恢复后，结合用户明确授权和宿主私有调用历史核实剩余次数。发送结果或剩余额度不明时暂停相应的受限调用。私人绑定和批准记录仅保存在宿主侧。
+> 通过 hc 派工前，先用 hc-voices 核对本地策略，包括指定模型、团队、模板或复用会话的任务。若技能不可用，直接读取 `~/.config/herdr-ensemble/voices.local.md` 中的 Policies 和适用的 Presets 备注。所有匹配的限制同时生效。无法核实时暂停受影响的派工。解析实际 CLI、供应商、模型、档位与工具，取得必要批准。单次批准仅覆盖一位执行者的一次调用，更大范围以用户明确授权为准。只向 hc-baton 及上层编排技能（如 hc-chorus、hc-maestro）传递适用约束。同一次协作可复用全局规则，逐个执行者核对剩余授权。重试、切换备用配置、升档和续发前复核范围，配置变化或任务恢复后，结合用户明确授权和宿主私有调用历史核实剩余次数。发送结果或剩余额度不明时暂停相应的受限调用。私人绑定和批准记录仅保存在宿主侧。
 
 这些指令由主 Agent 执行，工作流之外的直接调用遵循客户端自身的控制规则。
 
@@ -84,7 +84,7 @@ powershell -NoProfile -File .\tests\smoke.ps1 -LiveHcTest
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckIndex
 ```
 
-[冒烟脚本](tests/smoke.ps1)检查 hc 与可选子 CLI 的参数、opencode 启动脚本、文档相对路径、五个技能的目录与体积、公开配置模板和个人配置路径隔离。脚本还核对 `task.md` 和 `report.md` 两份模板均只由 `hc-score` 提供。可选 CLI 缺失会产生 WARN，FAIL 会使脚本退出码为 1。
+[冒烟脚本](tests/smoke.ps1)检查 hc 与可选子 CLI 的参数、opencode 启动脚本、文档相对路径与标题锚点、五个技能的目录与体积、公开配置模板和个人配置路径隔离。脚本还核对 `task.md` 和 `report.md` 两份模板均只由 `hc-score` 提供。可选 CLI 缺失会产生 WARN，FAIL 会使脚本退出码为 1。
 
 - `-LiveHcTest` 使用三个临时终端验证实际输出、退出码 0 和 17、运行中终止及清理。
 - 发布文件暂存后运行 `-CheckIndex`。双语 README、`docs/` 和 `skills/` 下的 Markdown 或冒烟脚本若遗漏暂存或与暂存内容不一致，检查会失败。两个开关可组合使用。

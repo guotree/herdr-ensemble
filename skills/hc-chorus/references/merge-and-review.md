@@ -5,7 +5,7 @@ Respect the requested review timing and endpoint. Use baton for every dispatch, 
 ## Accept a leaf
 
 1. Compare the assignment, current decision, result and actual worktree when applicable. Verify the recorded BASE against the agreed target or prerequisite. Use baton's worktree verification for inherited work, worker's changes and pending files. Check ownership, behavior and relevant tests before accepting; recover missing evidence.
-2. Resolve open questions and requested shared changes. For an oversized or contested file, pause overlapping edits and assign a single owner or a separately scoped split. Keep unrelated tasks running.
+2. Resolve open questions and requested shared changes. For an oversized or contested file, pause overlapping edits, confirm release from prior writers and assign a single owner or a separately scoped split. Keep unrelated tasks running.
 3. For a breaking change follow Score's decision and dependency rules and verify the acknowledgment against actual implementation. Repeat affected tests and reviews.
 
 For **manual integration**, complete the agreed pre-delivery review and return the retained branches, worktrees, change ranges, checks, outstanding integration steps and risks. Preserve the user's copies and finish here.

@@ -2,7 +2,7 @@
 
 ## Before writes
 
-Record each writer's machine, actual workspace, allowed paths, protected work and rollback evidence in the [task](../templates/task.md). Keep sensitive backups outside shared records. Prefer isolation when the target already contains user work.
+Record each writer's machine, actual workspace, allowed paths, protected work and rollback evidence in the [task](../templates/task.md). Keep sensitive backups outside shared records. Prefer isolation when the target already contains user work. Limit baseline capture to mechanical state snapshots and backups; do not diagnose target internals or generate trial outputs before dispatch.
 
 - **Git** — capture repository root, branch, intended BASE, starting HEAD and `git status --porcelain=v1 --untracked-files=all`. Preserve staged and unstaged differences separately, e.g. `git diff --cached --binary` and `git diff --binary`. Include pre-existing deletions, renames and relevant ignored inputs. For protected dirty, untracked and relevant ignored paths record SHA-256 digests or private snapshots. Record absence and link targets separately. A status listing alone cannot detect overwritten content.
 - **Other directories** — record absolute target paths, initial presence and SHA-256 or backups. Include siblings that could be affected by the operation.
@@ -24,3 +24,10 @@ Here `catalog` abbreviates the timestamped root ID. The first worker on `catalog
 - Record the scope change as root `R1`, with A1 released in history. Create `catalog/api` and `catalog/web` at their own `A1 R0`. Pin BASE for each. Copy the agreed fixture into each checkout and verify each copy against the original digest. Mark the copies as protected inputs and record their disposition before removal.
 - Verify each delivery and its actual integration, preserving the target revisions and checks in root history. Recheck the fixture separately. Keep the original baseline alongside retained and integrated changes.
 - Publish remaining work with the integrated input at root `R2`. Reserve `A2` for a new executor. Its first entry `A2 R2 #1` follows `A1 R0 #1` in the same root report. Mode changes alone consume neither an attempt nor a revision.
+
+## Release and cleanup
+
+1. **Never delete shared `.hc/` recursively.** Do not run recursive removal (such as `Remove-Item -Recurse .hc` or `rm -rf .hc`) against `.hc/` or any unowned parent directory.
+2. **Verify release preconditions per task.** Clean only when final delivery and independent acceptance are complete, reports and requested artifacts have been collected, no live terminal or `--outlive-parent` takeover session depends on the record, write ownership is `released`, and no active sibling writer or downstream consumer still references it. On interruption, failure, pending acceptance or uncertain state, retain everything for recovery.
+3. **Preserve unowned entries and reparse points.** Keep sibling tasks, unknown or user-created files, `.hc/.gitignore`, and legacy directories lacking explicit ownership by this run untouched. Never follow symlinks or Windows directory junctions into their target directory to delete files; leave unowned links intact, and unlink only disposable links explicitly created by this run without touching their target.
+4. **Delete only listed owned files, then prune empty directories.** Remove disposable non-Git files one by one from the owned list recorded in the task. Afterward, remove only empty owned subdirectories bottom-up using non-recursive removal, stopping at the first non-empty directory. Leave `.hc/` in place whenever it contains `.gitignore`, other tasks or unknown entries.
