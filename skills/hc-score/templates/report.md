@@ -9,6 +9,6 @@ Append one complete entry per hand-back. Start at `#1` for each attempt and cont
 - Result: <findings, proposed plan or completed changes, files, branch, HEAD, pending edits or artifact digest>
 - Evidence: <self-checks, commands, outcomes, skipped checks, concerns, paths and sections>
 - Next: <question, failed approach and reason, remaining work or acceptance request>
-- Ownership: <still writing or handed back, outstanding processes>
+- Ownership: <still writing or stopped/handed back, protected paths checked, check time, outstanding writer/background processes>
 
 `checkpoint` requests review of partial progress. Use `needs_context` for missing information or a ruling, `needs_replan` for a broken plan and `blocked` for an external obstacle. `done` requests lead verification.

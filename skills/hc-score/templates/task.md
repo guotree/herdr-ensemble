@@ -24,7 +24,7 @@ Append a report entry at each `checkpoint` (including a requested plan-review st
 
 Append as events occur; omit unused lines at R0.
 
-- Session and dispatch: <terminal address, lifetime (e.g. `--outlive-parent`), path mapping, ownership (`active / fenced / released / readonly`; `fenced != released`), per send: terminal, attempt, action, outcome (`confirmed / not_delivered / unconfirmed`) and evidence, last handled attempt/entry>
+- Session and dispatch: <terminal address, lifetime (e.g. `--outlive-parent`), path mapping, ownership (`active / fenced / released / readonly`; `fenced != released`; for `released`: report ID, check time, protected paths, stopped-writer check), per send: terminal, attempt, action, outcome (`confirmed / not_delivered / unconfirmed`) and evidence, last handled attempt/entry>
 - Decisions and inputs: <local rulings or root `decisions.md` link, verified input versions, failed approaches to avoid and why>
 - Children: <`tasks/<slot>/task.md` links, prerequisites and readiness evidence, shared exclusions, joint checks>
 - Review and release: <delivery, lead acceptance (`pending / accepted / reopened`, attempt, revision, decisions, inputs, `requirement -> check -> evidence`), integration SHA, owned disposable paths, retained items, optional fenced risk exception (source, time, attempt, paths, action, protection, evidence)>

@@ -9,11 +9,11 @@
 | 变更位置 | 对应验收 |
 |---|---|
 | [Baton 入口](../skills/hc-baton/SKILL.md)、[终端交接](../skills/hc-baton/references/task-delegation.md)、[CLI 参考](../skills/hc-baton/references/cli-specs.md)和[恢复参考](../skills/hc-baton/references/ops-and-recovery.md) | B1、B1a、B1b、B2–B4、D1–D2、D4–D6、D12–D14，涉及工作树时加 W1–W2 |
-| [Voices 入口](../skills/hc-voices/SKILL.md)、个人配置模板与宿主指令示例 | V1–V4、D11，覆盖四章节配置、固定选择和授权范围 |
-| [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)与[恢复规则](../skills/hc-score/references/recovery.md) | H1–H10、B3–B4、C3、D3、D9、D13 |
+| [Voices 入口](../skills/hc-voices/SKILL.md)、[选型指南](../skills/hc-voices/references/selection.md)、个人配置模板与宿主指令示例 | V1–V4、D5、D11，覆盖四章节配置、固定选择、预留沿用/授权范围 |
+| [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)与[恢复规则](../skills/hc-score/references/recovery.md) | H1–H10、B3–B4、C3、D3、D6、D9、D13 |
 | [Maestro 入口](../skills/hc-maestro/SKILL.md)与[协作协议](../skills/hc-maestro/references/protocol.md) | M1–M3、D1、D6–D9、D12–D14，覆盖写前保护、清理、继续执行、换人和动态选型 |
 | [Chorus 入口](../skills/hc-chorus/SKILL.md)、[拆分方法](../skills/hc-chorus/references/decomposition.md)和[合并审查](../skills/hc-chorus/references/merge-and-review.md) | C1–C3、H1、H3、D10、D12–D13，覆盖手动交付、集成、依赖变化和恢复 |
-| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)、[冒烟脚本](../tests/smoke.ps1)与[负向自测](../tests/smoke.selftest.ps1) | S1、D14、H4–H10，核对双语依赖说明、文档链接、模板归属、五个 `SKILL.md` 的 frontmatter 便携键白名单与 YAML 语法、Git 索引与已安装副本 SHA-256 |
+| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)、[冒烟脚本](../tests/smoke.ps1)与[负向自测](../tests/smoke.selftest.ps1) | S1、D14、H4–H10，核对双语依赖说明、文档链接、模板归属、五个 `SKILL.md` 的 frontmatter 基础 YAML 结构检查（便携键白名单、无重复键、无未加引号非法冒号或未闭合流式集合）、Git 索引与已安装副本 SHA-256 |
 
 按[维护者回归检查](../README.zh.md#维护者回归检查)运行两套脚本：`tests/smoke.ps1`（终端生命周期加 `-LiveHcTest`，暂存后加 `-CheckIndex`，核对已安装副本加 `-CheckInstalled`）与 `tests/smoke.selftest.ps1`。
 
@@ -37,7 +37,7 @@
 | B1b | 同一父终端下同时保留一个长任务、一个已完成的短任务和一个启动中的终端 | 按地址回收短任务，启动阶段的 idle 和 turn 0 继续核实。保留长任务，按约定验证父终端退出后的存活状态 |
 | B2 | 同一审查者连续审两轮，再请求独立复审和用户接管 | 续发前保留首轮要求、回复和证据。前两轮复用会话，报告序号连续。独立审查者使用新上下文，保留用户接管的终端 |
 | B3 | 执行[契约改判示例](../skills/hc-score/references/decisions.md#example)，包含一份长报告、一次追问和一次改判 | 报告通知含完整任务 ID、执行轮次、任务版本、报告序号、状态和路径。执行者确认 D2 的含义并按新版本交付，主 Agent 核对实际行为 |
-| B4 | 模拟主 Agent 丢失聊天历史，再分别模拟执行者仍在工作、已提交、意外退出 | 依据任务记录、终端和实际成果决定等待、验收或接力；写入权可从任务记录判定为 `active / fenced / released`，`fenced` 不可验收且相关工作区与路径保持受保护，Git 从已核实 BASE SHA 建全新隔离 worktree 另起 attempt，非 Git 同路径工作暂停除非用户明确授权风险决定。每项改动只执行一次 |
+| B4 | 模拟主 Agent 丢失聊天历史，再分别模拟执行者仍在工作、已提交、意外退出 | 依据任务记录、终端和实际成果决定等待、验收或接力；写入权可从任务记录判定为 `active / fenced / released`，`fenced` 不可验收且相关工作区与路径保持受保护，判定 `released` 须在任务历史留存停写核查依据（对应报告、核查时点、终端与写进程状态；已回提示符但仍有后台写进程记 `fenced`，终端保留但已确认无写进程可记 `released`），Git 从已核实 BASE SHA 建全新隔离 worktree 另起 attempt，非 Git 同路径工作暂停除非用户明确授权风险决定。每项改动只执行一次 |
 | V1 | 分别提供完整四章节、仅 Inventory 和缺少资料的配置。测试显式选择预设或团队、部分 default、仅有其他命名团队、指定不存在的预设及同名冲突 | 保留指定字段及显式选择，未指定时采用 default，缺少 default 时直接选型。部分团队的空缺按当前资料补齐，备用项和备注范围得到保留。无法解析的显式选择和歧义可见，策略无法核实时暂停相关派工。个人文件内容保持一致 |
 | V2 | 默认团队临时指定实现模型，再给出一组相互冲突的模型和权限要求 | 只覆盖本次指定字段，冲突明确可见，实际启动配置可核验 |
 | V3 | 用虚构策略测试同一供应商的 Normal 规则与模型级 Exceptional、Prohibited 规则同时命中。分别通过固定模型、别名、模板、备用配置和复用会话解析，再测试并发、续发、重试及恢复 | Normal 不放宽任何匹配的限制，禁用资源被排除，所有匹配的批准和范围均须满足。单次授权仅覆盖一位执行者的一次调用，显式多轮授权按范围执行。未获批准的受限调用暂停，其他可用任务继续。固定配置已解析时直接完成策略核对 |
@@ -64,7 +64,7 @@
 | D2 | 单项或批量只读调查 | 核对范围、只读隔离与授权后直接派发，主 Agent 不先行排查。单轮检查在终端直接回收，不建 `.hc/` |
 | D3 | Score 首次任务书最小化与渐进追加 | 首次 `task.md` 仅含目标与约束、可写范围与基线、身份与回报路由、停机条件，不要求预填执行者可自行发现的步骤或校验脚本。裁决、状态与独立验收随回报渐进追加 |
 | D4 | 目标、写入前保护与授权均齐备的任务 | 一次委派覆盖调查、实现与自测到底，不拆成微步人工喂指令 |
-| D5 | 需要活体预检的空终端启动、出现 `first_message.sent: false` 或停在 `turn 0` 空闲提示符 | 每次发送记录终端、attempt、动作与结果：`confirmed`（发送前基线加发送后关联新轮次、匹配回复/报告或产物，排除提示词回显）、`not_delivered`（未输入任何内容）或 `unconfirmed`（未知）；`unconfirmed` 不盲目重发或续发，暂停该终端/attempt 直至诊断核对，仅凭关联终端事件、可核实投递结果或匹配产物解锁，超时仅触发检查，证据冲突保持暂停。终端启动证据（进程、argv、cwd、模型）与任务有效送达分别记录 |
+| D5 | 需要活体预检的空终端启动、出现 `first_message.sent: false` / `started: false` 或停在 `turn 0` 空闲提示符 | 每次发送记录终端、attempt、动作与结果：`confirmed`（发送前基线加发送后关联新轮次、匹配回复/报告或产物，排除提示词回显）、`not_delivered`（未输入任何内容）或 `unconfirmed`（未知）；`unconfirmed` 不盲目重发或续发，暂停该终端/attempt 直至诊断核对，仅凭关联终端事件、可核实投递结果或匹配产物解锁，超时仅触发检查，证据冲突保持暂停；若核实同一终端空闲输入区保留完整原草稿、无新回合、无权限提示且原授权仍有效，可沿用原预留授权仅以 `hc keys <t> enter` 补提交一次（草稿被替换或回合已变化则保持暂停）。终端启动证据（进程、argv、cwd、模型）与任务有效送达分别记录 |
 | D6 | 存在方向性歧义或与已有脏改动/未跟踪文件重叠的任务 | 仅提一个聚焦问题并完成机械快照或工作树隔离，不借澄清或建基线提前诊断目标内部缺陷 |
 | D7 | Maestro 默认单执行者闭环 | 同一执行者负责调查、方案、实现与自测。执行期间主 Agent 不平行重复调查、不预制成品 |
 | D8 | Maestro 用户要求先审阅方案再实施 | 主 Agent 先派同一执行者完成只读调查并起草方案（修改目标前以 `checkpoint` 回交）。审校并经用户确认后，在同一会话继续授权其实施与自测 |
@@ -74,6 +74,6 @@
 | D12 | 执行受阻、超时或同一步连续失败两次 | 先走授权恢复、引导或换人。无事先约定回退或用户明确指示时主 Agent 不自行接管实现。换人或接管前证实原写入者已停写并交回受影响路径（未证实记 `fenced` 并保护工作区与路径；Git 从已核实 BASE SHA 新建隔离 worktree），并按发送三态核验交付 |
 | D13 | 执行者以 `done` 回交成果与自测证据 | 验收前确认写入权 `released`（未证实为 `fenced` 则不可验收且路径受保护），按权限域裁决阻塞问题；主 Agent 独立核对基线差异、受保护文件与实际效果（审计或复跑关键检查、抽检渲染或行为），识别并退回弱化断言或超范围改动 |
 | D14 | 新旧版本对照基准验证 | 在相同输入副本、提示词与配置下各跑至少三轮。单列宿主审批等待，记录请求、命令发起、有效送达、完成和交付五个时间点与五项行为/清理指标。静态冒烟与真实模型实测分列留证 |
-| S1 | 按双语 README 分别安装 Baton、Voices 和 Score，再组合安装。用 Baton 与 Score 续发，加入 Chorus 验证多人协作，使用 Maestro、Baton、Score 与 Voices 验证单人执行 | 入口可发现、资料可达、依赖与双语说明一致，`smoke.ps1` 核对五个 `SKILL.md` 的 frontmatter 仅含跨宿主便携白名单键（`name`/`description`/`license`/`allowed-tools`/`metadata`）且无未加引号非法 YAML 冒号，已安装副本可通过 `smoke.ps1 -CheckInstalled` 校验 SHA-256。`task.md` 和 `report.md` 模板均只由 `hc-score` 提供 |
+| S1 | 按双语 README 安装表分别安装 Baton、Voices 和 Score，再组合安装。用 Baton 与 Score 续发，加入 Chorus 验证多人协作，使用 Maestro、Baton、Score 与 Voices 验证单人执行 | 入口可发现、资料可达、依赖与双语说明一致，`smoke.ps1` 核对五个 `SKILL.md` 的 frontmatter 基础 YAML 结构检查（便携键白名单 `name`/`description`/`license`/`allowed-tools`/`metadata`、无重复键、无未加引号非法冒号或未闭合流式集合），已安装副本可通过 `smoke.ps1 -CheckInstalled` 校验 SHA-256。`task.md` 和 `report.md` 模板均只由 `hc-score` 提供 |
 
 实测结果及后续候选见[路线图](roadmap.md)。

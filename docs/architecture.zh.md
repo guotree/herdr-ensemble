@@ -18,7 +18,7 @@ flowchart TD
     Lead --> Maestro["单执行者 Maestro"]
     Lead --> Chorus["多人协调 Chorus"]
     Lead --> Voices["Voices · 资源与策略"]
-    Lead --> Score["Score · 任务与交接"]
+    Lead --> Score["Score · 上下文与恢复"]
     Lead --> Baton["Baton · 终端与工作树"]
     Maestro --> Voices
     Maestro --> Score
@@ -35,7 +35,7 @@ flowchart TD
     Result --> Lead
 ```
 
-主 Agent 可以直接派发独立检查。需要分工时，编排技能决定工作顺序、写入范围和验收方式。Score 首次建档只填可共享给执行者的最小核心（剔除私有模型绑定、路由与受限授权）并随执行渐进追加裁决、状态与独立验收。Baton 将空终端启动证据与任务有效送达证据分开核验。资源策略适用于初次派发、续发、升档、替换和恢复。
+主 Agent 可以直接派发独立检查。需要分工时，编排技能决定工作顺序、写入权归属与审查方式。Score 首次建档只填可共享给执行者的最小核心（剔除私有模型绑定、路由与受限授权）并随执行渐进追加裁决、状态与独立验收。Baton 将空终端启动证据与任务有效送达证据分开核验。资源限制适用于初次派发、续发、升档、替换和恢复。
 
 ## 3. 技能包
 

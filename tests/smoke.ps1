@@ -556,6 +556,97 @@ function Test-SizeBudget {
     }
 }
 
+function Test-BalancedYamlFlow {
+    param([Parameter(Mandatory = $true)][string]$Value)
+
+    $stack = [Collections.Generic.Stack[char]]::new()
+    $inSingle = $false
+    $inDouble = $false
+    for ($i = 0; $i -lt $Value.Length; $i++) {
+        $ch = $Value[$i]
+        if ($inDouble) {
+            if ($ch -eq '\' -and ($i + 1) -lt $Value.Length) {
+                $i++
+            }
+            elseif ($ch -eq '"') {
+                $inDouble = $false
+            }
+            continue
+        }
+        if ($inSingle) {
+            if ($ch -eq "'") {
+                if (($i + 1) -lt $Value.Length -and $Value[$i + 1] -eq "'") {
+                    $i++
+                }
+                else {
+                    $inSingle = $false
+                }
+            }
+            continue
+        }
+        if ($ch -eq '#' -and ($i -eq 0 -or [char]::IsWhiteSpace($Value[$i - 1]))) {
+            break
+        }
+        if ($ch -eq '"') {
+            $inDouble = $true
+        }
+        elseif ($ch -eq "'") {
+            $inSingle = $true
+        }
+        elseif ($ch -eq '[' -or $ch -eq '{') {
+            $stack.Push($ch)
+        }
+        elseif ($ch -eq ']' -or $ch -eq '}') {
+            if ($stack.Count -eq 0) {
+                return $false
+            }
+            $open = $stack.Pop()
+            if (($ch -eq ']' -and $open -ne '[') -or ($ch -eq '}' -and $open -ne '{')) {
+                return $false
+            }
+        }
+    }
+    return (-not $inSingle -and -not $inDouble -and $stack.Count -eq 0)
+}
+
+function Test-YamlScalarOrFlow {
+    param(
+        [string]$Value,
+        [Parameter(Mandatory = $true)][string]$FieldLabel,
+        [Parameter(Mandatory = $true)][AllowEmptyCollection()][Collections.Generic.List[string]]$Errors
+    )
+
+    $v = if ($null -eq $Value) { '' } else { $Value.Trim() }
+    if ($v.Length -eq 0) {
+        return
+    }
+    if ($v.StartsWith('"')) {
+        if ($v -notmatch '^"(?:\\.|[^"\\])*"(?:[ \t]+#.*)?$') {
+            $Errors.Add(("invalid YAML quoted scalar for '{0}'" -f $FieldLabel))
+        }
+        return
+    }
+    if ($v.StartsWith("'")) {
+        if ($v -notmatch "^'(?:''|[^'])*'(?:[ \t]+#.*)?$") {
+            $Errors.Add(("invalid YAML quoted scalar for '{0}'" -f $FieldLabel))
+        }
+        return
+    }
+    if ($v -match '^[>|](?:[1-9][+-]?|[+-][1-9]?)?[ \t]*(?:#.*)?$') {
+        return
+    }
+    if ($v.StartsWith('[') -or $v.StartsWith('{')) {
+        if (-not (Test-BalancedYamlFlow -Value $v)) {
+            $Errors.Add(("unclosed YAML flow collection for '{0}'" -f $FieldLabel))
+        }
+        return
+    }
+    $plain = ($v -replace '(^|[ \t]+)#.*$', '').Trim()
+    if ($plain -match ':[ \t]|:$') {
+        $Errors.Add(("unquoted value for '{0}' contains ': ' or trailing ':' (invalid YAML mapping)" -f $FieldLabel))
+    }
+}
+
 # 4. Static skill hygiene checks (all skills under repo skills/)
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if ($CheckIndex) {
@@ -618,7 +709,7 @@ else {
         Test-SizeBudget -Label ("{0}:SKILL.md size" -f $skillName) -Bytes $skillItem.Length -WarnBytes 5200 -MaxBytes 6000
 
         $skillRaw = Get-Content -LiteralPath $skillMdPath -Raw -Encoding UTF8
-        $header = ($skillRaw -split '(?m)^---\r?$', 3)
+        $header = ($skillRaw -split '(?m)^---[ \t]*\r?$', 3)
         $expectedName = '(?m)^name:[ \t]*' + [regex]::Escape($skillName) + '[ \t]*\r?$'
         if ($header.Count -eq 3 -and $header[0] -eq '' -and $header[1] -cmatch $expectedName -and $header[1] -match '(?m)^description:[ \t]*\S') {
             Write-CheckResult -Status 'PASS' -Label ("{0}:SKILL.md frontmatter" -f $skillName) -Detail 'name matches directory and description present'
@@ -634,17 +725,70 @@ else {
         $unexpectedKeys = [Collections.Generic.List[string]]::new()
         $duplicateKeys = [Collections.Generic.List[string]]::new()
         $yamlErrors = [Collections.Generic.List[string]]::new()
+        $blockScalarPattern = '^[>|](?:[1-9][+-]?|[+-][1-9]?)?[ \t]*(?:#.*)?$'
         if ($header.Count -ne 3 -or $header[0] -ne '') {
             Write-CheckResult -Status 'FAIL' -Label $fmKeysLabel -Detail 'missing frontmatter block'
         }
         else {
+            $currentBlockKey = $null
+            $inBlockScalar = $false
+            $blockScalarIndent = -1
             foreach ($fmLine in ($header[1] -split "`r?`n")) {
-                if ($fmLine.Trim().Length -eq 0 -or $fmLine -match '^\s*#' -or $fmLine -match '^[ \t]+') {
+                if ($fmLine.Trim().Length -eq 0) {
                     continue
                 }
+                $indentMatch = [regex]::Match($fmLine, '^([ \t]+)(.*)$')
+                if ($inBlockScalar) {
+                    if ($indentMatch.Success) {
+                        $indentLen = $indentMatch.Groups[1].Value.Length
+                        if ($blockScalarIndent -lt 0) {
+                            $blockScalarIndent = $indentLen
+                            continue
+                        }
+                        if ($indentLen -ge $blockScalarIndent) {
+                            continue
+                        }
+                    }
+                    $inBlockScalar = $false
+                    $blockScalarIndent = -1
+                }
+                if ($fmLine -match '^[ \t]*#') {
+                    continue
+                }
+                if ($indentMatch.Success) {
+                    $subLine = $indentMatch.Groups[2].Value.Trim()
+                    if ($currentBlockKey -eq 'metadata') {
+                        $sm = [regex]::Match($subLine, '^([A-Za-z0-9_-]+):[ \t]*(.*)$')
+                        if ($sm.Success) {
+                            $sk = $sm.Groups[1].Value
+                            $sv = $sm.Groups[2].Value.Trim()
+                            Test-YamlScalarOrFlow -Value $sv -FieldLabel ("metadata.{0}" -f $sk) -Errors $yamlErrors
+                            if ($sv -match $blockScalarPattern) {
+                                $inBlockScalar = $true
+                                $blockScalarIndent = -1
+                            }
+                        }
+                        else {
+                            $lm = [regex]::Match($subLine, '^-[ \t]+(.*)$')
+                            if ($lm.Success) {
+                                Test-YamlScalarOrFlow -Value $lm.Groups[1].Value -FieldLabel 'metadata[]' -Errors $yamlErrors
+                            }
+                            else {
+                                $yamlErrors.Add(("invalid indented metadata YAML line: {0}" -f $subLine))
+                            }
+                        }
+                    }
+                    else {
+                        $yamlErrors.Add(("unexpected indented YAML line: {0}" -f $subLine))
+                    }
+                    continue
+                }
+                $inBlockScalar = $false
+                $blockScalarIndent = -1
                 $m = [regex]::Match($fmLine, '^([A-Za-z0-9_-]+):[ \t]*(.*)$')
                 if (-not $m.Success) {
                     $yamlErrors.Add(("invalid YAML line: {0}" -f $fmLine))
+                    $currentBlockKey = $null
                     continue
                 }
                 $k = $m.Groups[1].Value
@@ -655,17 +799,17 @@ else {
                 else {
                     $seenKeys.Add($k)
                 }
-                if ($k -notin $allowedFmKeys) {
+                if ($k -cnotin $allowedFmKeys) {
                     $unexpectedKeys.Add($k)
                 }
-                $isQuoted = $v.Length -ge 2 -and (
-                    ($v.StartsWith('"') -and $v.EndsWith('"')) -or
-                    ($v.StartsWith("'") -and $v.EndsWith("'"))
-                )
-                $isBlockScalar = $v -match '^[>|][+-]?$'
-                if ($v.Length -gt 0 -and -not $isQuoted -and -not $isBlockScalar -and $v -match ':[ \t]|:$') {
-                    $yamlErrors.Add(("unquoted value for '{0}' contains ': ' or trailing ':' (invalid YAML mapping)" -f $k))
+                $isBlockScalar = $v -match $blockScalarPattern
+                $vNoComment = ($v -replace '(^|[ \t]+)#.*$', '').Trim()
+                $currentBlockKey = if ($vNoComment.Length -eq 0 -or $isBlockScalar) { $k } else { $null }
+                if ($isBlockScalar) {
+                    $inBlockScalar = $true
+                    $blockScalarIndent = -1
                 }
+                Test-YamlScalarOrFlow -Value $v -FieldLabel $k -Errors $yamlErrors
             }
             $issues = [Collections.Generic.List[string]]::new()
             if ($unexpectedKeys.Count -gt 0) {
@@ -788,7 +932,11 @@ function Invoke-HcJson {
 }
 
 function Test-LiveHc {
-    param([string]$ShellBin, [string]$Case)
+    param(
+        [string]$ShellBin,
+        [string]$Case,
+        [int]$CleanupTimeoutSec = 5
+    )
 
     $name = 'hc-smoke-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
     $marker = "output-$name"
@@ -869,12 +1017,56 @@ function Test-LiveHc {
                 $address = $owned.address
             }
             if (-not $finished) {
+                $terminalStates = @('finished', 'exited', 'failed')
                 $current = Invoke-HcJson @('get', '--json', $address)
                 if ($current.name -cne $name -or $current.address -cne $address) {
                     throw "Could not verify ownership of $address"
                 }
                 if ($current.state -eq 'live') {
-                    $null = Invoke-HcJson @('kill', '--json', $address)
+                    $killError = $null
+                    try {
+                        $null = Invoke-HcJson @('kill', '--json', $address)
+                    }
+                    catch {
+                        # Process may have exited naturally right before kill; re-poll state before failing.
+                        $killError = $_.Exception.Message
+                    }
+                    $lastState = $current.state
+                    $lastPollError = $null
+                    $deadline = [DateTime]::UtcNow.AddSeconds($CleanupTimeoutSec)
+                    do {
+                        try {
+                            $polled = Invoke-HcJson @('get', '--json', $address)
+                            if ($polled.address -cne $address -or $polled.name -cne $name) {
+                                throw "Lost ownership verification of $address after kill"
+                            }
+                            $lastState = $polled.state
+                            $lastPollError = $null
+                            if ($polled.state -in $terminalStates) {
+                                $finished = $true
+                                break
+                            }
+                        }
+                        catch {
+                            if ($_.Exception.Message -like 'Lost ownership verification*') {
+                                throw
+                            }
+                            $lastPollError = $_.Exception.Message
+                        }
+                        Start-Sleep -Milliseconds 200
+                    } while ([DateTime]::UtcNow -lt $deadline)
+                    if (-not $finished) {
+                        $detail = "Terminal $address remained '$lastState' after kill; left unremoved"
+                        if ($killError) { $detail += " (kill: $killError)" }
+                        if ($lastPollError) { $detail += " (poll: $lastPollError)" }
+                        throw $detail
+                    }
+                }
+                elseif ($current.state -in $terminalStates) {
+                    $finished = $true
+                }
+                else {
+                    throw "Unexpected state '$($current.state)' for $address during cleanup; left unremoved"
                 }
             }
             $removed = Invoke-HcJson @('rm', '--json', $address)

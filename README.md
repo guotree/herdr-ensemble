@@ -4,7 +4,7 @@ English | [简体中文](README.zh.md)
 
 ![herdr-ensemble — Multi-CLI Agent Orchestration](assets/hero.svg)
 
-Windows-first skills for delegating work across interactive CLIs with [herdr-core](https://github.com/herdrdev/herdr-core). The lead agent fills gaps in your plan, respects your assignments and verifies the result. Native `hc` commands handle terminals, event-driven waits and communication.
+Windows-first skills for delegating work across interactive CLIs with [herdr-core](https://github.com/herdrdev/herdr-core). The lead agent respects your assignments, sequencing and delivery scope, fills remaining decisions and verifies the result. Native `hc` commands handle terminals, event-driven waits and communication.
 
 See the [architecture note](docs/architecture.md) for repository layers, runtime boundaries and state conventions.
 
@@ -14,7 +14,7 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 | --- | --- |
 | “Run five independent read-only checks and summarize.” | [hc-baton](skills/hc-baton/SKILL.md) dispatches directly and verifies the replies. |
 | “Delegate a bounded edit to one worker with a recoverable handoff record, and verify the diff.” | **hc-baton** with **hc-score** records the task and baseline, tracks delivery and verifies the result. |
-| “Resume this task with another executor.” | [hc-score](skills/hc-score/SKILL.md) recovers the request, evidence and remaining work. **hc-baton** verifies the previous session and dispatches the replacement. |
+| “Resume this task with another executor.” | [hc-score](skills/hc-score/SKILL.md) recovers the request, evidence and remaining work. **hc-baton** verifies the previous terminal state and dispatches the replacement. |
 | “Start a reviewer for two rounds and let me take over after the lead exits.” | **hc-baton** uses **hc-score** for continuity, launches with `--outlive-parent` and returns the verified `hc attach` command. |
 | “Recommend a low-cost scout. Use my usual team but switch the implementation model for this run.” | [hc-voices](skills/hc-voices/SKILL.md) resolves only the requested fields and explains capability conflicts. |
 | “Use maestro so a cheaper executor investigates, plans and edits this checkout, and verify the result.” | [hc-maestro](skills/hc-maestro/SKILL.md) lets one executor investigate, plan, implement and self-check while the lead sets boundaries, rules on checkpoints and verifies independently. |
@@ -54,6 +54,9 @@ For selective global installs, pass the full dependency bundle for your scenario
 ```bash
 # Standalone read-only checks
 npx skills add guotree/herdr-ensemble --skill hc-baton -g
+
+# Personal policies or execution selection
+npx skills add guotree/herdr-ensemble --skill hc-voices -g
 
 # Scoped edits, follow-ups or recovery (add --skill hc-voices for personal policies)
 npx skills add guotree/herdr-ensemble --skill hc-baton --skill hc-score -g
@@ -103,11 +106,11 @@ powershell -NoProfile -File .\tests\smoke.ps1 -CheckInstalled
 powershell -NoProfile -File .\tests\smoke.selftest.ps1
 ```
 
-The [smoke script](tests/smoke.ps1) is the source of truth for static checks, size budgets and exit-code results (missing optional CLIs warn; any `FAIL` exits `1`). Switches can be combined:
+The Windows PowerShell 5.1+ [smoke script](tests/smoke.ps1) (uses Windows `where.exe` and `%USERPROFILE%`) is the source of truth for static checks, size budgets and exit-code results (missing optional CLIs warn; any `FAIL` exits `1`). Switches can be combined:
 
 - `-LiveHcTest` exercises live terminal output, exit codes, kill and cleanup.
 - `-CheckIndex` verifies release docs, skills, `assets/` and test scripts match the Git index.
 - `-CheckInstalled` compares repo `skills/` against installed copies (default `~/.agents/skills`; override with `-InstalledSkillsDir`) by SHA-256; pass `-Skills hc-baton,hc-score` to verify an intentional subset install.
-- The [negative self-tests](tests/smoke.selftest.ps1) cover CRLF, broken/edge-case anchors, bilingual link/matrix parity and `-CheckInstalled` drift (including hidden files) in an isolated temp copy.
+- The [negative self-tests](tests/smoke.selftest.ps1) cover CRLF, broken/edge-case anchors, bilingual link/matrix parity, frontmatter YAML structure checks (whitelist, case sensitivity, duplicates, illegal `: `, indented lines and unclosed flow collections), and `-CheckInstalled` / `-Skills` drift (including hidden files) in an isolated temp copy.
 
 Verify agent dispatch, multi-turn recovery and integration separately using the [acceptance scenarios](docs/refactoring-plan.md#验收场景). See the [verification record](docs/roadmap.md#5-验证记录) for environments, results and coverage gaps.

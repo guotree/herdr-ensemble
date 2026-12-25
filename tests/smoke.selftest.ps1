@@ -16,9 +16,10 @@ function Invoke-SmokeCopy {
     )
     $prev = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
+    $code = -1
     try {
-        $args = @('-NoProfile', '-File', $SmokePath) + $ExtraArgs
-        $output = & powershell @args 2>&1 | Out-String
+        $psArgs = @('-NoProfile', '-File', $SmokePath) + $ExtraArgs
+        $output = & powershell @psArgs 2>&1 | Out-String
         $code = $LASTEXITCODE
     }
     finally {
@@ -82,7 +83,7 @@ try {
 
     # 1. Baseline clean copy
     $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
-    Assert-Case -Name 'baseline clean copy' -ExpectedCode 0 -ExpectedPattern '0 FAIL' -Result $res
+    Assert-Case -Name 'baseline clean copy' -ExpectedCode 0 -ExpectedPattern '\b0 FAIL\b' -Result $res
 
     # 2. CRLF detection
     $roadmapText = [Text.Encoding]::UTF8.GetString($origRoadmap) + "`r`n"
@@ -198,6 +199,61 @@ try {
         [IO.File]::WriteAllBytes($fmSkill, $origSkillBytes)
     }
 
+    # 5f. Unclosed YAML flow collection rejected
+    $unclosedFlowText = $fmText.Insert($insertAt, "metadata: [broken`n")
+    [IO.File]::WriteAllText($fmSkill, $unclosedFlowText, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'unclosed YAML flow collection rejected' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md frontmatter keys:.*unclosed YAML' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($fmSkill, $origSkillBytes)
+    }
+
+    # 5g. Uppercase frontmatter key rejected (case-sensitive whitelist)
+    $upperKeyText = $fmText.Insert($insertAt, "Name: hc-score`n")
+    [IO.File]::WriteAllText($fmSkill, $upperKeyText, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'uppercase frontmatter key rejected' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md frontmatter keys:.*unexpected key.*Name' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($fmSkill, $origSkillBytes)
+    }
+
+    # 5h. Unexpected indented line under scalar key rejected
+    $badIndentText = $fmText.Insert($insertAt, "license: MIT`n  extra: bad`n")
+    [IO.File]::WriteAllText($fmSkill, $badIndentText, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'unexpected indented line rejected' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md frontmatter keys:.*unexpected indented YAML line' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($fmSkill, $origSkillBytes)
+    }
+
+    # 5i. Nested unclosed flow collection rejected
+    $nestedFlowText = $fmText.Insert($insertAt, "metadata: [a, [b]`n")
+    [IO.File]::WriteAllText($fmSkill, $nestedFlowText, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'nested unclosed flow collection rejected' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md frontmatter keys:.*unclosed YAML' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($fmSkill, $origSkillBytes)
+    }
+
+    # 5j. Invalid indented metadata line rejected
+    $badMetaLineText = $fmText.Insert($insertAt, "metadata:`n  plain-text-without-colon`n")
+    [IO.File]::WriteAllText($fmSkill, $badMetaLineText, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'invalid indented metadata line rejected' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md frontmatter keys:.*invalid indented metadata YAML line' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($fmSkill, $origSkillBytes)
+    }
+
     # 6. Installed skill drift (-CheckInstalled)
     Copy-Item -LiteralPath (Join-Path $tmpRepo 'skills') -Destination $tmpInstalled -Recurse
     $resMatch = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpInstalled)
@@ -257,7 +313,23 @@ try {
 }
 finally {
     if (Test-Path -LiteralPath $tmpBase) {
-        Remove-Item -LiteralPath $tmpBase -Recurse -Force
+        Get-ChildItem -LiteralPath $tmpBase -Recurse -Force -ErrorAction SilentlyContinue | ForEach-Object {
+            if ($_.Attributes -band ([IO.FileAttributes]::Hidden -bor [IO.FileAttributes]::ReadOnly)) {
+                $_.Attributes = $_.Attributes -band (-bnot ([IO.FileAttributes]::Hidden -bor [IO.FileAttributes]::ReadOnly))
+            }
+        }
+        for ($attempt = 1; $attempt -le 3; $attempt++) {
+            try {
+                Remove-Item -LiteralPath $tmpBase -Recurse -Force -ErrorAction Stop
+                break
+            }
+            catch {
+                if ($attempt -eq 3 -or -not (Test-Path -LiteralPath $tmpBase)) {
+                    break
+                }
+                Start-Sleep -Milliseconds 150
+            }
+        }
     }
 }
 

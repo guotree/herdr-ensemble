@@ -19,7 +19,7 @@
 | “推荐一位低成本检索者。沿用我的团队，这次只换实现模型。” | [hc-voices](skills/hc-voices/SKILL.md) 按字段选型，指出能力冲突。 |
 | “用 maestro 让更便宜的执行者在当前仓库调查、出方案并改代码，由主 Agent 独立验收。” | [hc-maestro](skills/hc-maestro/SKILL.md) 由一名执行者包揽调查、方案、实现与自测，主 Agent 设定边界、裁决检查点并独立验收。 |
 | “前后端共用接口，按我指定的两个分支开发，我自己合并。” | [hc-chorus](skills/hc-chorus/SKILL.md) 通过 baton 协调，交付独立分支、工作树和验证证据。 |
-| “实现并集成前后端。” | **hc-chorus** 协调依赖、串行合并、按风险审查和联合测试。 |
+| “实现并集成前后端。” | **hc-chorus** 协调依赖、串行集成、按风险审查和联合测试。 |
 
 ## 仓库全景
 
@@ -54,6 +54,9 @@ npx skills add guotree/herdr-ensemble -g
 ```bash
 # 独立只读检查
 npx skills add guotree/herdr-ensemble --skill hc-baton -g
+
+# 核对个人策略或选择执行配置
+npx skills add guotree/herdr-ensemble --skill hc-voices -g
 
 # 委派写入、续发或恢复（启用个人策略请再加 --skill hc-voices）
 npx skills add guotree/herdr-ensemble --skill hc-baton --skill hc-score -g
@@ -103,11 +106,11 @@ powershell -NoProfile -File .\tests\smoke.ps1 -CheckInstalled
 powershell -NoProfile -File .\tests\smoke.selftest.ps1
 ```
 
-静态检查、体积上限与退出码均以[冒烟脚本](tests/smoke.ps1)为准（可选 CLI 缺失报 `WARN`，任一 `FAIL` 退出码为 `1`）。开关可组合使用：
+静态检查、体积上限与退出码均以 Windows PowerShell 5.1+ [冒烟脚本](tests/smoke.ps1)为准（依赖 Windows `where.exe` 与 `%USERPROFILE%`；可选 CLI 缺失报 `WARN`，任一 `FAIL` 退出码为 `1`）。开关可组合使用：
 
 - `-LiveHcTest` 实测临时终端的输出、退出码、终止与清理。
 - `-CheckIndex` 核对发布文档、技能、`assets/` 与测试脚本是否与 Git 索引一致。
 - `-CheckInstalled` 按 SHA-256 比对仓库 `skills/` 与已安装副本（默认 `~/.agents/skills`，可用 `-InstalledSkillsDir` 指定）；分项安装可加 `-Skills hc-baton,hc-score` 仅校验所选子集。
-- [负向自测](tests/smoke.selftest.ps1)在隔离临时副本中验证 CRLF、锚点边界、双语链接/安装表一致性与 `-CheckInstalled` 漂移（含隐藏文件）遇违规必报失败。
+- [负向自测](tests/smoke.selftest.ps1)在隔离临时副本中验证 CRLF、锚点边界、双语链接/安装表一致性、frontmatter YAML 结构检查（键白名单、大小写敏感、重复键、非法 `: `、缩进行与未闭合流式集合）与 `-CheckInstalled` / `-Skills` 漂移（含隐藏文件）遇违规必报失败。
 
 真实派工、多轮恢复和集成需按[验收场景](docs/refactoring-plan.md#验收场景)另行验证。已测环境、结果和待测项见[验证记录](docs/roadmap.md#5-验证记录)。
