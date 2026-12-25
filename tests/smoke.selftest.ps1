@@ -135,6 +135,96 @@ try {
         [IO.File]::WriteAllBytes($readmeZhPath, $origReadmeZh)
     }
 
+    # 5b. Missing compatibility frontmatter field
+    $compatSkill = Join-Path $tmpRepo 'skills\hc-score\SKILL.md'
+    if (-not (Test-Path -LiteralPath $compatSkill -PathType Leaf)) {
+        throw 'Test fixture mismatch: expected skills/hc-score/SKILL.md'
+    }
+    $origCompatSkill = [IO.File]::ReadAllBytes($compatSkill)
+    $compatText = [Text.Encoding]::UTF8.GetString($origCompatSkill)
+    if ($compatText -notmatch '(?m)^compatibility:[^\r\n]*') {
+        throw 'Test fixture mismatch: expected compatibility field in hc-score/SKILL.md'
+    }
+
+    $missingCompat = [regex]::Replace($compatText, '(?m)^compatibility:[^\r\n]*\r?\n', '')
+    if ($missingCompat -ceq $compatText) {
+        throw 'Test fixture mismatch: could not remove compatibility field'
+    }
+    [IO.File]::WriteAllText($compatSkill, $missingCompat, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'missing compatibility field' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md compatibility:.*missing' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($compatSkill, $origCompatSkill)
+    }
+
+    # 5c. Empty compatibility field
+    $emptyCompat = [regex]::Replace($compatText, '(?m)^compatibility:[^\r\n]*', 'compatibility:')
+    [IO.File]::WriteAllText($compatSkill, $emptyCompat, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'empty compatibility field' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md compatibility:.*empty' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($compatSkill, $origCompatSkill)
+    }
+
+    # 5d. Empty quoted string compatibility scalar
+    $emptyQuotedCompat = [regex]::Replace($compatText, '(?m)^compatibility:[^\r\n]*', 'compatibility: ""')
+    [IO.File]::WriteAllText($compatSkill, $emptyQuotedCompat, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'empty quoted compatibility scalar' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md compatibility:.*empty' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($compatSkill, $origCompatSkill)
+    }
+
+    # 5e. Null compatibility YAML scalar
+    $nullCompat = [regex]::Replace($compatText, '(?m)^compatibility:[^\r\n]*', 'compatibility: null')
+    [IO.File]::WriteAllText($compatSkill, $nullCompat, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'null compatibility scalar' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md compatibility:.*empty' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($compatSkill, $origCompatSkill)
+    }
+
+    # 5f. Unquoted colon-space in compatibility value
+    $badYamlCompat = [regex]::Replace($compatText, '(?m)^compatibility:[^\r\n]*', 'compatibility: Requires herdr-core (hc). Optional: hc-score.')
+    [IO.File]::WriteAllText($compatSkill, $badYamlCompat, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'unquoted colon-space compatibility value' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md compatibility:.*invalid YAML' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($compatSkill, $origCompatSkill)
+    }
+
+    # 5g. Over-long compatibility value (> 500 characters)
+    $overCompat = [regex]::Replace($compatText, '(?m)^compatibility:[^\r\n]*', ('compatibility: ' + ('x' * 501)))
+    [IO.File]::WriteAllText($compatSkill, $overCompat, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'over-long compatibility value' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md compatibility:.*501 characters' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($compatSkill, $origCompatSkill)
+    }
+
+    # 5h. Exactly 500 characters passes (counts value, not key prefix)
+    $maxCompat = [regex]::Replace($compatText, '(?m)^compatibility:[^\r\n]*', ('compatibility: ' + ('x' * 500)))
+    [IO.File]::WriteAllText($compatSkill, $maxCompat, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'compatibility value at 500 characters' -ExpectedCode 0 -ExpectedPattern '\[PASS\] hc-score:SKILL\.md compatibility:.*500 character' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($compatSkill, $origCompatSkill)
+    }
+
     # 6. Installed skill drift (-CheckInstalled)
     Copy-Item -LiteralPath (Join-Path $tmpRepo 'skills') -Destination $tmpInstalled -Recurse
     $resMatch = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpInstalled)

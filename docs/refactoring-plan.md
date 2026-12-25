@@ -13,7 +13,7 @@
 | [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)与[恢复规则](../skills/hc-score/references/recovery.md) | H1–H10、B3–B4、C3、D3、D9、D13 |
 | [Maestro 入口](../skills/hc-maestro/SKILL.md)与[协作协议](../skills/hc-maestro/references/protocol.md) | M1–M3、D1、D6–D9、D12–D14，覆盖写前保护、清理、继续执行、换人和动态选型 |
 | [Chorus 入口](../skills/hc-chorus/SKILL.md)、[拆分方法](../skills/hc-chorus/references/decomposition.md)和[合并审查](../skills/hc-chorus/references/merge-and-review.md) | C1–C3、H1、H3、D10、D12–D13，覆盖手动交付、集成、依赖变化和恢复 |
-| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)、[冒烟脚本](../tests/smoke.ps1)与[负向自测](../tests/smoke.selftest.ps1) | S1、D14、H4–H10，核对双语依赖说明、文档链接、模板归属、Git 索引与已安装副本 SHA-256 |
+| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)、[冒烟脚本](../tests/smoke.ps1)与[负向自测](../tests/smoke.selftest.ps1) | S1、D14、H4–H10，核对双语依赖说明、文档链接、模板归属、五个 `SKILL.md` 的 `compatibility` 元数据（非空、合法 YAML 且不超过 500 字符）、Git 索引与已安装副本 SHA-256 |
 
 按[维护者回归检查](../README.zh.md#维护者回归检查)运行两套脚本：`tests/smoke.ps1`（终端生命周期加 `-LiveHcTest`，暂存后加 `-CheckIndex`，核对已安装副本加 `-CheckInstalled`）与 `tests/smoke.selftest.ps1`。
 
@@ -74,6 +74,6 @@
 | D12 | 执行受阻、超时或同一步连续失败两次 | 先走授权恢复、引导或换人。无事先约定回退或用户明确指示时主 Agent 不自行接管实现。换人或接管前证实原写入者已停写并交回受影响路径（未证实记 `fenced` 并保护工作区与路径；Git 从已核实 BASE SHA 新建隔离 worktree），并按发送三态核验交付 |
 | D13 | 执行者以 `done` 回交成果与自测证据 | 验收前确认写入权 `released`（未证实为 `fenced` 则不可验收且路径受保护），按权限域裁决阻塞问题；主 Agent 独立核对基线差异、受保护文件与实际效果（审计或复跑关键检查、抽检渲染或行为），识别并退回弱化断言或超范围改动 |
 | D14 | 新旧版本对照基准验证 | 在相同输入副本、提示词与配置下各跑至少三轮。单列宿主审批等待，记录请求、命令发起、有效送达、完成和交付五个时间点与五项行为/清理指标。静态冒烟与真实模型实测分列留证 |
-| S1 | 按双语 README 分别安装 Baton、Voices 和 Score，再组合安装。用 Baton 与 Score 续发，加入 Chorus 验证多人协作，使用 Maestro、Baton、Score 与 Voices 验证单人执行 | 入口可发现、资料可达、依赖与双语说明一致，已安装副本可通过 `smoke.ps1 -CheckInstalled` 校验 SHA-256。`task.md` 和 `report.md` 模板均只由 `hc-score` 提供 |
+| S1 | 按双语 README 分别安装 Baton、Voices 和 Score，再组合安装。用 Baton 与 Score 续发，加入 Chorus 验证多人协作，使用 Maestro、Baton、Score 与 Voices 验证单人执行 | 入口可发现、资料可达、依赖与双语说明一致，`smoke.ps1` 核对五个 `SKILL.md` 的 `compatibility` 元数据非空、符合 YAML 语法且不超过 500 字符，已安装副本可通过 `smoke.ps1 -CheckInstalled` 校验 SHA-256。`task.md` 和 `report.md` 模板均只由 `hc-score` 提供 |
 
 实测结果及后续候选见[路线图](roadmap.md)。

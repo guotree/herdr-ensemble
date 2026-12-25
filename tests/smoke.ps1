@@ -627,6 +627,38 @@ else {
             Write-CheckResult -Status 'FAIL' -Label ("{0}:SKILL.md frontmatter" -f $skillName) -Detail 'missing name/description or mismatched directory'
         }
 
+        # frontmatter must declare a concise, valid YAML compatibility summary
+        $compatLabel = '{0}:SKILL.md compatibility' -f $skillName
+        $compatMatches = @(if ($header.Count -eq 3 -and $header[0] -eq '') {
+            [regex]::Matches($header[1], '(?m)^compatibility:[ \t]*([^\r\n]*?)[ \t]*\r?$')
+        })
+        if ($compatMatches.Count -eq 0) {
+            Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail 'missing compatibility field in frontmatter'
+        }
+        elseif ($compatMatches.Count -gt 1) {
+            Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail 'duplicate compatibility field in frontmatter'
+        }
+        else {
+            $compatRaw = $compatMatches[0].Groups[1].Value.Trim()
+            $isQuoted = $compatRaw.Length -ge 2 -and (
+                ($compatRaw.StartsWith('"') -and $compatRaw.EndsWith('"')) -or
+                ($compatRaw.StartsWith("'") -and $compatRaw.EndsWith("'"))
+            )
+            $compatValue = if ($isQuoted) { $compatRaw.Substring(1, $compatRaw.Length - 2).Trim() } else { $compatRaw }
+            if ($compatRaw.Length -eq 0 -or $compatValue.Length -eq 0 -or (-not $isQuoted -and $compatRaw -match '(?i)^(#.*|~|null)$')) {
+                Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail 'compatibility field is empty or null scalar'
+            }
+            elseif (-not $isQuoted -and $compatRaw -match ':[ \t]|:$') {
+                Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail 'unquoted compatibility value contains ": " or trailing ":" (invalid YAML mapping)'
+            }
+            elseif ($compatValue.Length -gt 500) {
+                Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail ("compatibility value is {0} characters (> 500)" -f $compatValue.Length)
+            }
+            else {
+                Write-CheckResult -Status 'PASS' -Label $compatLabel -Detail ("present, {0} character(s) (<= 500)" -f $compatValue.Length)
+            }
+        }
+
         $docFiles = @($skillItem)
         foreach ($subName in @('references', 'templates')) {
             $subDir = Join-Path $sd.FullName $subName

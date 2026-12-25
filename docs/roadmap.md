@@ -45,8 +45,10 @@
 - **Windows `agy` 两轮只读实测**（`t18y`，`pi` + DeepSeek Flash `low`、`--tools read,grep,find,ls --no-session --no-skills`，派发 → 子代理追问范围 → 主代理 `hc send` 续发 → `hc kill`/`get`/`rm`）：宿主原生 `read_file` 直读 `~/.config/herdr-ensemble/voices.local.md`（0 Shell 调用、0 拒绝）；全程 0 次 `.ps1`、0 个 `.hc/` 文件、0 仓库改动、0 次追问期用户介入；11 条裸 `hc` 命令（`run`×1、`wait`×2、`get`×3、`read`×2、`send`×1、`kill`×1、`rm`×1）在前缀放行后无额外审批弹窗。
 - **Windows `codex v0.180.0`（`workspace-write`）实测**（`t18z`，显式 `-m syncwhale/codex/gpt-6.2-sol -c model_reasoning_effort="low"`）：`~/.config/herdr-ensemble/voices.local.md` 沙箱内可直接读取（`readable=true`）；`hc --version` 退出码 `0`；`hc ls` 退出码 `5`（`拒绝访问。 (os error 5)`，与 `agy` 同属 Windows 命名管道单一边界）；`git status --short` 退出码 `0`。
 - **Windows `codex v0.180.0`（`workspace-write`）全链路并行实测**（主会话预配 `["hc"]` 前缀规则，加载已更新本机技能）：沙箱内直读 `voices.local.md` 与 5 个技能；并行派发 `t191` 与 `t192`（均为 `codex -s read-only -m syncwhale/codex/gpt-6.2-sol`）；子代理 B 提出范围内澄清问题后由主代理直接 `hc send` 答复（0 次用户介入）；全程 0 次运行时 `.ps1` 调用、0 个新建 `.hc/` 文件（前后均为 137 个）、`hc kill` → `hc get` 确认 `finished` → `hc rm` 回收并复查 `not_found`、`git status --short` 保持原样 20 项；复核发现的 5 处现行文档措辞微瑕已同步补齐。
-- **静态回归**：`tests/smoke.ps1 -CheckInstalled`（沙箱外）实测 `58 PASS, 0 WARN, 0 FAIL`（5 个已安装技能 SHA-256 一致、零体积告警）；`tests/smoke.selftest.ps1` 为 `13 PASS, 0 FAIL`。
-- **待办**：待补写任务与多轮恢复场景的实测验证。
+- **Windows `codex v0.180.0`（`workspace-write`）`hc-maestro` 单执行者写入闭环实测**（独立 worktree `exp/maestro-compat-check`，`t195` `pi` DeepSeek Flash `high`）：严格遵守先派工不预诊；执行者经 `A1 R0 #1 checkpoint` 回交修改方案后，主代理直接裁决 `D1` 并通过 `hc send` 同会话续发（0 次用户转达）；`#2 done` 后主代理核验 `released`、复跑两套测试并 `kill`/`rm` 回收终端，保留未暂存改动与 `.hc/`，`main` 主干零改动；全程 0 次运行时 `.ps1` 调用（仅仓外 `git worktree add` 触发 1 次提权，`hc` 命令零弹窗）。
+- **Windows `agy` `hc-chorus` 双 worktree 并行写入与手动集成实测**（`exp/chorus-compat-smoke` + `exp/chorus-compat-doc`，`t196`/`t197` 均为 `pi` DeepSeek Flash `high`）：原生文件工具建根任务与两子任务书、并行派发并各自提交、主代理独立验收 diff 范围/`released`/LF/链接与两套测试后回收终端，`main` 主干零改动；全程 0 次运行时 `.ps1` 调用、0 次人工介入。实测同时暴露 `v1.2.1` 中 `hc-baton`/`hc-chorus` 的 `compatibility` 字段未加引号含 `: ` 导致 `pi` 报 YAML 告警并跳过加载，已修复并在 `tests/smoke.ps1` 与 `tests/smoke.selftest.ps1` 补齐防回归检查。
+- **静态回归**：`tests/smoke.ps1 -CheckInstalled`（沙箱外）实测 `63 PASS, 0 WARN, 0 FAIL`（5 个已安装技能 SHA-256 一致、零体积告警）；`tests/smoke.selftest.ps1` 为 `20 PASS, 0 FAIL`。
+- **待办**：单执行者（Maestro）与双 worktree 并行（Chorus）写入闭环均已实测通过；待补多轮故障恢复（B4/C3）与新旧对照基准（D1/D14）实测。
 
 ### 2026-12-25 Windows 双宿主沙箱与 `-SpecJson` 实测（历史记录，相关脚本已移除）
 
@@ -100,14 +102,14 @@
 | V1–V2 | 已演练仅清单、缺少资料、字段覆盖和权限冲突。四章节 Presets 的团队选择、部分 default、个人资料一致性及实际启动配置待补脱敏记录 |
 | V3–V4 | [个人派工规则](../README.zh.md#个人派工规则)覆盖指定模型及单次与多轮授权。多条策略同时命中、缺少技能时的直接核对及多宿主真实派工仍待逐项验收 |
 | W1–W2 | [Windows 工作树实测](#windows-工作树实测)按 CLI 记录读写、提交、回收与清理结果 |
-| C1–C2 | 临时项目演练过独立分支交付、按依赖集成、契约变更和跨模型复审。逐次合并、审查和联合测试结果待补充 |
+| C1–C2 | 临时项目演练过独立分支交付、按依赖集成、契约变更和跨模型复审。2026-12-25 已完成 Windows `agy` `hc-chorus` 双 worktree 并行写入与手动集成实测（`exp/chorus-compat-smoke` + `exp/chorus-compat-doc`，零运行时 `.ps1`、零人工介入）。逐次合并、审查和联合测试结果待补充 |
 | C3 | 早期演练验证过任务树恢复。待从 `.hc/<id>/task.md` 恢复包含已合并、阻塞和可继续子任务的协作，核对实际目标与待办 |
-| M1–M3 | 早期版本已完成一次非 Git 单文件视觉任务实测。接入 Score 后的单文件、多轮和升档流程待实测 |
+| M1–M3 | 早期版本已完成一次非 Git 单文件视觉任务实测。2026-12-25 已完成 Windows `codex` `hc-maestro` worktree 写入闭环实测（先派工不预诊、`checkpoint` 同会话续发与独立验收，零运行时 `.ps1`）。非 Git、多轮改判和升档流程待实测 |
 | H1–H3 | 2026-12-24，两个独立会话用模拟记录推演单人拆分再收尾、迟到和重复通知、API → SDK → Web 依赖变化。跨工作树真实派工、缺号报告和故障恢复仍待实测 |
 | H1、H4 | 2026-12-24，Windows 临时 Git 仓库。两个工作树分别复制并核验未跟踪样例。目标有暂存修改，直接合并被拒绝。独立工作树集成后快进目标，原有暂存和未暂存差异及受保护内容核对一致。另行覆盖未跟踪与被忽略文件，Git 清单和差异相同，SHA-256 均检出变化，备份还原成功 |
 | H5–H10 | 2026-12-24，Windows 临时目录沙盒完成 6 项非递归自有清理实测（H7 NTFS junction 在沙箱外独立验证），兄弟任务、未知文件、`.hc/.gitignore`、外部链接目标与未拥有链接、活跃/依赖、中断/待接管及历史格式均保留 |
 | D1–D14 | 2026-12-24 已固化场景与旧版基准，技能协议已按“委派优先、最小初始任务书、启动与送达分离、独立验收”修订；相同 SVG 副本新旧各三轮真实模型对照（D1 / D14）待授权实测 |
-| S1 | 已检查五个技能的目录、相对路径、模板归属和临时发布副本的索引一致性。各宿主独立安装、组合安装和双语请求触发待验收 |
+| S1 | 已检查五个技能的目录、相对路径、模板归属、`compatibility` 元数据（非空、合法 YAML 且不超过 500 字符）和临时发布副本的索引一致性，并已在 Windows `pi` 启动时核实 5 个技能零告警加载。各宿主独立安装、组合安装和双语请求触发待验收 |
 
 ### Windows 工作树实测
 

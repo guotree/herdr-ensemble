@@ -1,7 +1,7 @@
 ---
 name: hc-chorus
 description: Coordinate interdependent hc agents when work shares contracts, ownership, review or integration. Use for a new plan, user-assigned branches, resumed collaboration or staged delivery.
-compatibility: Requires herdr-core (hc), hc-baton, and hc-score. Optional: hc-voices.
+compatibility: Requires herdr-core (hc), hc-baton, and hc-score; optional hc-voices.
 ---
 
 # Coordinate shared work
