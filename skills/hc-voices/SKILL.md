@@ -9,7 +9,7 @@ The lead owns permissions, scope, sequence, review and delivery. Selection alone
 
 ## Inputs
 
-Read only the sections needed from `~/.config/herdr-ensemble/voices.local.md` if present (PowerShell: `Join-Path $env:USERPROFILE '.config/herdr-ensemble/voices.local.md'`). That file and verified local environment checks are the sole source of resources, presets and policies; this skill carries no built-in model presets or stereotypes. Use only Policies, Inventory, Presets and Knowledge as defined in the [local template](templates/voices.local.example.md). Any subset is valid. Keep the roster private and user-maintained. Never persist approvals, overrides, probes or ratings during selection.
+Read only the sections needed from `~/.config/herdr-ensemble/voices.local.md` if present. Prefer the host's native file-reading tool (e.g. `read_file`) with an expanded absolute path instead of invoking a shell/PowerShell command, and reuse verified global `Policies` within the session (refreshing only on config changes or recovery). That file and verified local environment checks are the sole source of resources, presets and policies; this skill carries no built-in model presets or stereotypes. Use only Policies, Inventory, Presets and Knowledge as defined in the [local template](templates/voices.local.example.md). Any subset is valid. Keep the roster private and user-maintained. Never persist approvals, overrides, probes or ratings during selection.
 
 ## Apply resource policies first
 
@@ -20,7 +20,7 @@ Read only the sections needed from `~/.config/herdr-ensemble/voices.local.md` if
 
 ## Policy-only or fixed assignments
 
-**Short path for fixed assignments:** When the caller specifies the CLI, provider/profile, model and tier (or an explicit preset, `hc templates` entry or reused session), read Policies, matched Presets notes (plus actual `hc templates` settings) and cited `Knowledge` entries; skip Inventory and ranking. Verify tier, tool, extension, plugin, agent and isolation constraints before sending — stop on `null`, unverified or provisional tiers. Return the effective choice, limits, approval status and unresolved conditions, and stop here.
+**Short path for fixed assignments:** When the caller specifies the CLI, provider/profile, model and tier (or an explicit preset, `hc templates` entry or reused session), check `Policies` (a concise copy of hard `Policies` inlined in host-private user instructions satisfies this without a disk read when no `Inventory`/`Presets`/`Knowledge` lookup is needed), matched Presets notes (plus actual `hc templates` settings) and cited `Knowledge` entries; skip Inventory and ranking. Verify tier, tool, extension, plugin, agent and isolation constraints before sending — stop on `null`, unverified or provisional tiers. Return the effective choice, limits, approval status and unresolved conditions, and stop here.
 
 ## Select missing fields
 

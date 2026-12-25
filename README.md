@@ -13,6 +13,7 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 | Request | Skill and delivery |
 | --- | --- |
 | “Run five independent read-only checks and summarize.” | [hc-baton](skills/hc-baton/SKILL.md) dispatches directly and verifies the replies. |
+| “Delegate a bounded edit to one worker with a recoverable handoff record, and verify the diff.” | **hc-baton** with **hc-score** records the task and baseline, tracks delivery and verifies the result. |
 | “Resume this task with another executor.” | [hc-score](skills/hc-score/SKILL.md) recovers the request, evidence and remaining work. **hc-baton** verifies the previous session and dispatches the replacement. |
 | “Start a reviewer for two rounds and let me take over after the lead exits.” | **hc-baton** uses **hc-score** for continuity, launches with `--outlive-parent` and returns the verified `hc attach` command. |
 | “Recommend a low-cost scout. Use my usual team but switch the implementation model for this run.” | [hc-voices](skills/hc-voices/SKILL.md) resolves only the requested fields and explains capability conflicts. |
@@ -30,7 +31,7 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 
 | Use case | Skills to install |
 | --- | --- |
-| Repeatable one-turn read-only checks | `hc-baton` |
+| Standalone read-only checks (incl. same-session follow-ups) | `hc-baton` |
 | Read task records or prepare a handoff | `hc-score` |
 | Check personal policies or select a configuration | `hc-voices` |
 | Delegate edits, follow up on a task or replace a worker | `hc-baton`, `hc-score` |
@@ -62,18 +63,18 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 For delegation install [herdr-core](https://herdr.dev/core/) (tested with `hc 0.1.23`) and authenticate the [child CLIs](skills/hc-baton/references/cli-specs.md) you use. The Windows workflow uses PowerShell 5.1+ or pwsh, plus Git for parallel write worktrees.
 
 - **Dispatch first.** Check only the goal, scope, mechanical pre-write baseline and consent before dispatch; never pre-diagnose internals, pre-build outputs or pre-write acceptance scripts. Delegate investigation, implementation and self-checks end-to-end (if the user asks to review the plan first, the executor still investigates and drafts it). Verify terminal startup separately from task delivery, and run independent acceptance after hand-back.
-- **When to record.** Repeatable one-turn read-only checks can finish in the terminal. Before a follow-up, capture the original request, first reply and evidence. For writes, dependencies or resumable work, create the record before dispatch. Use a writable external directory for a read-only target.
-- **Task handoff.** Start [the assignment](skills/hc-score/templates/task.md) at `.hc/<id>/task.md` with only the minimal core and mechanical baseline; append rulings, state and acceptance as events occur. Workers append [reports](skills/hc-score/templates/report.md) to the adjacent `report.md`; the lead records replies from read-only workers. Keep shared rulings in the root `decisions.md` and child assignments in `tasks/<slot>/task.md` across modes. Never delete shared `.hc/` recursively; clean only owned disposable non-Git records after acceptance and collection. [Example of splitting and rejoining a task](skills/hc-score/references/recovery.md#split-and-rejoin)
+- **When to record.** Repeatable read-only checks—including independent batches and same-session in-scope follow-ups—can finish in the terminal. Before escalating a terminal-only check into persistent or multi-worker tracked work, capture the request, reply and evidence. For writes, dependencies, cross-session handoffs or resumable work, create the record before dispatch. Use a writable external directory for a read-only target.
+- **Task handoff.** Create [the assignment](skills/hc-score/templates/task.md) at `.hc/<id>/task.md` with host-native file tools and a Git baseline (`rev-parse`, `status`, `diff`), capturing only the minimal core; append rulings, state and acceptance as events occur. Workers append [reports](skills/hc-score/templates/report.md) to the adjacent `report.md`; the lead records replies from read-only workers. Keep shared rulings in the root `decisions.md` and child assignments in `tasks/<slot>/task.md` across modes. Retain `.hc/<id>/` locally by default (ignored via `.hc/.gitignore`); never delete shared `.hc/` recursively—clean only owned disposable files non-recursively without following links when explicitly requested. [Example of splitting and rejoining a task](skills/hc-score/references/recovery.md#split-and-rejoin)
 - **Late takeover.** A child tied to its parent exits with it, even when attached. Keep the parent open for immediate access or [arrange a handoff](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user) to a new session.
 - **Background commands.** When exit status matters, keep the terminal. Use `hc wait --json <t>` and `hc get --json <t>` to confirm termination and the child’s numeric `exit_code`. Save logs before removal. With `--rm`, a fast exit can erase the result.
-- **Helper scripts on Windows.** All three scripts (`New-HcTask.ps1`, `Test-HcTaskState.ps1`, `Remove-HcTaskRecord.ps1`) accept `-SpecJson <file>` (create `.hc/` first if placing the spec there) for a single bare, prefix-friendly `powershell -NoProfile -File` call without pipes, redirects, command chains (`;`, `&&`, `||`), or PowerShell 5.1 array/quoting pitfalls (direct `string[]` flags require `& '<script>'` in-session, never `@(...)` after `-File`). Place `-SpecJson`, `-BackupDir` (outside `.hc/`), `-RecordOutputPath` (outside `-TaskDir`), and external `-RecordRoot` inside host-writable roots. Sandbox denials on installed scripts, home config/shims, or Git differ by host: `agy` may block reading/running files outside the workspace (`Access is denied`, or `An error occurred while creating the pipeline` under `-File`), while Windows Codex `workspace-write` can read installed scripts yet block `.ps1` execution with `AuthorizationManager check failed` (`UnauthorizedAccess`) and block `.git/index.lock` writes even in normal repos. Run the affected standalone call via the host permission/escalation flow (or host sandbox config), rather than copying scripts into target repos or hand-rolling baselines.
+- **Windows sandboxes & prefix allow.** Normal orchestration uses zero runtime `.ps1` scripts. Keep every `hc` call as a single bare command (no pipes `|`, redirects `>`, variable expansions or command chains `;`, `&&`, `||`) so `agy` and `codex` prefix allow rules match once across dispatch, follow-up and release. Personal policy files read directly via native file tools (`agy`) and sandbox reads (`codex`), while both sandboxes block `hc` named pipes (`os error 5`) and Codex `workspace-write` blocks `.git/index.lock` writes even in normal repos (escalate lead-side Git writes or keep workers file-edit-only).
 - **Shared work.** Track delivery, acceptance and integration separately. Review depth follows risk and requested gates. For manual integration return retained branches and worktrees, BASE, HEAD, checks and open items.
 
 In a [Windows worktree exercise](docs/roadmap.md#windows-工作树实测), pi and opencode mini committed directly. Codex and agy produced local files but encountered Git permission or visibility limits. The lead recovered the work. Check the active sandbox for each run.
 
 ## Personal delegation rules
 
-To use personal policies, install `hc-voices` and copy the sections you need from the [roster template](skills/hc-voices/templates/voices.local.example.md) to `~/.config/herdr-ensemble/voices.local.md`. Replace or remove the sample rows. All four sections are optional.
+To use personal policies, install `hc-voices` and copy the sections you need from the [roster template](skills/hc-voices/templates/voices.local.example.md) to `~/.config/herdr-ensemble/voices.local.md` (keeping it outside the skill directory prevents upgrades from overwriting it). Prefer the host's native file-reading tool with an expanded absolute path; optionally inline a concise summary of hard `Policies` in your host user instructions for zero-read fixed assignments. Replace or remove the sample rows. All four sections are optional.
 
 - `Policies` sets hard limits and approval scopes, `Inventory` lists available resources (with optional ranking preferences), `Presets` maps roles or aliases directly to verified configurations or native templates from `hc templates`, and `Knowledge` records local observations and dispatch guidance.
 - See the [selection guide](skills/hc-voices/references/selection.md) for preset and team selection, missing fields and recommendations based on known capability needs.
@@ -93,7 +94,6 @@ powershell -NoProfile -File .\tests\smoke.ps1 -LiveHcTest
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckIndex
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckInstalled
 powershell -NoProfile -File .\tests\smoke.selftest.ps1
-powershell -NoProfile -File .\tests\hc-score.scripts.test.ps1
 ```
 
 The [smoke script](tests/smoke.ps1) is the source of truth for static checks, size budgets and exit-code results (missing optional CLIs warn; any `FAIL` exits `1`). Switches can be combined:
@@ -102,6 +102,5 @@ The [smoke script](tests/smoke.ps1) is the source of truth for static checks, si
 - `-CheckIndex` verifies release docs, skills, `assets/` and test scripts match the Git index.
 - `-CheckInstalled` compares repo `skills/` against installed copies (default `~/.agents/skills`; override with `-InstalledSkillsDir`) by SHA-256; pass `-Skills hc-baton,hc-score` to verify an intentional subset install.
 - The [negative self-tests](tests/smoke.selftest.ps1) cover CRLF, broken/edge-case anchors, bilingual link/matrix parity and `-CheckInstalled` drift (including hidden files) in an isolated temp copy.
-- The [hc-score script tests](tests/hc-score.scripts.test.ps1) cover baseline capture, state/acceptance gates and non-recursive cleanup (`H4`, `H5–H10`).
 
 Verify agent dispatch, multi-turn recovery and integration separately using the [acceptance scenarios](docs/refactoring-plan.md#验收场景). See the [verification record](docs/roadmap.md#5-验证记录) for environments, results and coverage gaps.

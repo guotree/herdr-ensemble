@@ -10,12 +10,12 @@
 |---|---|
 | [Baton 入口](../skills/hc-baton/SKILL.md)、[终端交接](../skills/hc-baton/references/task-delegation.md)、[CLI 参考](../skills/hc-baton/references/cli-specs.md)和[恢复参考](../skills/hc-baton/references/ops-and-recovery.md) | B1、B1a、B1b、B2–B4、D1–D2、D4–D6、D12–D14，涉及工作树时加 W1–W2 |
 | [Voices 入口](../skills/hc-voices/SKILL.md)、个人配置模板与宿主指令示例 | V1–V4、D11，覆盖四章节配置、固定选择和授权范围 |
-| [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)、[恢复规则](../skills/hc-score/references/recovery.md)与[辅助脚本](../skills/hc-score/scripts/New-HcTask.ps1) | H1–H10、B3–B4、C3、D3、D9、D13（`New-HcTask.ps1` / `Test-HcTaskState.ps1` / `Remove-HcTaskRecord.ps1`） |
+| [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)与[恢复规则](../skills/hc-score/references/recovery.md) | H1–H10、B3–B4、C3、D3、D9、D13 |
 | [Maestro 入口](../skills/hc-maestro/SKILL.md)与[协作协议](../skills/hc-maestro/references/protocol.md) | M1–M3、D1、D6–D9、D12–D14，覆盖写前保护、清理、继续执行、换人和动态选型 |
 | [Chorus 入口](../skills/hc-chorus/SKILL.md)、[拆分方法](../skills/hc-chorus/references/decomposition.md)和[合并审查](../skills/hc-chorus/references/merge-and-review.md) | C1–C3、H1、H3、D10、D12–D13，覆盖手动交付、集成、依赖变化和恢复 |
-| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)、[冒烟脚本](../tests/smoke.ps1)、[负向自测](../tests/smoke.selftest.ps1)与[脚本测试](../tests/hc-score.scripts.test.ps1) | S1、D14、H4–H10，核对双语依赖说明、文档链接、模板归属、Git 索引与已安装副本 SHA-256 |
+| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)、[冒烟脚本](../tests/smoke.ps1)与[负向自测](../tests/smoke.selftest.ps1) | S1、D14、H4–H10，核对双语依赖说明、文档链接、模板归属、Git 索引与已安装副本 SHA-256 |
 
-按[维护者回归检查](../README.zh.md#维护者回归检查)运行三套脚本：`tests/smoke.ps1`（终端生命周期加 `-LiveHcTest`，暂存后加 `-CheckIndex`，核对已安装副本加 `-CheckInstalled`）、`tests/smoke.selftest.ps1` 与 `tests/hc-score.scripts.test.ps1`。
+按[维护者回归检查](../README.zh.md#维护者回归检查)运行两套脚本：`tests/smoke.ps1`（终端生命周期加 `-LiveHcTest`，暂存后加 `-CheckIndex`，核对已安装副本加 `-CheckInstalled`）与 `tests/smoke.selftest.ps1`。
 
 ## 委派优先与对比基准
 

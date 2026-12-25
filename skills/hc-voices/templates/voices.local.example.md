@@ -1,6 +1,6 @@
 # Personal voices
 
-Copy the sections you use to `~/.config/herdr-ensemble/voices.local.md`. Keep private account details local and credentials in the CLI's credential store. Replace placeholders with locally verified values. Use any subset of the four sections below.
+Copy the sections you use to `~/.config/herdr-ensemble/voices.local.md` (keeping it outside the skill directory protects it from skill upgrades). Prefer the host's native file-reading tool with an expanded absolute path; optionally inline a concise summary of hard `Policies` in your host-private user instructions for zero-read fixed assignments. Keep private account details local and credentials in the CLI's credential store. Replace placeholders with locally verified values. Use any subset of the four sections below.
 
 **Enable fixed-assignment policy checks.** Add the instruction below to each lead host's user instructions so it checks these policies before every hc delegation, including pinned models:
 

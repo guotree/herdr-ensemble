@@ -3,3 +3,6 @@
 
 # Local private handoff archives (contain local paths/provider names; remove this line only for private repos)
 handoffs/
+
+# Local task context and handoff records
+.hc/

@@ -39,7 +39,16 @@
 
 ## 5. 验证记录
 
-### 2026-12-25 Windows 双宿主沙箱与 `-SpecJson` 实测
+### 2026-12-25 去运行时脚本与 Windows 双宿主零审批实测
+
+- **架构精简**：移除运行时脚本 `skills/hc-score/scripts/`（`New-HcTask.ps1`、`Test-HcTaskState.ps1`、`Remove-HcTaskRecord.ps1`）与 `tests/hc-score.scripts.test.ps1`（历史版本已留档于 `v1.1.0` tag），保留 `v1.1.0+` 协议改进；日常编排统一为裸 `hc` 命令 + 宿主原生文件工具 + Git 原生基线，`.hc/` 默认保留不自动删除并加入仓库 `.gitignore`。
+- **Windows `agy` 两轮只读实测**（`t18y`，`pi` + DeepSeek Flash `low`、`--tools read,grep,find,ls --no-session --no-skills`，派发 → 子代理追问范围 → 主代理 `hc send` 续发 → `hc kill`/`get`/`rm`）：宿主原生 `read_file` 直读 `~/.config/herdr-ensemble/voices.local.md`（0 Shell 调用、0 拒绝）；全程 0 次 `.ps1`、0 个 `.hc/` 文件、0 仓库改动、0 次追问期用户介入；11 条裸 `hc` 命令（`run`×1、`wait`×2、`get`×3、`read`×2、`send`×1、`kill`×1、`rm`×1）在前缀放行后无额外审批弹窗。
+- **Windows `codex v0.180.0`（`workspace-write`）实测**（`t18z`，显式 `-m syncwhale/codex/gpt-6.2-sol -c model_reasoning_effort="low"`）：`~/.config/herdr-ensemble/voices.local.md` 沙箱内可直接读取（`readable=true`）；`hc --version` 退出码 `0`；`hc ls` 退出码 `5`（`拒绝访问。 (os error 5)`，与 `agy` 同属 Windows 命名管道单一边界）；`git status --short` 退出码 `0`。
+- **Windows `codex v0.180.0`（`workspace-write`）全链路并行实测**（主会话预配 `["hc"]` 前缀规则，加载已更新本机技能）：沙箱内直读 `voices.local.md` 与 5 个技能；并行派发 `t191` 与 `t192`（均为 `codex -s read-only -m syncwhale/codex/gpt-6.2-sol`）；子代理 B 提出范围内澄清问题后由主代理直接 `hc send` 答复（0 次用户介入）；全程 0 次运行时 `.ps1` 调用、0 个新建 `.hc/` 文件（前后均为 137 个）、`hc kill` → `hc get` 确认 `finished` → `hc rm` 回收并复查 `not_found`、`git status --short` 保持原样 20 项；复核发现的 5 处现行文档措辞微瑕已同步补齐。
+- **静态回归**：`tests/smoke.ps1 -CheckInstalled`（沙箱外）实测 `58 PASS, 0 WARN, 0 FAIL`（5 个已安装技能 SHA-256 一致、零体积告警）；`tests/smoke.selftest.ps1` 为 `13 PASS, 0 FAIL`。
+- **待办**：待补写任务与多轮恢复场景的实测验证。
+
+### 2026-12-25 Windows 双宿主沙箱与 `-SpecJson` 实测（历史记录，相关脚本已移除）
 
 - `New-HcTask.ps1`、`Test-HcTaskState.ps1`、`Remove-HcTaskRecord.ps1` 均已支持 `-SpecJson`（`Direct`/`Spec` 参数集、PascalCase/snake_case 别名、原始 JSON 重复键预扫与显式 `null` 布尔拒绝、`Ordinal` 白名单校验、独占备份目录与 `files/<scope>/` 命名空间隔离、叶节点 reparse 检查、原子父 `manifest.json` 更新与完整回滚）；`tests/hc-score.scripts.test.ps1` 实测 `52 PASS, 2 SKIP, 0 FAIL`（`T1–T23` 通过，仅 `T6 H7` 与 `T18` 两个 NTFS junction 用例按预期在沙箱内跳过），`tests/smoke.selftest.ps1` 为 `13 PASS, 0 FAIL`，`tests/smoke.ps1` 为 `52 PASS, 4 WARN, 0 FAIL`（4 项 WARN 为沙箱访问限制导致的 CLI 帮助读取受限，零体积告警）。
 - **Windows `agy` 默认沙箱**：读取或执行 `~/.agents/skills/hc-score/scripts/New-HcTask.ps1` 被拒（`&` 报 `Access is denied`，`powershell -File` 报 `An error occurred while creating the pipeline.`）；在 `herdr-ensemble` 本仓库内部工作时其工作区内副本可执行（仅限本仓库自身观察，不建议将脚本复制到业务仓库），普通仓库 `git` 可用。

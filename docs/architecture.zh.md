@@ -47,7 +47,7 @@ flowchart TD
 | [hc-maestro](../skills/hc-maestro/SKILL.md) | 单个执行者负责调查、方案、实现与自测，主 Agent 裁决与独立验收 | [继续执行或换人](../skills/hc-maestro/references/protocol.md) |
 | [hc-chorus](../skills/hc-chorus/SKILL.md) | 就绪独立工作先行启动，随回报动态更新依赖、所有权与集成 | [拆分](../skills/hc-chorus/references/decomposition.md)、[审查与集成](../skills/hc-chorus/references/merge-and-review.md) |
 
-技能按完整目录分发。Baton 可以单独派发单轮只读检查，Score 可以单独整理交接记录。委派写入、多轮交互和恢复任务时，Baton 配合 Score 使用。Chorus 依赖 Baton 与 Score，Maestro 依赖 Baton、Score 和 Voices。需要选型或启用个人派工规则时使用 Voices。[安装依赖表](../README.zh.md#安装)
+技能按完整目录分发。Baton 可以单独派发可重复的只读检查（含同会话、原范围内的追问与续发），Score 可以单独整理交接记录。委派写入、依赖、跨会话交接和恢复任务时，Baton 配合 Score 使用。Chorus 依赖 Baton 与 Score，Maestro 依赖 Baton、Score 和 Voices。需要选型或启用个人派工规则时使用 Voices。[安装依赖表](../README.zh.md#安装)
 
 ## 4. 同一个任务如何换人和拆分
 
@@ -55,6 +55,6 @@ flowchart TD
 
 ## 5. 保存与恢复
 
-根任务保留需求来源、用户纠正和交付边界；子任务只携带适用约束、决策含义与必要输入，大体积证据按路径与版本引用。`hc-score` 在 `skills/hc-score/scripts/` 下提供建档与机械基线（[写入前的现场记录](../skills/hc-score/references/recovery.md#before-writes)）、状态/验收闸门校验以及非递归安全清理脚本（[释放与清理规则](../skills/hc-score/references/recovery.md#release-and-cleanup)）。
+根任务保留需求来源、用户纠正和交付边界；子任务只携带适用约束、决策含义与必要输入，大体积证据按路径与版本引用。`hc-score` 通过宿主原生文件工具维护极简 `task.md`/`.hc/.gitignore`，以 Git 原生命令记录写前基线与隔离（[写入前的现场记录](../skills/hc-score/references/recovery.md#before-writes)），直接对照实际证据验收，并默认在本地保留记录（仅在用户明确要求时非递归清理；[释放与清理规则](../skills/hc-score/references/recovery.md#release-and-cleanup)）。
 
 目标目录只读时使用可写外部记录目录，私有配置与授权留在宿主侧，严禁递归删除共享 `.hc/`。项目已有 `.field-guide/` 或明确启用时，由主 Agent 保存经验证的可复用经验；`handoffs/` 是本地私有归档。`active`/`fenced`/`released`/`readonly` 写入权、`confirmed`/`not_delivered`/`unconfirmed` 发送三态及权限域的唯一权威定义分别位于 `hc-score` 与 `hc-baton`。

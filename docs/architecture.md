@@ -47,7 +47,7 @@ The lead can dispatch independent checks directly. For coordinated work the orch
 | [hc-maestro](../skills/hc-maestro/SKILL.md) | Single executor investigates, plans, builds and self-checks; lead rules and verifies independently | [Continuation and replacement](../skills/hc-maestro/references/protocol.md) |
 | [hc-chorus](../skills/hc-chorus/SKILL.md) | Start ready work first, update dependencies and ownership as reports arrive | [Decomposition](../skills/hc-chorus/references/decomposition.md), [review and integration](../skills/hc-chorus/references/merge-and-review.md) |
 
-Distribute complete skill directories. Baton can dispatch repeatable one-turn read-only checks alone. Score can organize a handoff independently. Baton uses Score for edits, follow-ups and resumable work. Chorus requires Baton and Score. Maestro requires Baton, Score and Voices. Use Voices for selection or personal delegation rules. [Installation matrix](../README.md#install)
+Distribute complete skill directories. Baton can dispatch repeatable read-only checks alone, including same-session in-scope follow-ups. Score can organize a handoff independently. Baton uses Score for edits, dependencies, cross-session handoffs and resumable work. Chorus requires Baton and Score. Maestro requires Baton, Score and Voices. Use Voices for selection or personal delegation rules. [Installation matrix](../README.md#install)
 
 ## 4. Changing owners and splitting a task
 
@@ -55,6 +55,6 @@ Tasks use `<root>/<slot> A# R# #n` (for example `catalog/web A1 R1 #2`, where `c
 
 ## 5. Retention and recovery
 
-The root preserves the source request, user corrections and delivery boundary; children carry only applicable constraints, decision meanings and inputs, linking larger artifacts by path and version. `hc-score` ships helper scripts under `skills/hc-score/scripts/` for task/baseline creation ([workspace baseline](../skills/hc-score/references/recovery.md#before-writes)), state/acceptance-gate validation, and non-recursive cleanup ([release and cleanup](../skills/hc-score/references/recovery.md#release-and-cleanup)).
+The root preserves the source request, user corrections and delivery boundary; children carry only applicable constraints, decision meanings and inputs, linking larger artifacts by path and version. `hc-score` relies on host-native file tools for minimal `task.md`/`.hc/.gitignore` records, Git-native baselines (`rev-parse`, `status`, `diff`, `worktree`; [workspace baseline](../skills/hc-score/references/recovery.md#before-writes)), direct evidence-based acceptance, and retain-by-default local records (explicit non-recursive cleanup only on request; [release and cleanup](../skills/hc-score/references/recovery.md#release-and-cleanup)).
 
 Use a writable external directory for read-only targets, keep private configuration and consent on the host, and never delete shared `.hc/` recursively. When a project opts in or already uses `.field-guide/`, the lead preserves verified reusable knowledge there; `handoffs/` is a private local archive. Canonical rules for `active`/`fenced`/`released`/`readonly` ownership, `confirmed`/`not_delivered`/`unconfirmed` delivery and authority domains live in `hc-score` and `hc-baton`.

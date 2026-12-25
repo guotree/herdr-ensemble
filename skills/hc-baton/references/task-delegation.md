@@ -18,7 +18,7 @@ For example, a worker reporting entry 3 to lead `t7` can run `hc send t7 '202612
 
 Check the recorded address with `hc get` and `hc read`. Verify CLI, model, session, current cwd, actual repository, branch and HEAD before any task send (including read-only or planning). Inspect surviving processes, output, exit details and side effects even after failed launches. Verify write ownership is `released` before reassignment; if unproven, apply `hc-score`'s `fenced` ownership/recovery rules and reconcile before retrying.
 
-Reuse the verified live session for another review round. Give a new task its own scope and record. For an independent opinion launch a fresh context excluding author conversation.
+Reuse the verified live session for another review round. Give a new task its own scope (and its own record when tracked via `hc-score`). For an independent opinion launch a fresh context excluding author conversation.
 
 ## Hand a terminal to the user
 

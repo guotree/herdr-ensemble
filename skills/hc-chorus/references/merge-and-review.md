@@ -1,6 +1,6 @@
 # Review, integration and recovery
 
-Respect the requested review timing and endpoint. Use baton for every dispatch, follow-up and release. The lead records evidence in the applicable `task.md` via `hc-score`.
+Respect the requested review timing and endpoint. Use baton for every dispatch, follow-up and release. For recorded work, the lead records evidence in the applicable `task.md` via `hc-score`.
 
 ## Accept a leaf
 

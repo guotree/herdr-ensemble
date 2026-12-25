@@ -11,8 +11,8 @@ Reserve each delegated scope for its worker from the start; the lead owns coordi
 
 Three gates keep acceptance prep from stalling dispatch:
 
-- **Start investigation:** Check only what the worker needs to start safely (goal, scope, isolation, policy, consent); hand the rest to the worker. One-turn read-only checks stay in terminal.
-- **Protect before writes:** For edits, dependencies, follow-ups or resumable work, load `hc-score` before dispatch, create its minimal `task.md`, capture the mechanical baseline. Isolate concurrent writers in worktrees. See [handoff](references/task-delegation.md) and [ops](references/ops-and-recovery.md).
+- **Start investigation:** Check only what the worker needs to start safely (goal, scope, isolation, policy, consent); hand the rest to the worker. Repeatable read-only checks (incl. same-session follow-ups) stay in terminal.
+- **Protect before writes:** For edits, dependencies or resumable work, load `hc-score` before dispatch, create minimal `task.md`, and record baseline. Isolate concurrent writers in worktrees. See [handoff](references/task-delegation.md) and [ops](references/ops-and-recovery.md).
 - **Final acceptance:** Verify deliverables and diffs independently after hand-back; never delay dispatch to diagnose internals, write check scripts or draft trial outputs.
 - When goal, protection and consent hold, delegate investigation, implementation and self-checks end-to-end (plan review: worker drafts first; launch empty only for live preflight). Ban further delegation; set a stopping point.
 - Reuse verified limits; use `hc-voices` (else host rules), `hc-maestro` or `hc-chorus` when installed. Review helper plans first.
@@ -44,4 +44,4 @@ Before any follow-up, confirm no unresolved delivery and check `hc get <t>` (`st
 
 ## 4. Accept and release
 
-Independently verify deliverables, diffs and tests; confirm ownership `released` (writes) or `readonly` (read-only) per `hc-score` before acceptance (standalone read-only checks keep results in the terminal). Honor retention and [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user); save evidence and record host-private family provenance before removing terminals. For created disposable terminals, `hc kill <t>` if live, confirm finished, then `hc rm <t>`. For temporary worktrees follow [release](references/ops-and-recovery.md#1-git-worktree-lifecycle-parallel-write-children). Record final state via `hc-score` when installed; never delete shared `.hc/` recursively.
+Independently verify deliverables, diffs and tests; confirm ownership `released` (writes) or `readonly` (read-only) per `hc-score` before acceptance (standalone read-only checks keep results in the terminal). Honor retention and [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user); save evidence and record host-private family provenance before removing terminals. For created disposable terminals, `hc kill <t>` if live, confirm finished, then `hc rm <t>`. For temporary worktrees follow [release](references/ops-and-recovery.md#1-git-worktree-lifecycle-parallel-write-children). Record final state via `hc-score` for recorded tasks; retain `.hc/` locally by default and never delete recursively.

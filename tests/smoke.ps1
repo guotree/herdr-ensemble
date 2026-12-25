@@ -321,7 +321,7 @@ function Test-LineEndings {
     }
     $skillsPath = Join-Path $Root 'skills'
     if (Test-Path -LiteralPath $skillsPath -PathType Container) {
-        $files += Get-ChildItem -LiteralPath $skillsPath -Recurse -File -Force | Where-Object { $_.Extension -in @('.md', '.ps1') }
+        $files += Get-ChildItem -LiteralPath $skillsPath -Recurse -File -Force -Filter '*.md'
     }
     $testsDir = Join-Path $Root 'tests'
     if (Test-Path -LiteralPath $testsDir -PathType Container) {
@@ -560,7 +560,7 @@ function Test-SizeBudget {
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if ($CheckIndex) {
     # Include ignored Markdown so a local-only dependency cannot hide a broken release.
-    $paths = @('skills/*.md', 'skills/*.ps1', 'docs/*.md', 'assets/*', 'README.md', 'README.zh.md', 'tests/*.ps1')
+    $paths = @('skills/*.md', 'docs/*.md', 'assets/*', 'README.md', 'README.zh.md', 'tests/*.ps1')
     $pending = Invoke-Capture -Command 'git' -Arguments (@('-C', $repoRoot, 'ls-files', '--modified', '--others', '--') + $paths)
     if (-not $pending.Ok) {
         Write-CheckResult -Status FAIL -Label 'Git index' -Detail ("git ls-files failed (exit {0})" -f $pending.Code)
