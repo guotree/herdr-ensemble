@@ -4,7 +4,7 @@ Keep a local ruling in the `Decisions and inputs` entry of the [task](../templat
 
 ## Rulings on blocking questions
 
-Three authority domains apply to blocking questions and prompts, with no `Q#` pending-question ledger and no first-resolution-wins rule:
+Three authority domains apply to blocking questions and prompts:
 
 - **Worker scope and implementation questions** — the lead rules within user constraints and bounces routine choices back to the worker.
 - **User-level constraint changes and CLI permission or trust prompts** — only the user approves. The lead may deny a prompt and give an in-scope alternative route.

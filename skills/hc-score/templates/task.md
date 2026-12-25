@@ -3,7 +3,7 @@
 - revision: R0
 - attempt: A1
 
-Lead-maintained. Fill only the minimal core needed to start safely at `R0`, keep worker instructions self-contained, and append state as events occur. Omit the active attempt while coordinating without a worker.
+Lead-maintained. Fill only the minimal worker-shareable core needed to start safely at `R0` (strip private model bindings, routing and restricted consent), keep instructions self-contained, and append state as events occur. Omit the active attempt while coordinating without a worker.
 
 ## Goal and boundary
 
@@ -24,7 +24,7 @@ Append a report entry at each `checkpoint` (including a requested plan-review st
 
 Append as events occur; omit unused lines at R0.
 
-- Session and dispatch: <terminal address, lifetime (e.g. `--outlive-parent`), path mapping, write ownership (`active / fenced / released`; `fenced != released`), per send: terminal, attempt, action, outcome (`confirmed / not_delivered / unconfirmed`) and evidence, pending action or confirmed outcome, last handled attempt and entry>
+- Session and dispatch: <terminal address, lifetime (e.g. `--outlive-parent`), path mapping, ownership (`active / fenced / released / readonly`; `fenced != released`), per send: terminal, attempt, action, outcome (`confirmed / not_delivered / unconfirmed`) and evidence, last handled attempt/entry>
 - Decisions and inputs: <local rulings or root `decisions.md` link, verified input versions, failed approaches to avoid and why>
 - Children: <`tasks/<slot>/task.md` links, prerequisites and readiness evidence, shared exclusions, joint checks>
-- Review and release: <delivery evidence, independent lead acceptance (`pending / accepted / reopened`, attempt, revision, decisions, inputs, output, `requirement -> observable check -> evidence/result`), integration status and target revision, owned disposable paths created by this run, retained items>
+- Review and release: <delivery, lead acceptance (`pending / accepted / reopened`, attempt, revision, decisions, inputs, `requirement -> check -> evidence`), integration SHA, owned disposable paths, retained items, optional fenced risk exception (source, time, attempt, paths, action, protection, evidence)>
