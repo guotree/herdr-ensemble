@@ -1,6 +1,7 @@
 ---
 name: hc-score
 description: Keep resumable hc task context in .hc/ across agents, checkouts and changes of plan. Use before delegated edits, for multi-turn handoffs, shared decisions, stale reports or recovery after lost history.
+compatibility: Standalone for task records; pair with hc-baton for delegation.
 ---
 
 # Keep a task recoverable

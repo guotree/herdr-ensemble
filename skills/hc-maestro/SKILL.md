@@ -1,13 +1,14 @@
 ---
 name: hc-maestro
 description: Delegate target investigation, planning, implementation and self-checks to one hc executor while the lead sets boundaries, rules on checkpoints and verifies independently. Use when the user requests maestro or single-executor mode.
+compatibility: Requires herdr-core (hc), hc-baton, hc-score, and hc-voices.
 ---
 
 # Plan, execute and review
 
 The lead owns goals, boundaries, consequential rulings and independent acceptance. One executor owns investigation, concrete plan, implementation, self-checks and fixes inside the assigned scope, delegates no further tasks and avoids staging, committing or pushing unless requested. Use the current checkout by default. Honor explicit worktree requests.
 
-Load `hc-score` for context and recovery, `hc-baton` for terminal operations and `hc-voices` for policy and executor selection. Preserve user pins, resolve gaps from known capability needs and check remaining consent before every launch, follow-up, retry or escalation. See [selection and escalation](references/protocol.md#selection-and-escalation).
+Load `hc-score` for context and recovery, `hc-baton` for terminal operations and `hc-voices` for policy and executor selection; if any is missing, pause and give `npx skills add guotree/herdr-ensemble --skill hc-maestro --skill hc-baton --skill hc-score --skill hc-voices -g`. Preserve user pins, resolve gaps from known capability needs and check remaining consent before every launch, follow-up, retry or escalation. See [selection and escalation](references/protocol.md#selection-and-escalation).
 
 ## Plan the handoff
 

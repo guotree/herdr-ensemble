@@ -42,20 +42,27 @@
 
 使用当前检出版本时，将 `skills/` 下所需技能的完整目录复制或链接到宿主技能目录（例如 `~/.agents/skills/`），包括参考资料和模板。若已有同名技能，核对实际加载路径。
 
-以下命令从远端仓库安装技能。要使用本地尚未发布的改动，请按上面的方式复制或链接当前工作区中的技能目录。
+以下命令从远端仓库安装技能。技能安装器不会自动拉取技能间依赖，默认推荐整包安装（未触发的技能仅占极短索引）。要使用本地尚未发布的改动，请按上面的方式复制或链接当前工作区中的技能目录。
 
 ```bash
-npx skills add guotree/herdr-ensemble
+# 推荐：全局整包安装（去掉 -g 则安装到当前项目）
+npx skills add guotree/herdr-ensemble -g
 ```
 
-全局单独安装时，按上面的依赖关系选择相应命令。
+如需按场景分项全局安装，请通过重复 `--skill` 一次性带齐整行依赖（不要单独只装 `hc-chorus` 或 `hc-maestro`）：
 
 ```bash
+# 独立只读检查
 npx skills add guotree/herdr-ensemble --skill hc-baton -g
-npx skills add guotree/herdr-ensemble --skill hc-score -g
-npx skills add guotree/herdr-ensemble --skill hc-voices -g
-npx skills add guotree/herdr-ensemble --skill hc-maestro -g
-npx skills add guotree/herdr-ensemble --skill hc-chorus -g
+
+# 委派写入、续发或恢复（启用个人策略请再加 --skill hc-voices）
+npx skills add guotree/herdr-ensemble --skill hc-baton --skill hc-score -g
+
+# 多任务依赖协调（启用个人策略或选型请再加 --skill hc-voices）
+npx skills add guotree/herdr-ensemble --skill hc-chorus --skill hc-baton --skill hc-score -g
+
+# 单执行者 Maestro 闭环
+npx skills add guotree/herdr-ensemble --skill hc-maestro --skill hc-baton --skill hc-score --skill hc-voices -g
 ```
 
 ## 使用

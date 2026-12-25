@@ -42,20 +42,27 @@ Include `hc-voices` when selecting resources or enabling [personal delegation ru
 
 For this checkout, copy or symlink the complete skill directories you need from `skills/` into your host's skill directory (e.g. `~/.agents/skills/`). Include references and templates. Check the loaded path if multiple copies exist.
 
-The commands below install from the remote repository. To use local changes before publication, copy or link the skill directories from this checkout as described above.
+The commands below install from the remote repository. Skill installers do not auto-resolve inter-skill dependencies, so installing the full bundle is recommended (uninvoked skills only add short index entries). To use local changes before publication, copy or link the skill directories from this checkout as described above.
 
 ```bash
-npx skills add guotree/herdr-ensemble
+# Recommended: install the full bundle globally (omit -g for project-local install)
+npx skills add guotree/herdr-ensemble -g
 ```
 
-For individual global installs select the skills and dependencies above.
+For selective global installs, pass the full dependency bundle for your scenario with repeated `--skill` flags (never install `hc-chorus` or `hc-maestro` alone):
 
 ```bash
+# Standalone read-only checks
 npx skills add guotree/herdr-ensemble --skill hc-baton -g
-npx skills add guotree/herdr-ensemble --skill hc-score -g
-npx skills add guotree/herdr-ensemble --skill hc-voices -g
-npx skills add guotree/herdr-ensemble --skill hc-maestro -g
-npx skills add guotree/herdr-ensemble --skill hc-chorus -g
+
+# Scoped edits, follow-ups or recovery (add --skill hc-voices for personal policies)
+npx skills add guotree/herdr-ensemble --skill hc-baton --skill hc-score -g
+
+# Multi-task coordination (add --skill hc-voices for personal policies or selection)
+npx skills add guotree/herdr-ensemble --skill hc-chorus --skill hc-baton --skill hc-score -g
+
+# Single-executor maestro loop
+npx skills add guotree/herdr-ensemble --skill hc-maestro --skill hc-baton --skill hc-score --skill hc-voices -g
 ```
 
 ## Use

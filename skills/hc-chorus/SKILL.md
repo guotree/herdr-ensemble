@@ -1,11 +1,12 @@
 ---
 name: hc-chorus
 description: Coordinate interdependent hc agents when work shares contracts, ownership, review or integration. Use for a new plan, user-assigned branches, resumed collaboration or staged delivery.
+compatibility: Requires herdr-core (hc), hc-baton, and hc-score. Optional: hc-voices.
 ---
 
 # Coordinate shared work
 
-Load `hc-score` for task context and `hc-baton` for terminals and worktrees. The lead dispatches, rules on conflicts and accepts delivery. Workers never dispatch. Honor the user's assignments, order, review requirements and delivery endpoint.
+Load `hc-score` for task context and `hc-baton` for terminals and worktrees; if either is missing, pause and give `npx skills add guotree/herdr-ensemble --skill hc-chorus --skill hc-baton --skill hc-score -g`. The lead dispatches, rules on conflicts and accepts delivery. Workers never dispatch. Honor the user's assignments, order, review requirements and delivery endpoint.
 
 Carry applicable resource limits and remaining authorization into each leaf, review, repair and arbitration. Use `hc-voices` when installed for policy checks and selection gaps (otherwise verify local policy constraints per host rules and pause affected work if policy cannot be verified). Recheck after handoffs or restarts. Pause affected work when independence and limits conflict and keep unrelated work moving.
 

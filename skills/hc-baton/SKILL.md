@@ -1,6 +1,7 @@
 ---
 name: hc-baton
 description: Delegate one or more tasks through herdr-core (hc) to interactive pi, opencode mini, codex or agy agents. Use for short checks, continuing a review, exchanging large reports, handing off work, recovering interrupted tasks or operating remote terminals.
+compatibility: Requires herdr-core (hc). Optional: hc-score, hc-voices.
 ---
 
 # Delegate with hc
@@ -31,7 +32,7 @@ Read the [CLI spec](references/cli-specs.md) and Windows [host notes](references
 
 ## 3. Wait and steer
 
-While a worker owns scope, handle separate work or verify evidence; if blocked, try authorized recovery/reassignment. Take over only under agreed fallback or explicit user direction following `hc-score`'s write-ownership rules when installed (`released` to reuse paths, fresh isolated Git worktree if `fenced`, or an explicit recorded user risk exception).
+While a worker owns scope, handle separate work or verify evidence; if blocked, try authorized recovery/reassignment. Take over only under agreed fallback or explicit user direction per `hc-score` write-ownership rules (`released` to reuse paths, fresh isolated worktree if `fenced`, or recorded user risk exception).
 
 Run `hc wait <t>`; use `--children any|all` only when attached terminals match the batch. On timeout read screen (wait if progressing, else diagnose). On `reason: message` yield for delivery. `ended: true`/`idle` at turn 0 may be startup: wait if booting, else check gates/errors.
 
@@ -40,7 +41,7 @@ Before any follow-up, confirm no unresolved delivery and check `hc get <t>` (`st
 - `idle` at prompt → `hc send --if idle <t> '<message>'`.
 - `done` at prompt → use `--if done` if `hc send --help` supports it; on `hc 0.1.23` (#154), recheck prompt and run `hc send <t> '<message>'`, confirming reply (else pause/replace).
 - `working` → wait or `hc interrupt <t>` and recheck. Never force past user prompts.
-- Label sends `confirmed`/`not_delivered`/`unconfirmed`. Rejected sends (`status_mismatch`/blocked send) are `not_delivered`; `started: null`/timeout/`first_message.sent: false` are `unconfirmed` (never blindly resend). See [recovery matrix](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix) for the full signal-to-outcome table.
+- Label sends `confirmed`/`not_delivered`/`unconfirmed`. Rejected sends (`status_mismatch`/blocked send) are `not_delivered`; `started: null`/timeout/`first_message.sent: false` are `unconfirmed` (never blindly resend). See [recovery matrix](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix).
 
 ## 4. Accept and release
 
