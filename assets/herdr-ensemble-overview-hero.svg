@@ -174,7 +174,7 @@
   <text x="1060" y="616" class="m" font-size="13.5" font-weight="700" fill="#181A1F" text-anchor="middle">hc-score</text>
   <text x="1060" y="636" class="m" font-size="11.8" fill="#6B675E" text-anchor="middle">.hc/&lt;id&gt;/task.md + report.md</text>
   <text x="1330" y="616" class="m" font-size="13.5" font-weight="700" fill="#181A1F" text-anchor="middle">hc-voices</text>
-  <text x="1330" y="636" font-size="12.2" fill="#6B675E" text-anchor="middle">pre-dispatch Policies 核对</text>
+  <text x="1330" y="636" font-size="12.2" fill="#6B675E" text-anchor="middle">派工前 Policies 核对</text>
 
   <!-- origin -->
   <text x="800" y="336" font-size="17" font-weight="700" fill="#181A1F">主 Agent · Lead</text>
@@ -257,10 +257,10 @@
   <line x1="800" y1="742" x2="1278" y2="742" stroke="#E2DCCF" stroke-width="1.1"/>
 
   <text x="800" y="766" class="m" font-size="14" font-weight="700" fill="#181A1F">task.md</text>
-  <text x="884" y="766" font-size="13.2" fill="#181A1F">最小初始任务书；裁决 / 状态 / 验收随事件追加</text>
+  <text x="894" y="766" font-size="13.2" fill="#181A1F">最小初始任务书；裁决 / 状态 / 验收随事件追加</text>
 
   <text x="800" y="790" class="m" font-size="14" font-weight="700" fill="#181A1F">report.md</text>
-  <text x="886" y="790" font-size="13.2" fill="#181A1F">追加式回交：Status / Evidence / Next / Ownership</text>
+  <text x="894" y="790" font-size="13.2" fill="#181A1F">追加式回交：Status / Evidence / Next / Ownership</text>
 
   <text x="800" y="814" font-size="12.5" font-weight="700" fill="#181A1F">序号</text>
   <text x="842" y="814" class="m" font-size="12" fill="#6B675E">A1 R0 #1</text>
@@ -289,12 +289,12 @@
   <text x="1408" y="825" font-size="12.4" fill="#181A1F">技能包体积与模板归属、私有路径隔离（缺失 CLI 记 WARN）</text>
 
   <circle cx="1352" cy="848" r="2.6" fill="#181A1F"/>
-  <text x="1362" y="852" class="m" font-size="12.4" font-weight="700" fill="#181A1F">-LiveHcTest</text>
-  <text x="1452" y="852" font-size="12.4" fill="#181A1F">3 个临时终端验证输出、退出码 0/17、终止与清理</text>
+  <text x="1362" y="852" class="m" font-size="12" font-weight="700" fill="#181A1F">-LiveHcTest</text>
+  <text x="1464" y="852" font-size="12.2" fill="#181A1F">3 个临时终端验证输出、退出码 0/17、终止与清理</text>
 
   <circle cx="1352" cy="877" r="2.6" fill="#181A1F"/>
-  <text x="1362" y="881" class="m" font-size="12.4" font-weight="700" fill="#181A1F">-CheckIndex</text>
-  <text x="1452" y="881" font-size="12.4" fill="#181A1F">校验索引一致；<tspan class="m">-CheckInstalled</tspan> 比对已安装副本 SHA-256</text>
+  <text x="1362" y="881" class="m" font-size="12" font-weight="700" fill="#181A1F">-CheckIndex</text>
+  <text x="1464" y="881" font-size="12.2" fill="#181A1F">校验索引一致；<tspan class="m">-CheckInstalled</tspan> 比对已安装副本 SHA-256</text>
 
   <text x="1362" y="908" font-size="12" fill="#6B675E">默认静态只读；-LiveHcTest 需显式传参，实时终端测试后自动清理。</text>
 
