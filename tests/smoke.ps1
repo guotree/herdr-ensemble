@@ -1,7 +1,9 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$LiveHcTest,
-    [switch]$CheckIndex
+    [switch]$CheckIndex,
+    [switch]$CheckInstalled,
+    [string[]]$InstalledSkillsDir = @((Join-Path $env:USERPROFILE '.agents\skills'))
 )
 
 # Maintainer regression check for herdr-ensemble (Windows PowerShell 5.1+).
@@ -175,11 +177,21 @@ $resolvedOpencodeExe = $null
 $opencodeHits = @(Find-OnPath -Name 'opencode')
 $opencodeCmd = $opencodeHits | Where-Object { $_ -match '\.cmd$' } | Select-Object -First 1
 if ($opencodeCmd) {
-    $cmdText = Get-Content -LiteralPath $opencodeCmd -Raw -ErrorAction SilentlyContinue
-    if ($cmdText -and ($cmdText -match '([^\r\n"]*opencode\.exe)')) {
+    $cmdText = $null
+    $readErr = $null
+    try {
+        $cmdText = Get-Content -LiteralPath $opencodeCmd -Raw -ErrorAction Stop
+    }
+    catch {
+        $readErr = $_.Exception.Message
+    }
+    if ($null -ne $readErr) {
+        Write-CheckResult -Status 'WARN' -Label 'opencode.cmd shim' -Detail ("cannot read {0}: {1}" -f $opencodeCmd, $readErr)
+    }
+    elseif ($cmdText -and ($cmdText -match '([^\r\n"]*opencode\.exe)')) {
         $rawExe = $Matches[1].Trim()
         $cmdDir = Split-Path -Parent $opencodeCmd
-        $candidateExe = $rawExe -replace '%dp0%\\?', ($cmdDir.TrimEnd('\') + '\')
+        $candidateExe = $rawExe -replace '%(?:~dp0|dp0%)\\?', ($cmdDir.TrimEnd('\') + '\')
         if (Test-Path -LiteralPath $candidateExe) {
             $resolvedOpencodeExe = $candidateExe
             Write-CheckResult -Status 'PASS' -Label 'opencode.cmd shim' -Detail ("resolved exe exists: {0}" -f $resolvedOpencodeExe)
@@ -214,7 +226,7 @@ function Get-HeadingSlugs {
         [Parameter(Mandatory = $true)][hashtable]$Cache
     )
     if ($Cache.ContainsKey($FilePath)) {
-        return $Cache[$FilePath]
+        return ,$Cache[$FilePath]
     }
     $slugs = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     $counts = @{}
@@ -238,7 +250,7 @@ function Get-HeadingSlugs {
         }
     }
     $Cache[$FilePath] = $slugs
-    return $slugs
+    return ,$slugs
 }
 
 function Test-DocumentLinks {
@@ -251,23 +263,35 @@ function Test-DocumentLinks {
     $rootPrefix = $Root + [IO.Path]::DirectorySeparatorChar
     foreach ($doc in $DocFiles) {
         $docText = Get-Content -LiteralPath $doc.FullName -Raw -Encoding UTF8
-        $linkMatches = [regex]::Matches($docText, '\[[^\]]+\]\(([^)#]+)(?:#([^)]+))?\)')
+        $linkMatches = [regex]::Matches($docText, '\[[^\]]+\]\(([^)#]*)(?:#([^)]+))?\)')
         foreach ($m in $linkMatches) {
             $target = $m.Groups[1].Value.Trim()
             $anchor = if ($m.Groups[2].Success) { $m.Groups[2].Value.Trim().ToLowerInvariant() } else { $null }
-            if ($target -notmatch '^https?://') {
-                $checkedLinks++
-                $resolvedTarget = [IO.Path]::GetFullPath((Join-Path $doc.DirectoryName $target))
-                if (-not $resolvedTarget.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase) -or
-                    -not (Test-Path -LiteralPath $resolvedTarget -PathType Leaf)) {
-                    $brokenLinks += ("{0} -> {1}" -f $doc.Name, $target)
+            if ($target -eq '' -and -not $anchor) {
+                continue
+            }
+            if ($target -match '^https?://') {
+                continue
+            }
+            if ($target -eq '' -and $anchor) {
+                $checkedAnchors++
+                $targetSlugs = Get-HeadingSlugs -FilePath $doc.FullName -Cache $slugCache
+                if (-not $targetSlugs.Contains($anchor)) {
+                    $brokenLinks += ("{0} -> #{1}" -f $doc.Name, $anchor)
                 }
-                elseif ($anchor) {
-                    $checkedAnchors++
-                    $targetSlugs = Get-HeadingSlugs -FilePath $resolvedTarget -Cache $slugCache
-                    if (-not $targetSlugs.Contains($anchor)) {
-                        $brokenLinks += ("{0} -> {1}#{2}" -f $doc.Name, $target, $anchor)
-                    }
+                continue
+            }
+            $checkedLinks++
+            $resolvedTarget = [IO.Path]::GetFullPath((Join-Path $doc.DirectoryName $target))
+            if (-not $resolvedTarget.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase) -or
+                -not (Test-Path -LiteralPath $resolvedTarget -PathType Leaf)) {
+                $brokenLinks += ("{0} -> {1}" -f $doc.Name, $target)
+            }
+            elseif ($anchor) {
+                $checkedAnchors++
+                $targetSlugs = Get-HeadingSlugs -FilePath $resolvedTarget -Cache $slugCache
+                if (-not $targetSlugs.Contains($anchor)) {
+                    $brokenLinks += ("{0} -> {1}#{2}" -f $doc.Name, $target, $anchor)
                 }
             }
         }
@@ -277,6 +301,239 @@ function Test-DocumentLinks {
     }
     else {
         Write-CheckResult -Status 'FAIL' -Label ("{0}:relative links" -f $Label) -Detail ("broken: {0}" -f ($brokenLinks -join ', '))
+    }
+}
+
+function Test-LineEndings {
+    param([Parameter(Mandatory = $true)][string]$Root)
+
+    $files = @()
+    foreach ($name in @('.gitattributes', '.gitignore', 'README.md', 'README.zh.md')) {
+        $p = Join-Path $Root $name
+        if (Test-Path -LiteralPath $p -PathType Leaf) {
+            $files += Get-Item -LiteralPath $p
+        }
+    }
+    $docsDir = Join-Path $Root 'docs'
+    if (Test-Path -LiteralPath $docsDir -PathType Container) {
+        $files += Get-ChildItem -LiteralPath $docsDir -Recurse -File -Force -Filter '*.md'
+    }
+    $skillsPath = Join-Path $Root 'skills'
+    if (Test-Path -LiteralPath $skillsPath -PathType Container) {
+        $files += Get-ChildItem -LiteralPath $skillsPath -Recurse -File -Force | Where-Object { $_.Extension -in @('.md', '.ps1') }
+    }
+    $testsDir = Join-Path $Root 'tests'
+    if (Test-Path -LiteralPath $testsDir -PathType Container) {
+        $files += Get-ChildItem -LiteralPath $testsDir -Recurse -File -Force -Filter '*.ps1'
+    }
+
+    $rootPrefix = $Root.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    $crlfFiles = @()
+    foreach ($f in $files) {
+        $bytes = [IO.File]::ReadAllBytes($f.FullName)
+        if ($bytes -contains 13) {
+            $rel = $f.FullName.Substring($rootPrefix.Length) -replace '\\', '/'
+            $crlfFiles += $rel
+        }
+    }
+    if (@($crlfFiles).Count -eq 0) {
+        Write-CheckResult -Status 'PASS' -Label 'line endings' -Detail ("{0} text file(s) use LF only" -f @($files).Count)
+    }
+    else {
+        Write-CheckResult -Status 'FAIL' -Label 'line endings' -Detail ("CRLF detected in: {0}" -f ($crlfFiles -join ', '))
+    }
+}
+
+function Get-NormalizedDocLinks {
+    param(
+        [Parameter(Mandatory = $true)][string]$Root,
+        [Parameter(Mandatory = $true)][string]$FilePath
+    )
+
+    $doc = Get-Item -LiteralPath $FilePath
+    $docText = Get-Content -LiteralPath $doc.FullName -Raw -Encoding UTF8
+    $rootPrefix = $Root.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    $normalized = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    $linkMatches = [regex]::Matches($docText, '\[[^\]]+\]\(([^)#]+)(?:#([^)]+))?\)')
+    foreach ($m in $linkMatches) {
+        $target = $m.Groups[1].Value.Trim()
+        if ($target -match '^https?://') {
+            continue
+        }
+        $anchor = if ($m.Groups[2].Success) { $m.Groups[2].Value.Trim().ToLowerInvariant() } else { '' }
+        $resolved = [IO.Path]::GetFullPath((Join-Path $doc.DirectoryName $target))
+        if (-not $resolved.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
+            $rel = $target -replace '\\', '/'
+        }
+        else {
+            $rel = $resolved.Substring($rootPrefix.Length) -replace '\\', '/'
+        }
+
+        if ($rel -ceq 'README.md' -or $rel -ceq 'README.zh.md') {
+            $entry = '<README>'
+        }
+        elseif ($rel -ceq 'docs/architecture.md' -or $rel -ceq 'docs/architecture.zh.md') {
+            $entry = '<ARCHITECTURE>'
+        }
+        elseif ($rel -ceq 'assets/herdr-ensemble-overview-hero-en.svg' -or $rel -ceq 'assets/herdr-ensemble-overview-hero.svg') {
+            $entry = '<OVERVIEW_HERO>'
+        }
+        elseif ($anchor) {
+            $entry = "{0}#{1}" -f $rel, $anchor
+        }
+        else {
+            $entry = $rel
+        }
+        $null = $normalized.Add($entry)
+    }
+    return @($normalized | Sort-Object)
+}
+
+function Get-InstallMatrixRows {
+    param(
+        [Parameter(Mandatory = $true)][string]$FilePath,
+        [Parameter(Mandatory = $true)][string]$HeadingPattern
+    )
+
+    $lines = (Get-Content -LiteralPath $FilePath -Raw -Encoding UTF8) -split "`r?`n"
+    $inSection = $false
+    $rows = @()
+    foreach ($line in $lines) {
+        if (-not $inSection) {
+            if ($line -match $HeadingPattern) {
+                $inSection = $true
+            }
+            continue
+        }
+        if ($line -match '^##\s+') {
+            break
+        }
+        if ($line -match '^\|' -and $line -notmatch '^\|\s*---') {
+            $skills = @([regex]::Matches($line, '`(hc-[a-z-]+)`') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+            if (@($skills).Count -gt 0) {
+                $rows += ($skills -join '+')
+            }
+        }
+    }
+    return @($rows)
+}
+
+function Test-BilingualParity {
+    param([Parameter(Mandatory = $true)][string]$Root)
+
+    $pairs = @(
+        @{ Name = 'README';       En = (Join-Path $Root 'README.md');            Zh = (Join-Path $Root 'README.zh.md') },
+        @{ Name = 'architecture'; En = (Join-Path $Root 'docs\architecture.md'); Zh = (Join-Path $Root 'docs\architecture.zh.md') }
+    )
+    foreach ($pair in $pairs) {
+        $label = 'bilingual parity:{0}' -f $pair.Name
+        if (-not (Test-Path -LiteralPath $pair.En -PathType Leaf) -or -not (Test-Path -LiteralPath $pair.Zh -PathType Leaf)) {
+            Write-CheckResult -Status 'FAIL' -Label $label -Detail 'missing EN or ZH document'
+            continue
+        }
+        $enLinks = @(Get-NormalizedDocLinks -Root $Root -FilePath $pair.En)
+        $zhLinks = @(Get-NormalizedDocLinks -Root $Root -FilePath $pair.Zh)
+        $onlyEn = @($enLinks | Where-Object { $zhLinks -cnotcontains $_ })
+        $onlyZh = @($zhLinks | Where-Object { $enLinks -cnotcontains $_ })
+        if ($onlyEn.Count -eq 0 -and $onlyZh.Count -eq 0) {
+            Write-CheckResult -Status 'PASS' -Label $label -Detail ("{0} normalized link(s) match" -f $enLinks.Count)
+        }
+        else {
+            $parts = @()
+            if ($onlyEn.Count -gt 0) { $parts += ("only-en: {0}" -f ($onlyEn -join ', ')) }
+            if ($onlyZh.Count -gt 0) { $parts += ("only-zh: {0}" -f ($onlyZh -join ', ')) }
+            Write-CheckResult -Status 'FAIL' -Label $label -Detail ($parts -join '; ')
+        }
+    }
+
+    $readmeEn = Join-Path $Root 'README.md'
+    $readmeZh = Join-Path $Root 'README.zh.md'
+    $matrixLabel = 'bilingual parity:install matrix'
+    if (-not (Test-Path -LiteralPath $readmeEn -PathType Leaf) -or -not (Test-Path -LiteralPath $readmeZh -PathType Leaf)) {
+        Write-CheckResult -Status 'FAIL' -Label $matrixLabel -Detail 'missing README.md or README.zh.md'
+        return
+    }
+    $enRows = @(Get-InstallMatrixRows -FilePath $readmeEn -HeadingPattern '^##\s+Install\s*$')
+    $zhRows = @(Get-InstallMatrixRows -FilePath $readmeZh -HeadingPattern '^##\s+安装\s*$')
+    $rowsMatch = ($enRows.Count -gt 0 -and $enRows.Count -eq $zhRows.Count)
+    if ($rowsMatch) {
+        for ($i = 0; $i -lt $enRows.Count; $i++) {
+            if ($enRows[$i] -cne $zhRows[$i]) {
+                $rowsMatch = $false
+                break
+            }
+        }
+    }
+    if ($rowsMatch) {
+        Write-CheckResult -Status 'PASS' -Label $matrixLabel -Detail ("{0} install rows match" -f $enRows.Count)
+    }
+    else {
+        Write-CheckResult -Status 'FAIL' -Label $matrixLabel -Detail ("en=[{0}] vs zh=[{1}]" -f ($enRows -join ' | '), ($zhRows -join ' | '))
+    }
+}
+
+function Get-RelativeFileHashes {
+    param([Parameter(Mandatory = $true)][string]$DirPath)
+
+    $map = @{}
+    $prefix = $DirPath.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+    $items = @(Get-ChildItem -LiteralPath $DirPath -Recurse -File -Force | Sort-Object FullName)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        foreach ($item in $items) {
+            $rel = $item.FullName.Substring($prefix.Length) -replace '\\', '/'
+            $bytes = [IO.File]::ReadAllBytes($item.FullName)
+            $hashBytes = $sha.ComputeHash($bytes)
+            $map[$rel] = [BitConverter]::ToString($hashBytes).Replace('-', '')
+        }
+    }
+    finally {
+        $sha.Dispose()
+    }
+    return $map
+}
+
+function Test-InstalledSkills {
+    param(
+        [Parameter(Mandatory = $true)][IO.DirectoryInfo[]]$SkillDirs,
+        [Parameter(Mandatory = $true)][string[]]$InstallRoots
+    )
+
+    foreach ($installRoot in $InstallRoots) {
+        $label = 'installed skills:{0}' -f $installRoot
+        if (-not (Test-Path -LiteralPath $installRoot -PathType Container)) {
+            Write-CheckResult -Status 'FAIL' -Label $label -Detail 'directory not found'
+            continue
+        }
+        $mismatches = @()
+        foreach ($sd in $SkillDirs) {
+            $dst = Join-Path $installRoot $sd.Name
+            if (-not (Test-Path -LiteralPath $dst -PathType Container)) {
+                $mismatches += ("{0}: missing directory" -f $sd.Name)
+                continue
+            }
+            $srcMap = Get-RelativeFileHashes -DirPath $sd.FullName
+            $dstMap = Get-RelativeFileHashes -DirPath $dst
+            foreach ($rel in @($srcMap.Keys | Sort-Object)) {
+                if (-not $dstMap.ContainsKey($rel)) {
+                    $mismatches += ("{0}/{1}: missing" -f $sd.Name, $rel)
+                }
+                elseif ($srcMap[$rel] -cne $dstMap[$rel]) {
+                    $mismatches += ("{0}/{1}: sha256 mismatch" -f $sd.Name, $rel)
+                }
+            }
+            foreach ($rel in @($dstMap.Keys | Sort-Object)) {
+                if (-not $srcMap.ContainsKey($rel)) {
+                    $mismatches += ("{0}/{1}: extra" -f $sd.Name, $rel)
+                }
+            }
+        }
+        if ($mismatches.Count -eq 0) {
+            Write-CheckResult -Status 'PASS' -Label $label -Detail ("{0} skill(s) match repo SHA-256" -f $SkillDirs.Count)
+        }
+        else {
+            Write-CheckResult -Status 'FAIL' -Label $label -Detail ($mismatches -join ', ')
+        }
     }
 }
 
@@ -302,7 +559,7 @@ function Test-SizeBudget {
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if ($CheckIndex) {
     # Include ignored Markdown so a local-only dependency cannot hide a broken release.
-    $paths = @('skills/*.md', 'docs/*.md', 'README.md', 'README.zh.md', 'tests/smoke.ps1')
+    $paths = @('skills/*.md', 'skills/*.ps1', 'docs/*.md', 'assets/*', 'README.md', 'README.zh.md', 'tests/*.ps1')
     $pending = Invoke-Capture -Command 'git' -Arguments (@('-C', $repoRoot, 'ls-files', '--modified', '--others', '--') + $paths)
     if (-not $pending.Ok) {
         Write-CheckResult -Status FAIL -Label 'Git index' -Detail ("git ls-files failed (exit {0})" -f $pending.Code)
@@ -311,9 +568,12 @@ if ($CheckIndex) {
         Write-CheckResult -Status FAIL -Label 'Git index' -Detail ("missing or different in index: {0}" -f $pending.Output.Trim())
     }
     else {
-        Write-CheckResult -Status PASS -Label 'Git index' -Detail 'skill and documentation Markdown and smoke script match the index'
+        Write-CheckResult -Status PASS -Label 'Git index' -Detail 'skill and documentation Markdown and test scripts match the index'
     }
 }
+
+Test-LineEndings -Root $repoRoot
+Test-BilingualParity -Root $repoRoot
 
 $repoDocs = @(Get-Item -LiteralPath (Join-Path $repoRoot 'README.md'), (Join-Path $repoRoot 'README.zh.md'))
 $repoDocs += Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs') -File -Filter '*.md'
@@ -324,7 +584,7 @@ if (-not (Test-Path -LiteralPath $skillsDir)) {
     Write-CheckResult -Status 'FAIL' -Label 'skills dir exists' -Detail ("missing {0}" -f $skillsDir)
 }
 else {
-    $skillDirs = @(Get-ChildItem -LiteralPath $skillsDir -Directory | Sort-Object Name)
+    $skillDirs = @(Get-ChildItem -LiteralPath $skillsDir -Directory -Force | Sort-Object Name)
     foreach ($required in 'hc-baton', 'hc-score', 'hc-voices', 'hc-chorus', 'hc-maestro') {
         if (-not (Test-Path -LiteralPath (Join-Path $skillsDir $required) -PathType Container)) {
             Write-CheckResult -Status 'FAIL' -Label 'skills present' -Detail ("missing {0}" -f $required)
@@ -436,6 +696,10 @@ else {
             }
             Test-SizeBudget -Label ("{0} size" -f $stackName) -Bytes $totalBytes -WarnBytes 19000 -MaxBytes 20500
         }
+    }
+
+    if ($CheckInstalled) {
+        Test-InstalledSkills -SkillDirs $skillDirs -InstallRoots $InstalledSkillsDir
     }
 }
 
