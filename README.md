@@ -76,7 +76,7 @@ To use personal policies, install `hc-voices` and copy the sections you need fro
 
 - `Policies` sets hard limits and approval scopes, `Inventory` lists available resources (with optional ranking preferences), `Presets` maps roles or aliases directly to verified configurations or `hc template` references, and `Knowledge` records local observations and dispatch guidance.
 - See the [selection guide](skills/hc-voices/references/selection.md) for preset and team selection, missing fields and recommendations based on known capability needs.
-- For a fully resolved assignment, voices takes the short path, checks only `Policies` and matched `Presets` notes, and returns constraints and authorization status.
+- For a fully resolved assignment, voices takes the short path, checks `Policies`, matched `Presets` notes and any `Knowledge` references they cite, verifies tier, tool and isolation constraints before sending, and returns constraints and authorization status.
 
 **To apply personal policies to fixed assignments as well, add the following to each lead host’s user instructions.**
 
@@ -90,11 +90,17 @@ These instructions guide the lead agent. Direct calls outside this workflow foll
 powershell -NoProfile -File .\tests\smoke.ps1
 powershell -NoProfile -File .\tests\smoke.ps1 -LiveHcTest
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckIndex
+powershell -NoProfile -File .\tests\smoke.ps1 -CheckInstalled
+powershell -NoProfile -File .\tests\smoke.selftest.ps1
+powershell -NoProfile -File .\tests\hc-score.scripts.test.ps1
 ```
 
-The [smoke script](tests/smoke.ps1) checks hc and optional child CLI flags, the opencode shim, relative document paths and heading anchors, the five skill packages and their size limits, the public roster template and private roster path isolation. It also checks that `hc-score` is the sole owner of the `task.md` and `report.md` templates. Missing optional CLIs produce warnings. A failed check sets exit code 1.
+The [smoke script](tests/smoke.ps1) is the source of truth for static checks, size budgets and exit-code results (missing optional CLIs warn; any `FAIL` exits `1`). Switches can be combined:
 
-- `-LiveHcTest` checks output, exit codes 0 and 17, termination of a running process and cleanup in three temporary terminals.
-- Run `-CheckIndex` after staging the release. It fails if the READMEs, Markdown under `docs/` or `skills/`, or the smoke script are missing from the Git index or differ from it. Both switches can be combined.
+- `-LiveHcTest` exercises live terminal output, exit codes, kill and cleanup.
+- `-CheckIndex` verifies release docs, skills, `assets/` and test scripts match the Git index.
+- `-CheckInstalled` compares repo `skills/` against installed copies (default `~/.agents/skills`; override with `-InstalledSkillsDir`) by SHA-256.
+- The [negative self-tests](tests/smoke.selftest.ps1) cover CRLF, broken/edge-case anchors, bilingual link/matrix parity and `-CheckInstalled` drift (including hidden files) in an isolated temp copy.
+- The [hc-score script tests](tests/hc-score.scripts.test.ps1) cover baseline capture, state/acceptance gates and non-recursive cleanup (`H4`, `H5–H10`).
 
 Verify agent dispatch, multi-turn recovery and integration separately using the [acceptance scenarios](docs/refactoring-plan.md#验收场景). See the [verification record](docs/roadmap.md#5-验证记录) for environments, results and coverage gaps.

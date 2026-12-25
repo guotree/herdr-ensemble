@@ -76,7 +76,7 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 
 - `Policies` 写硬性限制和审批范围，`Inventory` 列可用资源（可附软偏好），`Presets` 直接将角色或别名映射到已验证配置或 `hc template`，`Knowledge` 记本地实测经验与派工提示。
 - 预设与团队的选择、补齐字段和按已知能力需求推荐见[选型指南](skills/hc-voices/references/selection.md)。
-- 已完整解析的固定配置走简短路径，仅核对 `Policies` 和命中的 `Presets` 备注并返回约束和授权状态。
+- 已完整解析的固定配置走简短路径，核对 `Policies`、命中的 `Presets` 备注及其引用的 `Knowledge` 条目，并在发送前核实档位、工具与隔离约束，返回约束和授权状态。
 
 **要让个人策略也覆盖指定模型的任务，请在每个担任主 Agent 的宿主用户指令中加入以下内容。**
 
@@ -90,11 +90,17 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 powershell -NoProfile -File .\tests\smoke.ps1
 powershell -NoProfile -File .\tests\smoke.ps1 -LiveHcTest
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckIndex
+powershell -NoProfile -File .\tests\smoke.ps1 -CheckInstalled
+powershell -NoProfile -File .\tests\smoke.selftest.ps1
+powershell -NoProfile -File .\tests\hc-score.scripts.test.ps1
 ```
 
-[冒烟脚本](tests/smoke.ps1)检查 hc 与可选子 CLI 的参数、opencode 启动脚本、文档相对路径与标题锚点、五个技能的目录与体积、公开配置模板和个人配置路径隔离。脚本还核对 `task.md` 和 `report.md` 两份模板均只由 `hc-score` 提供。可选 CLI 缺失会产生 WARN，FAIL 会使脚本退出码为 1。
+静态检查、体积上限与退出码均以[冒烟脚本](tests/smoke.ps1)为准（可选 CLI 缺失报 `WARN`，任一 `FAIL` 退出码为 `1`）。开关可组合使用：
 
-- `-LiveHcTest` 使用三个临时终端验证实际输出、退出码 0 和 17、运行中终止及清理。
-- 发布文件暂存后运行 `-CheckIndex`。双语 README、`docs/` 和 `skills/` 下的 Markdown 或冒烟脚本若遗漏暂存或与暂存内容不一致，检查会失败。两个开关可组合使用。
+- `-LiveHcTest` 实测临时终端的输出、退出码、终止与清理。
+- `-CheckIndex` 核对发布文档、技能、`assets/` 与测试脚本是否与 Git 索引一致。
+- `-CheckInstalled` 按 SHA-256 比对仓库 `skills/` 与已安装副本（默认 `~/.agents/skills`，可用 `-InstalledSkillsDir` 指定）。
+- [负向自测](tests/smoke.selftest.ps1)在隔离临时副本中验证 CRLF、锚点边界、双语链接/安装表一致性与 `-CheckInstalled` 漂移（含隐藏文件）遇违规必报失败。
+- [hc-score 脚本测试](tests/hc-score.scripts.test.ps1)覆盖基线采集、状态/验收闸门与非递归安全清理（`H4`、`H5–H10`）。
 
 真实派工、多轮恢复和集成需按[验收场景](docs/refactoring-plan.md#验收场景)另行验证。已测环境、结果和待测项见[验证记录](docs/roadmap.md#5-验证记录)。

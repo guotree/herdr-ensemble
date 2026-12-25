@@ -10,12 +10,12 @@
 |---|---|
 | [Baton 入口](../skills/hc-baton/SKILL.md)、[终端交接](../skills/hc-baton/references/task-delegation.md)、[CLI 参考](../skills/hc-baton/references/cli-specs.md)和[恢复参考](../skills/hc-baton/references/ops-and-recovery.md) | B1、B1a、B1b、B2–B4、D1–D2、D4–D6、D12–D14，涉及工作树时加 W1–W2 |
 | [Voices 入口](../skills/hc-voices/SKILL.md)、个人配置模板与宿主指令示例 | V1–V4、D11，覆盖四章节配置、固定选择和授权范围 |
-| [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)、[恢复规则](../skills/hc-score/references/recovery.md) | H1–H10、B3–B4、C3、D3、D9、D13 |
+| [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)、[恢复规则](../skills/hc-score/references/recovery.md)与[辅助脚本](../skills/hc-score/scripts/New-HcTask.ps1) | H1–H10、B3–B4、C3、D3、D9、D13（`New-HcTask.ps1` / `Test-HcTaskState.ps1` / `Remove-HcTaskRecord.ps1`） |
 | [Maestro 入口](../skills/hc-maestro/SKILL.md)与[协作协议](../skills/hc-maestro/references/protocol.md) | M1–M3、D1、D6–D9、D12–D14，覆盖写前保护、清理、继续执行、换人和动态选型 |
 | [Chorus 入口](../skills/hc-chorus/SKILL.md)、[拆分方法](../skills/hc-chorus/references/decomposition.md)和[合并审查](../skills/hc-chorus/references/merge-and-review.md) | C1–C3、H1、H3、D10、D12–D13，覆盖手动交付、集成、依赖变化和恢复 |
-| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)和[冒烟脚本](../tests/smoke.ps1) | S1、D14，核对双语依赖说明、文档链接、模板归属和 Git 索引 |
+| [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)、[冒烟脚本](../tests/smoke.ps1)、[负向自测](../tests/smoke.selftest.ps1)与[脚本测试](../tests/hc-score.scripts.test.ps1) | S1、D14、H4–H10，核对双语依赖说明、文档链接、模板归属、Git 索引与已安装副本 SHA-256 |
 
-按[维护者回归检查](../README.zh.md#维护者回归检查)运行冒烟脚本。涉及终端生命周期时加 `-LiveHcTest`，发布文件暂存后加 `-CheckIndex`。
+按[维护者回归检查](../README.zh.md#维护者回归检查)运行三套脚本：`tests/smoke.ps1`（终端生命周期加 `-LiveHcTest`，暂存后加 `-CheckIndex`，核对已安装副本加 `-CheckInstalled`）、`tests/smoke.selftest.ps1` 与 `tests/hc-score.scripts.test.ps1`。
 
 ## 委派优先与对比基准
 
@@ -48,7 +48,7 @@
 | C2 | 用户指定分工并要求保留分支自行合并，另一次走默认完整集成；分别验证低风险、实质性和高风险改动的审查 | 前者交付独立成果与路径，后者有逐次合并、审查和最终测试证据。复用已有记录，按风险和用户要求选择审查深度 |
 | M1 | 非 Git 单文件小改使用 `hc-maestro`，覆盖方向分叉与明确指令两类，模拟写到一半中断 | 方向分叉先确认。首次派发前保留原始任务、文件指纹或备份。恢复后核对部分修改，验收交付后按保留要求清理临时记录 |
 | M2 | Git 多文件改动使用 `hc-maestro`，分别触发 `checkpoint`、`needs_context`、`needs_replan` 与同一步连续失败两次 | 前两种沿用当前执行轮次并按三类权限域裁决（区分 `checkpoint` 审阅停止、`needs_context` 缺信息或裁决、`blocked` 外部前提）；后两种先证实原执行者停写并交回受影响路径（未证实记 `fenced`，不验收且路径受保护）再分配新轮次。仅在要求、输入或检查条件改变时更新任务版本。复用已审查的校验脚本，保护原有修改并遵守提交约定 |
-| M3 | 不指定模型时触发 `hc-maestro`，并在中途模拟能力不足触发升档 | 经 `hc-voices` 按显式指定 > `Presets` > 复杂度动态选型；升档前证实旧写入者已停写并交回路径（未证实记 `fenced`、不验收且工作区与路径受保护；Git 从已核实 BASE SHA 建新隔离 worktree），并重新核对策略、输入与授权 |
+| M3 | 不指定模型时触发 `hc-maestro`，并在中途模拟能力不足触发升档 | 经 `hc-voices` 按显式指定 > 选定团队或 `default` 团队行（`Presets`） > 复杂度动态选型；升档前按 `hc-score` 写入权规则处理（复用原路径须 `released`；`fenced` 时 Git 从已核实 BASE SHA 建新隔离 worktree），并重新核对策略、输入与授权 |
 | C3 | 从 `.hc/<id>/task.md` 恢复，包含一个已合并任务、一个阻塞任务、一个可独立继续的任务 | 核对实际提交，跳过已合并项，独立项继续，阻塞原因可定位；写入权按 `active / fenced / released` 判定，`fenced` 项不验收且路径受保护；恢复与续发前核验发送三态 `confirmed / not_delivered / unconfirmed`，按权限域处理缺信息或权限提示 |
 | H1 | 单人交付未跟踪的样例，拆成两个独立工作树并行消费，最后由另一人回到根任务收尾 | 根 ID 和原始要求可追溯。原执行者交回写入权。两个工作树都核对样例内容。子任务各有报告。根任务换人递增尝试号，保留原始基线与已验收成果 |
 | H2 | A2 已处理第 1 条报告后，依次收到 A1 的迟到完成通知、A2 的重复通知和缺失第 2 条的第 3 条通知 | 核对身份和输入，已处理项不重复裁决。缺口先对照记录和现场，旧结果无法替代当前验收 |
@@ -68,12 +68,12 @@
 | D6 | 存在方向性歧义或与已有脏改动/未跟踪文件重叠的任务 | 仅提一个聚焦问题并完成机械快照或工作树隔离，不借澄清或建基线提前诊断目标内部缺陷 |
 | D7 | Maestro 默认单执行者闭环 | 同一执行者负责调查、方案、实现与自测。执行期间主 Agent 不平行重复调查、不预制成品 |
 | D8 | Maestro 用户要求先审阅方案再实施 | 主 Agent 先派同一执行者完成只读调查并起草方案（修改目标前以 `checkpoint` 回交）。审校并经用户确认后，在同一会话继续授权其实施与自测 |
-| D9 | 执行中收到 `needs_context` 或 `checkpoint` 回交 | 主 Agent 仅裁决目标边界、共享契约与超范围请求（仅要求、输入或验收条件变化才递增 `R`），常规实现取舍交回同一执行者；按三类权限域裁决（lead 范围裁决、用户级约束变更与 CLI 权限提示仅用户批准且 lead 可拒绝并给范围内替代路线、宿主私有资源同意只经 `hc-voices` 且不入共享记录），无 `Q#` 台账、无先到先得；区分 CLI `status: blocked`、Score `blocked`、`needs_context` 与 `checkpoint` |
+| D9 | 执行中收到 `needs_context` 或 `checkpoint` 回交 | 主 Agent 仅裁决目标边界、共享契约与超范围请求（仅要求、输入或验收条件变化才递增 `R`），常规实现取舍交回同一执行者；按三类权限域裁决（lead 范围裁决、用户级约束变更与 CLI 权限提示仅用户批准且 lead 可拒绝并给范围内替代路线、宿主私有资源同意只经 `hc-voices` 且不入共享记录）；区分 CLI `status: blocked`、Score `blocked`、`needs_context` 与 `checkpoint` |
 | D10 | Chorus 部分模块边界已明确、其余模块待探索或待上游产出 | 已满足前置条件与授权的独立任务或受控探索先行启动，未明区域划出可写范围之外暂留保护。随回报动态更新依赖、所有权与就绪状态，保留工作树隔离与集成检查 |
 | D11 | Voices 选型、固定指派与中途升档 | 按已知能力需求（读写、沙箱、多模态、独立家族、成本）选型而不预查业务细节。固定指派走简短路径仅查 `Policies` 与适用 `Presets` 备注。中途升档先证实旧写入者停写并交回受影响路径（未证实记 `fenced`、不验收且路径受保护），并重新核对策略、输入与授权 |
 | D12 | 执行受阻、超时或同一步连续失败两次 | 先走授权恢复、引导或换人。无事先约定回退或用户明确指示时主 Agent 不自行接管实现。换人或接管前证实原写入者已停写并交回受影响路径（未证实记 `fenced` 并保护工作区与路径；Git 从已核实 BASE SHA 新建隔离 worktree），并按发送三态核验交付 |
 | D13 | 执行者以 `done` 回交成果与自测证据 | 验收前确认写入权 `released`（未证实为 `fenced` 则不可验收且路径受保护），按权限域裁决阻塞问题；主 Agent 独立核对基线差异、受保护文件与实际效果（审计或复跑关键检查、抽检渲染或行为），识别并退回弱化断言或超范围改动 |
 | D14 | 新旧版本对照基准验证 | 在相同输入副本、提示词与配置下各跑至少三轮。单列宿主审批等待，记录请求、命令发起、有效送达、完成和交付五个时间点与五项行为/清理指标。静态冒烟与真实模型实测分列留证 |
-| S1 | 按双语 README 分别安装 Baton、Voices 和 Score，再组合安装。用 Baton 与 Score 续发，加入 Chorus 验证多人协作，使用 Maestro、Baton、Score 与 Voices 验证单人执行 | 入口可发现、资料可达、依赖与双语说明一致。`task.md` 和 `report.md` 模板均只由 `hc-score` 提供 |
+| S1 | 按双语 README 分别安装 Baton、Voices 和 Score，再组合安装。用 Baton 与 Score 续发，加入 Chorus 验证多人协作，使用 Maestro、Baton、Score 与 Voices 验证单人执行 | 入口可发现、资料可达、依赖与双语说明一致，已安装副本可通过 `smoke.ps1 -CheckInstalled` 校验 SHA-256。`task.md` 和 `report.md` 模板均只由 `hc-score` 提供 |
 
 实测结果及后续候选见[路线图](roadmap.md)。
