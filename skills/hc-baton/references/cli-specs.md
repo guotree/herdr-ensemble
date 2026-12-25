@@ -36,9 +36,10 @@ hc run --bg --json --name <name> --cwd '<dir>' '<opencode.exe>' mini --standalon
 
 ### `codex`
 ```powershell
-hc run --bg --json --name <name> --cwd '<dir>' codex --no-daemon [-s read-only|workspace-write] [-c 'model_provider="<provider>"'] [-m <slug>] -c 'model_reasoning_effort="<level>"' '<task>'
+hc run --bg --json --name <name> --cwd '<dir>' codex --no-daemon [-s read-only|workspace-write] [-c 'model_provider="<provider>"'] -m <slug> -c 'model_reasoning_effort="<level>"' '<task>'
 ```
 - Lookup: `~/.codex/config.toml`, `-p <profile>`, `model_catalog_json` and `codex debug models`. Verify model-specific `supported_reasoning_levels` (commonly `low|medium|high|xhigh|max`, some add `ultra|persistent`).
+- Always pass the exact policy-resolved `-m <slug>` in effective Codex argv (including expanded templates and retries); reject launch before attaching task text if `-m` is missing so default profiles cannot silently select another model.
 - `--no-daemon` keeps commands inside `hc`. Never prepend `<provider>/` to `-m` (even if `<slug>` contains `/`); single-quote `-c` in PowerShell. `--oss --local-provider <lmstudio|ollama>` selects local backends.
 - Use `-s read-only` for strict OS-enforced read-only audits; do NOT pass Codex's `--worktree` when the parent already passes a worktree `--cwd`.
 
@@ -47,11 +48,11 @@ hc run --bg --json --name <name> --cwd '<dir>' codex --no-daemon [-s read-only|w
 hc run --bg --json --name <name> --cwd '<dir>' agy --no-server (--model <slug> | --model <family> --effort <level>) [--settings '<json-file>'] -i '<task>'
 ```
 - Levels: `none|low|medium|high|xhigh|max`. Never mix an effort-suffixed `<slug>` with a conflicting `--effort` (`conflicts with --effort`). Use `-i` for an authorized initial task. See model verification below for pre-send checks. Avoid print mode (`-p`).
-- Startup may briefly report `blocked, turn 0` (`auth`); wait through normal `auth` handshakes. Fresh directories/worktrees may prompt folder trust — inspect via `hc read <t>`; confirm routine folder trust (`hc keys <t> enter`) only when within explicit user authorization, otherwise escalate to the user or deny the prompt and give an in-scope alternative route. User-level constraint changes and CLI permission or trust prompts are user-approved only; never `--force` past user prompts. Host-private resource consent goes through `hc-voices` only.
+- Startup may briefly report `blocked, turn 0` (`auth`); wait through normal `auth` handshakes. Fresh directories/worktrees may prompt folder trust — inspect the exact menu options via `hc read <t>`. Only the user may approve permission or trust prompts (never `--force`; send `hc keys <t> enter` to **approve** only after confirming the selected option matches explicit user authorization). Without verifiable user authorization, pause the affected action or select the deny/reject option (no prior approval needed to decline) and offer an in-scope alternative; recheck `hc get`/`hc read` afterward. When `hc-score`/`hc-voices` are installed, apply their full authority-domain and host-private consent rules.
 - `--mode plan` does not block writes. For soft read-only without changing global settings, pass a JSON file via `--settings '<json-file>'` (`{"permissions":{"deny":["write_file(*)","command(regex:git (commit|push)( .*)?)","command(regex:gh( .*)?)"]}}`; Windows shells require `regex:` for command prefixes; `edit_file(*)` is ignored) and verify `git status` afterward.
 - Never stage non-worktree directories under `~/.gemini/antigravity-cli/brain/` (conversation-scoped writes are rejected).
 
 ## 2. Model Verification & `hc templates`
 
-- **`agy` verification**: Pre-check explicit IDs against `agy models` (reuse within the session while current). Keep pinned IDs fixed and resolve family requests within delegated discretion, reporting the selected slug. Interactive launches can fall back silently. On pre-send checks omit `-i '<task>'`; confirm active model and effort in the status bar as **startup evidence**, then send the task and separately confirm a new turn or matching reply as **delivery evidence**.
-- **`hc templates`**: Inspect the selected template, defaults, tools and initial task before launch; verify effective configuration and delivery under the entry's rules even with launch-task tracking.
+- **`agy` verification**: Pre-check explicit IDs against `agy models` (reuse within the session while current). Keep pinned IDs fixed and resolve family requests within delegated discretion, reporting the selected slug. Interactive launches can fall back silently. When policy requires pre-send verification, always boot empty (omit `-i '<task>'`) before every first or resumed `agy` task send (including read-only, planning and template launches), confirm the exact active model and effort in the bottom status bar as **startup evidence**, then send the task and separately confirm a new turn or matching reply as **delivery evidence**.
+- **`hc templates`**: Inspect the selected template, defaults, tools and initial task before launch; verify effective configuration (including explicit Codex `-m` and `agy` empty-boot requirements) and delivery under the entry's rules even with launch-task tracking.

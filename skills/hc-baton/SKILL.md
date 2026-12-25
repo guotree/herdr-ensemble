@@ -15,7 +15,7 @@ Three gates keep acceptance prep from stalling dispatch:
 - **Protect before writes:** For edits, dependencies, follow-ups or resumable work, load `hc-score` before dispatch, create its minimal `task.md`, capture the mechanical baseline. Isolate concurrent writers in worktrees. See [handoff](references/task-delegation.md) and [ops](references/ops-and-recovery.md).
 - **Final acceptance:** Verify deliverables and diffs independently after hand-back; never delay dispatch to diagnose internals, write check scripts or draft trial outputs.
 - When goal, protection and consent hold, delegate investigation, implementation and self-checks end-to-end (plan review: worker drafts first; launch empty only for live preflight). Ban further delegation; set a stopping point.
-- Reuse verified limits. Use `hc-voices` for selection/policy checks, `hc-maestro` for single-executor runs, `hc-chorus` for shared contracts/integration. Review helper plans before dispatch.
+- Reuse verified limits; use `hc-voices` (else host rules), `hc-maestro` or `hc-chorus` when installed. Review helper plans first.
 
 ## 2. Launch or reuse
 
@@ -31,17 +31,17 @@ Read the [CLI spec](references/cli-specs.md) and Windows [host notes](references
 
 ## 3. Wait and steer
 
-While a worker owns scope, handle separate work or verify evidence; if blocked, try authorized recovery/reassignment. Take over only under agreed fallback or explicit user direction after verifying ownership `released` (verified stop/release); unproven -> `fenced`, workspace/paths protected.
+While a worker owns scope, handle separate work or verify evidence; if blocked, try authorized recovery/reassignment. Take over only under agreed fallback or explicit user direction following `hc-score`'s write-ownership rules when installed (`released` to reuse paths, fresh isolated Git worktree if `fenced`, or an explicit recorded user risk exception).
 
-Run `hc wait <t>`; use `--children any|all` only if attached terminals match the batch. Check event address. On timeout read screen: wait if progressing, else diagnose stall. On `reason: message` return control for delivery. `ended: true`/`idle` at turn 0 may be startup: wait if booting, else check trust/login/errors.
+Run `hc wait <t>`; use `--children any|all` only when attached terminals match the batch. On timeout read screen (wait if progressing, else diagnose). On `reason: message` yield for delivery. `ended: true`/`idle` at turn 0 may be startup: wait if booting, else check gates/errors.
 
-Before any `idle`/`done` follow-up, confirm no unresolved delivery; check `hc get <t>` (`status.state`) and prompt.
+Before any follow-up, confirm no unresolved delivery and check `hc get <t>` (`status.state`) and prompt:
 
 - `idle` at prompt → `hc send --if idle <t> '<message>'`.
-- `done` at prompt → `hc send <t> '<message>'` on hc 0.1.23 (herdr-core#154). Confirm correlated turn/reply/report (not generic output); pause conflicts.
-- `working` → wait or steer with `hc interrupt <t>` and recheck. Never force input past user prompts.
-- `status_mismatch`/blocked sends typed nothing (`not_delivered`). Label sends `confirmed/not_delivered/unconfirmed`. On `unconfirmed`/`started: null`/timeout/`first_message.sent: false`, check get/read/artifacts; never blindly resend while `unconfirmed`; resend only after verified `not_delivered` and recheck consent. See [failures](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix) for full unlock/matrix rules.
+- `done` at prompt → `hc send <t> '<message>'` on hc 0.1.23 (herdr-core#154); confirm correlated turn/reply/report.
+- `working` → wait or `hc interrupt <t>` and recheck. Never force past user prompts.
+- Label sends `confirmed`/`not_delivered`/`unconfirmed`. Rejected sends (`status_mismatch`/blocked send) are `not_delivered`; `started: null`/timeout/`first_message.sent: false` are `unconfirmed` (never blindly resend). See [recovery matrix](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix) for the full signal-to-outcome table.
 
 ## 4. Accept and release
 
-Independently verify deliverables, diffs, tests against current decisions; for write attempts confirm `released` (unproven -> `fenced`, protected, not acceptable) before acceptance. Honor retention and [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user); save evidence/artifacts. For created disposable terminals, run `hc kill <t>` if live; confirm finished before `hc rm <t>`. For temporary worktrees follow [release](references/ops-and-recovery.md#1-git-worktree-lifecycle-parallel-write-children). Record final evidence/release state via `hc-score`; never delete shared `.hc/` recursively.
+Independently verify deliverables, diffs and tests; confirm ownership `released` (writes) or `readonly` (read-only) per `hc-score` before acceptance (standalone read-only checks keep results in the terminal). Honor retention and [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user); save evidence and record host-private family provenance before removing terminals. For created disposable terminals, `hc kill <t>` if live, confirm finished, then `hc rm <t>`. For temporary worktrees follow [release](references/ops-and-recovery.md#1-git-worktree-lifecycle-parallel-write-children). Record final state via `hc-score` when installed; never delete shared `.hc/` recursively.
