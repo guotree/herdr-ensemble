@@ -1,7 +1,6 @@
 ---
 name: hc-voices
 description: Check personal resource policies for hc delegation or recommend a CLI, model and tier. Use for fixed assignments, teams, presets, temporary overrides, planning or approval checks before dispatch.
-compatibility: Standalone; reads ~/.config/herdr-ensemble/voices.local.md.
 ---
 
 # Choose an execution configuration

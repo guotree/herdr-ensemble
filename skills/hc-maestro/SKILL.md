@@ -1,7 +1,6 @@
 ---
 name: hc-maestro
 description: Delegate target investigation, planning, implementation and self-checks to one hc executor while the lead sets boundaries, rules on checkpoints and verifies independently. Use when the user requests maestro or single-executor mode.
-compatibility: Requires herdr-core (hc), hc-baton, hc-score, and hc-voices.
 ---
 
 # Plan, execute and review

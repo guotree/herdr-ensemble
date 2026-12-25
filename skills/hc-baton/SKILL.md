@@ -1,7 +1,6 @@
 ---
 name: hc-baton
 description: Delegate one or more tasks through herdr-core (hc) to interactive pi, opencode mini, codex or agy agents. Use for short checks, continuing a review, exchanging large reports, handing off work, recovering interrupted tasks or operating remote terminals.
-compatibility: Requires herdr-core (hc); optional hc-score, hc-voices.
 ---
 
 # Delegate with hc

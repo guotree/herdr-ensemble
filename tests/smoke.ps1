@@ -627,35 +627,61 @@ else {
             Write-CheckResult -Status 'FAIL' -Label ("{0}:SKILL.md frontmatter" -f $skillName) -Detail 'missing name/description or mismatched directory'
         }
 
-        # frontmatter must declare a concise, valid YAML compatibility summary
-        $compatLabel = '{0}:SKILL.md compatibility' -f $skillName
-        $compatMatches = @(if ($header.Count -eq 3 -and $header[0] -eq '') {
-            [regex]::Matches($header[1], '(?m)^compatibility:[ \t]*([^\r\n]*?)[ \t]*\r?$')
-        })
-        if ($compatMatches.Count -eq 0) {
-            Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail 'missing compatibility field in frontmatter'
-        }
-        elseif ($compatMatches.Count -gt 1) {
-            Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail 'duplicate compatibility field in frontmatter'
+        # Enforce portable top-level frontmatter key whitelist and guard against unquoted YAML mapping syntax.
+        $fmKeysLabel = '{0}:SKILL.md frontmatter keys' -f $skillName
+        $allowedFmKeys = @('name', 'description', 'license', 'allowed-tools', 'metadata')
+        $seenKeys = [Collections.Generic.List[string]]::new()
+        $unexpectedKeys = [Collections.Generic.List[string]]::new()
+        $duplicateKeys = [Collections.Generic.List[string]]::new()
+        $yamlErrors = [Collections.Generic.List[string]]::new()
+        if ($header.Count -ne 3 -or $header[0] -ne '') {
+            Write-CheckResult -Status 'FAIL' -Label $fmKeysLabel -Detail 'missing frontmatter block'
         }
         else {
-            $compatRaw = $compatMatches[0].Groups[1].Value.Trim()
-            $isQuoted = $compatRaw.Length -ge 2 -and (
-                ($compatRaw.StartsWith('"') -and $compatRaw.EndsWith('"')) -or
-                ($compatRaw.StartsWith("'") -and $compatRaw.EndsWith("'"))
-            )
-            $compatValue = if ($isQuoted) { $compatRaw.Substring(1, $compatRaw.Length - 2).Trim() } else { $compatRaw }
-            if ($compatRaw.Length -eq 0 -or $compatValue.Length -eq 0 -or (-not $isQuoted -and $compatRaw -match '(?i)^(#.*|~|null)$')) {
-                Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail 'compatibility field is empty or null scalar'
+            foreach ($fmLine in ($header[1] -split "`r?`n")) {
+                if ($fmLine.Trim().Length -eq 0 -or $fmLine -match '^\s*#' -or $fmLine -match '^[ \t]+') {
+                    continue
+                }
+                $m = [regex]::Match($fmLine, '^([A-Za-z0-9_-]+):[ \t]*(.*)$')
+                if (-not $m.Success) {
+                    $yamlErrors.Add(("invalid YAML line: {0}" -f $fmLine))
+                    continue
+                }
+                $k = $m.Groups[1].Value
+                $v = $m.Groups[2].Value.Trim()
+                if ($seenKeys.Contains($k)) {
+                    $duplicateKeys.Add($k)
+                }
+                else {
+                    $seenKeys.Add($k)
+                }
+                if ($k -notin $allowedFmKeys) {
+                    $unexpectedKeys.Add($k)
+                }
+                $isQuoted = $v.Length -ge 2 -and (
+                    ($v.StartsWith('"') -and $v.EndsWith('"')) -or
+                    ($v.StartsWith("'") -and $v.EndsWith("'"))
+                )
+                $isBlockScalar = $v -match '^[>|][+-]?$'
+                if ($v.Length -gt 0 -and -not $isQuoted -and -not $isBlockScalar -and $v -match ':[ \t]|:$') {
+                    $yamlErrors.Add(("unquoted value for '{0}' contains ': ' or trailing ':' (invalid YAML mapping)" -f $k))
+                }
             }
-            elseif (-not $isQuoted -and $compatRaw -match ':[ \t]|:$') {
-                Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail 'unquoted compatibility value contains ": " or trailing ":" (invalid YAML mapping)'
+            $issues = [Collections.Generic.List[string]]::new()
+            if ($unexpectedKeys.Count -gt 0) {
+                $issues.Add(("unexpected key(s): {0}" -f ($unexpectedKeys -join ', ')))
             }
-            elseif ($compatValue.Length -gt 500) {
-                Write-CheckResult -Status 'FAIL' -Label $compatLabel -Detail ("compatibility value is {0} characters (> 500)" -f $compatValue.Length)
+            if ($duplicateKeys.Count -gt 0) {
+                $issues.Add(("duplicate key(s): {0}" -f ($duplicateKeys -join ', ')))
+            }
+            foreach ($ye in $yamlErrors) {
+                $issues.Add($ye)
+            }
+            if ($issues.Count -gt 0) {
+                Write-CheckResult -Status 'FAIL' -Label $fmKeysLabel -Detail ($issues -join '; ')
             }
             else {
-                Write-CheckResult -Status 'PASS' -Label $compatLabel -Detail ("present, {0} character(s) (<= 500)" -f $compatValue.Length)
+                Write-CheckResult -Status 'PASS' -Label $fmKeysLabel -Detail ("keys [{0}] within portable whitelist" -f ($seenKeys -join ', '))
             }
         }
 
