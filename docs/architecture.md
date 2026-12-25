@@ -15,13 +15,17 @@ Command guidance reflects Windows exercises with PowerShell 5.1+ or pwsh and `hc
 ```mermaid
 flowchart TD
     User["User request and corrections"] --> Lead["Lead"]
-    Lead --> Mode["Single-executor Maestro / Chorus coordination"]
+    Lead --> Maestro["Single-executor Maestro"]
+    Lead --> Chorus["Chorus coordination"]
     Lead --> Voices["Voices · resources and policy"]
     Lead --> Score["Score · context and recovery"]
     Lead --> Baton["Baton · terminals and worktrees"]
-    Mode --> Voices
-    Mode --> Score
-    Mode --> Baton
+    Maestro --> Voices
+    Maestro --> Score
+    Maestro --> Baton
+    Chorus -. optional .-> Voices
+    Chorus --> Score
+    Chorus --> Baton
     Voices --> Private["Private user configuration"]
     Score --> Task["Minimal task.md + appended state and rulings"]
     Baton --> HC["hc terminals and events"]
@@ -53,4 +57,4 @@ Tasks use `<root>/<slot> A# R# #n` (for example `catalog/web A1 R1 #2`, where `c
 
 The root preserves the source request, user corrections and delivery boundary; children carry only applicable constraints, decision meanings and inputs, linking larger artifacts by path and version. `hc-score` ships helper scripts under `skills/hc-score/scripts/` for task/baseline creation ([workspace baseline](../skills/hc-score/references/recovery.md#before-writes)), state/acceptance-gate validation, and non-recursive cleanup ([release and cleanup](../skills/hc-score/references/recovery.md#release-and-cleanup)).
 
-Use a writable external directory for read-only targets, keep private configuration and consent on the host, and never delete shared `.hc/` recursively. In projects using `.field-guide/` the lead preserves verified reusable knowledge there; `handoffs/` is a private local archive. Canonical rules for `active`/`fenced`/`released` ownership, `confirmed`/`not_delivered`/`unconfirmed` delivery and authority domains live in `hc-score` and `hc-baton`.
+Use a writable external directory for read-only targets, keep private configuration and consent on the host, and never delete shared `.hc/` recursively. When a project opts in or already uses `.field-guide/`, the lead preserves verified reusable knowledge there; `handoffs/` is a private local archive. Canonical rules for `active`/`fenced`/`released`/`readonly` ownership, `confirmed`/`not_delivered`/`unconfirmed` delivery and authority domains live in `hc-score` and `hc-baton`.

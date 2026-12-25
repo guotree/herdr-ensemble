@@ -1,12 +1,13 @@
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Direct')]
 param(
-    [Parameter(Mandatory = $true)][string]$TaskDir,
-    [string]$ReportPath = '',
-    [string]$Notification = '',
-    [switch]$CheckAccept,
-    [switch]$LeadRecordedReply,
-    [ValidateSet('', 'active', 'fenced', 'released', 'readonly')][string]$WriteOwnership = '',
-    [ValidateSet('', 'confirmed', 'not_delivered', 'unconfirmed')][string]$DeliveryOutcome = '',
+    [Parameter(ParameterSetName = 'Direct', Mandatory = $true)][string]$TaskDir,
+    [Parameter(ParameterSetName = 'Direct')][string]$ReportPath = '',
+    [Parameter(ParameterSetName = 'Direct')][string]$Notification = '',
+    [Parameter(ParameterSetName = 'Direct')][switch]$CheckAccept,
+    [Parameter(ParameterSetName = 'Direct')][switch]$LeadRecordedReply,
+    [Parameter(ParameterSetName = 'Direct')][ValidateSet('', 'active', 'fenced', 'released', 'readonly')][string]$WriteOwnership = '',
+    [Parameter(ParameterSetName = 'Direct')][ValidateSet('', 'confirmed', 'not_delivered', 'unconfirmed')][string]$DeliveryOutcome = '',
+    [Parameter(ParameterSetName = 'Spec', Mandatory = $true)][string]$SpecJson,
     [switch]$Json
 )
 
@@ -27,6 +28,219 @@ function Resolve-CallerPath {
     param([Parameter(Mandatory = $true)][string]$PathText)
     return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PathText)
 }
+
+function Test-IsReparsePoint {
+    param([Parameter(Mandatory = $true)][string]$FullPath)
+    $attrs = [IO.File]::GetAttributes($FullPath)
+    return (($attrs -band [IO.FileAttributes]::ReparsePoint) -ne 0)
+}
+
+function Find-ReparseAncestor {
+    param([Parameter(Mandatory = $true)][string]$FullPath)
+    $cur = $FullPath
+    while ($cur) {
+        if (Test-Path -LiteralPath $cur) {
+            if (Test-IsReparsePoint -FullPath $cur) { return $cur }
+        }
+        $next = Split-Path -Parent $cur
+        if (-not $next -or $next -eq $cur) { break }
+        $cur = $next
+    }
+    return $null
+}
+
+function Assert-JsonNoDuplicateKeys {
+    param([Parameter(Mandatory = $true)][string]$JsonText)
+    $len = $JsonText.Length
+    $i = 0
+    $stack = [Collections.Generic.Stack[object]]::new()
+    while ($i -lt $len) {
+        $ch = $JsonText[$i]
+        if ($ch -eq '{') {
+            $stack.Push([Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal))
+            $i++
+        }
+        elseif ($ch -eq '}') {
+            if ($stack.Count -gt 0) { $null = $stack.Pop() }
+            $i++
+        }
+        elseif ($ch -eq '[') {
+            $stack.Push('array')
+            $i++
+        }
+        elseif ($ch -eq ']') {
+            if ($stack.Count -gt 0) { $null = $stack.Pop() }
+            $i++
+        }
+        elseif ($ch -eq '"') {
+            $i++
+            $sb = [Text.StringBuilder]::new()
+            while ($i -lt $len) {
+                $sc = $JsonText[$i]
+                if ($sc -eq '\') {
+                    $i++
+                    if ($i -ge $len) { break }
+                    $esc = $JsonText[$i]
+                    switch ($esc) {
+                        '"'  { $null = $sb.Append('"') }
+                        '\'  { $null = $sb.Append('\') }
+                        '/'  { $null = $sb.Append('/') }
+                        'b'  { $null = $sb.Append([char]8) }
+                        'f'  { $null = $sb.Append([char]12) }
+                        'n'  { $null = $sb.Append([char]10) }
+                        'r'  { $null = $sb.Append([char]13) }
+                        't'  { $null = $sb.Append([char]9) }
+                        'u'  {
+                            if ($i + 4 -lt $len) {
+                                $hex = $JsonText.Substring($i + 1, 4)
+                                try { $null = $sb.Append([char][Convert]::ToInt32($hex, 16)) } catch { $null = $sb.Append('\u' + $hex) }
+                                $i += 4
+                            }
+                        }
+                        default { $null = $sb.Append($esc) }
+                    }
+                    $i++
+                }
+                elseif ($sc -eq '"') {
+                    $i++
+                    break
+                }
+                else {
+                    $null = $sb.Append($sc)
+                    $i++
+                }
+            }
+            $j = $i
+            while ($j -lt $len -and [char]::IsWhiteSpace($JsonText[$j])) { $j++ }
+            if ($j -lt $len -and $JsonText[$j] -eq ':' -and $stack.Count -gt 0 -and ($stack.Peek() -is [Collections.Generic.HashSet[string]])) {
+                $keyName = $sb.ToString()
+                if (-not $stack.Peek().Add($keyName)) {
+                    throw ("Duplicate JSON key: '{0}'" -f $keyName)
+                }
+            }
+        }
+        else {
+            $i++
+        }
+    }
+}
+
+function Emit-EarlyError {
+    param([Parameter(Mandatory = $true)][string]$Message, [string]$TaskDirShown = '')
+    $script:Errors.Add($Message)
+    if ($Json) {
+        Write-Output (([ordered]@{
+            ok       = $false
+            task_dir = $TaskDirShown
+            task_id  = $null
+            report   = $null
+            errors   = @($script:Errors)
+        }) | ConvertTo-Json -Depth 4 -Compress)
+    }
+    else {
+        Write-Host ("[FAIL] {0}" -f $Message)
+    }
+    exit 1
+}
+
+if ($PSCmdlet.ParameterSetName -eq 'Spec') {
+    $specDisplay = $SpecJson
+    try {
+        $specFull = Resolve-CallerPath -PathText $SpecJson
+        $specDisplay = $specFull
+        $specReparse = Find-ReparseAncestor -FullPath $specFull
+        if ($null -ne $specReparse) {
+            throw ("SpecJson path component is a reparse point (refused): '{0}'" -f $specReparse)
+        }
+        if (-not (Test-Path -LiteralPath $specFull -PathType Leaf)) {
+            throw ("SpecJson file not found: '{0}'" -f $specFull)
+        }
+        $specRawText = [IO.File]::ReadAllText($specFull, $script:Utf8NoBom)
+        Assert-JsonNoDuplicateKeys -JsonText $specRawText
+        $specObj = $specRawText | ConvertFrom-Json -ErrorAction Stop
+        if ($null -eq $specObj -or $specObj -isnot [pscustomobject]) {
+            throw 'SpecJson root value must be a JSON object.'
+        }
+        $specAliasMap = [Collections.Hashtable]::new([StringComparer]::Ordinal)
+        foreach ($pair in @(
+            @('TaskDir', 'TaskDir'), @('task_dir', 'TaskDir'),
+            @('ReportPath', 'ReportPath'), @('report_path', 'ReportPath'),
+            @('Notification', 'Notification'), @('notification', 'Notification'),
+            @('CheckAccept', 'CheckAccept'), @('check_accept', 'CheckAccept'),
+            @('LeadRecordedReply', 'LeadRecordedReply'), @('lead_recorded_reply', 'LeadRecordedReply'),
+            @('WriteOwnership', 'WriteOwnership'), @('write_ownership', 'WriteOwnership'),
+            @('DeliveryOutcome', 'DeliveryOutcome'), @('delivery_outcome', 'DeliveryOutcome'),
+            @('Json', 'Json'), @('json', 'Json')
+        )) {
+            $specAliasMap.Add($pair[0], $pair[1])
+        }
+        $specValues = [Collections.Hashtable]::new([StringComparer]::Ordinal)
+        foreach ($prop in $specObj.PSObject.Properties) {
+            if (-not $specAliasMap.ContainsKey($prop.Name)) {
+                throw ("Unknown SpecJson property: '{0}'" -f $prop.Name)
+            }
+            $canon = $specAliasMap[$prop.Name]
+            if ($specValues.ContainsKey($canon)) {
+                throw ("Duplicate SpecJson property alias for '{0}' ('{1}')" -f $canon, $prop.Name)
+            }
+            $specValues[$canon] = $prop.Value
+        }
+        $getSpecString = {
+            param([string]$Key, [bool]$Required)
+            if (-not $specValues.ContainsKey($Key) -or $null -eq $specValues[$Key]) {
+                if ($Required) { throw ("SpecJson missing required string property '{0}'" -f $Key) }
+                return ''
+            }
+            if ($specValues[$Key] -isnot [string]) {
+                throw ("SpecJson property '{0}' must be a string" -f $Key)
+            }
+            $str = [string]$specValues[$Key]
+            if ($Required -and [string]::IsNullOrWhiteSpace($str)) {
+                throw ("SpecJson property '{0}' must be a non-empty string" -f $Key)
+            }
+            return $str
+        }
+        $getSpecBool = {
+            param([string]$Key)
+            if (-not $specValues.ContainsKey($Key)) {
+                return $false
+            }
+            if ($null -eq $specValues[$Key] -or $specValues[$Key] -isnot [bool]) {
+                throw ("SpecJson property '{0}' must be a boolean (not null)" -f $Key)
+            }
+            return [bool]$specValues[$Key]
+        }
+        $specTaskDir = & $getSpecString 'TaskDir' $true
+        $specReportPath = & $getSpecString 'ReportPath' $false
+        $specNotification = & $getSpecString 'Notification' $false
+        $specWriteOwn = (& $getSpecString 'WriteOwnership' $false).ToLowerInvariant()
+        $specDelivOut = (& $getSpecString 'DeliveryOutcome' $false).ToLowerInvariant()
+        if ($specWriteOwn -cnotin @('', 'active', 'fenced', 'released', 'readonly')) {
+            throw ("Invalid SpecJson WriteOwnership '{0}'" -f $specWriteOwn)
+        }
+        if ($specDelivOut -cnotin @('', 'confirmed', 'not_delivered', 'unconfirmed')) {
+            throw ("Invalid SpecJson DeliveryOutcome '{0}'" -f $specDelivOut)
+        }
+        $specCheckAccept = & $getSpecBool 'CheckAccept'
+        $specLeadReply = & $getSpecBool 'LeadRecordedReply'
+        $specJsonFlag = & $getSpecBool 'Json'
+
+        $TaskDir = $specTaskDir
+        $ReportPath = $specReportPath
+        $Notification = $specNotification
+        $CheckAccept = [switch]$specCheckAccept
+        $LeadRecordedReply = [switch]$specLeadReply
+        $WriteOwnership = $specWriteOwn
+        $DeliveryOutcome = $specDelivOut
+        $Json = [switch]($Json.IsPresent -or $specJsonFlag)
+    }
+    catch {
+        Emit-EarlyError -Message ("Invalid -SpecJson: {0}" -f $_.Exception.Message) -TaskDirShown $specDisplay
+    }
+}
+
+$WriteOwnership = $WriteOwnership.ToLowerInvariant()
+$DeliveryOutcome = $DeliveryOutcome.ToLowerInvariant()
 
 $taskDirFull = (Resolve-CallerPath -PathText $TaskDir).TrimEnd('\', '/')
 $taskMdPath = Join-Path $taskDirFull 'task.md'
@@ -78,6 +292,16 @@ $reportEntryMap = @{}
 if ($reportExists) {
     $reportRaw = [IO.File]::ReadAllText($effectiveReportPath, $script:Utf8NoBom) -replace "`r`n", "`n"
     $reportLines = @($reportRaw -split "`n")
+    $firstNonEmpty = @($reportLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -First 1)
+    if ($firstNonEmpty.Count -gt 0 -and $firstNonEmpty[0] -match '^#\s+(\S+)\s*$') {
+        $reportTaskId = $Matches[1]
+        if ($null -ne $taskIdFromHeading -and $reportTaskId -cne $taskIdFromHeading) {
+            Add-Error ("report.md heading task ID '{0}' does not match task.md ID '{1}'" -f $reportTaskId, $taskIdFromHeading)
+        }
+    }
+    elseif ($null -ne $taskIdFromHeading) {
+        Add-Error ("report.md first non-empty line must match '# {0}'" -f $taskIdFromHeading)
+    }
     $entryIndices = @()
     for ($i = 0; $i -lt $reportLines.Count; $i++) {
         if ($reportLines[$i] -match '^##\s+A\d+\b') {
@@ -216,6 +440,10 @@ if ($CheckAccept) {
     if ($DeliveryOutcome -ne 'confirmed') {
         $shownDeliv = if ($DeliveryOutcome) { $DeliveryOutcome } else { '<empty>' }
         Add-Error ("Cannot accept attempt while delivery outcome is '{0}' (must be 'confirmed')" -f $shownDeliv)
+    }
+
+    if ($WriteOwnership -ceq 'released' -and $null -eq $taskAttempt) {
+        Add-Error "Cannot accept write attempt: task.md missing active '- attempt: A<n>' line"
     }
 
     if ($LeadRecordedReply) {

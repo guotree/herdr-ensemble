@@ -2,7 +2,9 @@
 
 Copy the sections you use to `~/.config/herdr-ensemble/voices.local.md`. Keep private account details local and credentials in the CLI's credential store. Replace placeholders with locally verified values. Use any subset of the four sections below.
 
-**Enable fixed-assignment policy checks.** Add the host instruction from the README's Personal delegation rules to each lead host so it checks these policies before every hc delegation, including pinned models.
+**Enable fixed-assignment policy checks.** Add the instruction below to each lead host's user instructions so it checks these policies before every hc delegation, including pinned models:
+
+> Before delegating through hc, use hc-voices to check local policies even for a named model, team, template or existing session (if unavailable, read `Policies` and applicable `Presets` notes in `~/.config/herdr-ensemble/voices.local.md`). Apply all matching limits, pause if unverifiable, resolve effective CLI/provider/model/tier/tools and obtain required consent. Single-use approval covers one task send for one worker; track remaining consent per worker, recheck on retries/fallbacks/escalations/follow-ups, reconcile remaining uses against explicit consent and private history after changes or recovery, pause restricted use if delivery or remaining count is uncertain, and keep private bindings and approvals on the host.
 
 ## Policies
 
@@ -30,12 +32,12 @@ Optional ranking preferences (soft defaults when several eligible choices qualif
 
 ## Presets
 
-Map reusable roles or aliases directly to a verified configuration or `hc template <name>`. Add a `Team` column (or `team/role` prefix) only if you maintain multiple teams.
+Map reusable roles or aliases directly to a verified configuration or a native template from `hc templates`. Add a `Team` column (or `team/role` prefix) only if you maintain multiple teams.
 
 | Preset | Configuration or native template | Tools and conditions | Fallback or notes |
 | --- | --- | --- | --- |
 | scout | pi / <provider> / <id> / <tier> | read tools only | low-cost lookup or prompt drafting |
-| reviewer | hc template <name> | <verified isolation> | <fallback preset or constraints> |
+| reviewer | `hc templates`: <name> | <verified isolation> | <fallback preset or constraints> |
 
 ## Knowledge
 

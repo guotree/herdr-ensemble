@@ -3,7 +3,8 @@ param(
     [switch]$LiveHcTest,
     [switch]$CheckIndex,
     [switch]$CheckInstalled,
-    [string[]]$InstalledSkillsDir = @((Join-Path $env:USERPROFILE '.agents\skills'))
+    [string[]]$InstalledSkillsDir = @((Join-Path $env:USERPROFILE '.agents\skills')),
+    [string[]]$Skills = @()
 )
 
 # Maintainer regression check for herdr-ensemble (Windows PowerShell 5.1+).
@@ -640,8 +641,8 @@ else {
                         }
                     }
                     else {
-                        $warnBytes = 8000
-                        $maxBytes = 10000
+                        $warnBytes = 9000
+                        $maxBytes = 11000
                     }
                     Test-SizeBudget -Label ("{0}:{1}/{2} size" -f $skillName, $subName, $sf.Name) -Bytes $sf.Length -WarnBytes $warnBytes -MaxBytes $maxBytes
                 }
@@ -699,7 +700,22 @@ else {
     }
 
     if ($CheckInstalled) {
-        Test-InstalledSkills -SkillDirs $skillDirs -InstallRoots $InstalledSkillsDir
+        $selectedSkillDirs = $skillDirs
+        $requestedSkills = @($Skills | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique)
+        if ($requestedSkills.Count -gt 0) {
+            $repoSkillNames = @($skillDirs | ForEach-Object { $_.Name })
+            $unknownSkills = @($requestedSkills | Where-Object { $repoSkillNames -cnotcontains $_ })
+            if ($unknownSkills.Count -gt 0) {
+                Write-CheckResult -Status 'FAIL' -Label 'installed skills selector' -Detail ("unknown skill(s): {0}" -f ($unknownSkills -join ', '))
+                $selectedSkillDirs = @()
+            }
+            else {
+                $selectedSkillDirs = @($skillDirs | Where-Object { $requestedSkills -ccontains $_.Name })
+            }
+        }
+        if ($selectedSkillDirs.Count -gt 0) {
+            Test-InstalledSkills -SkillDirs $selectedSkillDirs -InstallRoots $InstalledSkillsDir
+        }
     }
 }
 

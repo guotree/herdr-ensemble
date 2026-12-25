@@ -154,6 +154,22 @@ try {
     $resHidden = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpInstalled)
     Assert-Case -Name 'hidden extra file drift (-CheckInstalled)' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] installed skills:.*\.hidden\.txt' -Result $resHidden
 
+    # 7b. Subset install verification (-CheckInstalled -Skills)
+    $tmpPartial = Join-Path $tmpBase 'installed-partial'
+    New-Item -ItemType Directory -Path $tmpPartial -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $tmpRepo 'skills\hc-baton') -Destination $tmpPartial -Recurse
+    Copy-Item -LiteralPath (Join-Path $tmpRepo 'skills\hc-score') -Destination $tmpPartial -Recurse
+    $resSubOk = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpPartial, '-Skills', 'hc-baton,hc-score')
+    Assert-Case -Name 'subset install match (-CheckInstalled -Skills)' -ExpectedCode 0 -ExpectedPattern '\[PASS\] installed skills:.*2 skill\(s\)' -Result $resSubOk
+
+    $partialBaton = Join-Path $tmpPartial 'hc-baton\SKILL.md'
+    [IO.File]::WriteAllText($partialBaton, ([IO.File]::ReadAllText($partialBaton, [Text.Encoding]::UTF8) + ' '), $utf8NoBom)
+    $resSubDrift = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpPartial, '-Skills', 'hc-baton,hc-score')
+    Assert-Case -Name 'subset install drift (-CheckInstalled -Skills)' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] installed skills:.*hc-baton/SKILL\.md' -Result $resSubDrift
+
+    $resSubUnknown = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpPartial, '-Skills', 'hc-unknown')
+    Assert-Case -Name 'subset unknown skill (-CheckInstalled -Skills)' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] installed skills selector:.*hc-unknown' -Result $resSubUnknown
+
     # 8. Single-heading doc partial prefix anchor must FAIL (HashSet unrolling guard)
     $oneHeadDoc = Join-Path $tmpRepo 'docs\single-heading.md'
     [IO.File]::WriteAllText($oneHeadDoc, "# Foo`n`n[prefix](#fo)`n", $utf8NoBom)

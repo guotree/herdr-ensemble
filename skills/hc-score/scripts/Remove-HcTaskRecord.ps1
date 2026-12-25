@@ -1,15 +1,16 @@
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Direct')]
 param(
-    [Parameter(Mandatory = $true)][string]$TaskDir,
-    [Parameter(Mandatory = $true)][ValidateSet('active', 'fenced', 'released', 'readonly')][string]$WriteOwnership,
-    [Parameter(Mandatory = $true)][ValidateSet('pending', 'accepted', 'reopened')][string]$Acceptance,
-    [switch]$ArtifactsCollected,
-    [switch]$HasLiveTerminal,
-    [switch]$HasActiveDependents,
-    [switch]$UserTakeover,
-    [switch]$Interrupted,
-    [string]$RecordOutputPath = '',
-    [string[]]$ExtraOwnedPaths = @(),
+    [Parameter(ParameterSetName = 'Direct', Mandatory = $true)][string]$TaskDir,
+    [Parameter(ParameterSetName = 'Direct', Mandatory = $true)][ValidateSet('active', 'fenced', 'released', 'readonly')][string]$WriteOwnership,
+    [Parameter(ParameterSetName = 'Direct', Mandatory = $true)][ValidateSet('pending', 'accepted', 'reopened')][string]$Acceptance,
+    [Parameter(ParameterSetName = 'Direct')][switch]$ArtifactsCollected,
+    [Parameter(ParameterSetName = 'Direct')][switch]$HasLiveTerminal,
+    [Parameter(ParameterSetName = 'Direct')][switch]$HasActiveDependents,
+    [Parameter(ParameterSetName = 'Direct')][switch]$UserTakeover,
+    [Parameter(ParameterSetName = 'Direct')][switch]$Interrupted,
+    [Parameter(ParameterSetName = 'Direct')][string]$RecordOutputPath = '',
+    [Parameter(ParameterSetName = 'Direct')][string[]]$ExtraOwnedPaths = @(),
+    [Parameter(ParameterSetName = 'Spec', Mandatory = $true)][string]$SpecJson,
     [switch]$WhatIfRun,
     [switch]$Json
 )
@@ -82,7 +83,7 @@ function Write-RecordLog {
         [Parameter(Mandatory = $true)][string]$ResolvedTaskDir,
         [Parameter(Mandatory = $true)][string]$Summary
     )
-    if ([string]::IsNullOrWhiteSpace($LogPath)) { return }
+    if ($WhatIfRun -or [string]::IsNullOrWhiteSpace($LogPath)) { return }
     $lines = [Collections.Generic.List[string]]::new()
     $lines.Add(("## Cleanup record ({0}) {1}" -f (Get-Date -Format 'yyyy-MM-ddTHH:mm:ssK'), $ResolvedTaskDir))
     $lines.Add(("- summary: {0}" -f $Summary))
@@ -171,6 +172,216 @@ function Test-ValidOwnedRelPath {
     }
     return $norm
 }
+
+function Assert-JsonNoDuplicateKeys {
+    param([Parameter(Mandatory = $true)][string]$JsonText)
+    $len = $JsonText.Length
+    $i = 0
+    $stack = [Collections.Generic.Stack[object]]::new()
+    while ($i -lt $len) {
+        $ch = $JsonText[$i]
+        if ($ch -eq '{') {
+            $stack.Push([Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal))
+            $i++
+        }
+        elseif ($ch -eq '}') {
+            if ($stack.Count -gt 0) { $null = $stack.Pop() }
+            $i++
+        }
+        elseif ($ch -eq '[') {
+            $stack.Push('array')
+            $i++
+        }
+        elseif ($ch -eq ']') {
+            if ($stack.Count -gt 0) { $null = $stack.Pop() }
+            $i++
+        }
+        elseif ($ch -eq '"') {
+            $i++
+            $sb = [Text.StringBuilder]::new()
+            while ($i -lt $len) {
+                $sc = $JsonText[$i]
+                if ($sc -eq '\') {
+                    $i++
+                    if ($i -ge $len) { break }
+                    $esc = $JsonText[$i]
+                    switch ($esc) {
+                        '"'  { $null = $sb.Append('"') }
+                        '\'  { $null = $sb.Append('\') }
+                        '/'  { $null = $sb.Append('/') }
+                        'b'  { $null = $sb.Append([char]8) }
+                        'f'  { $null = $sb.Append([char]12) }
+                        'n'  { $null = $sb.Append([char]10) }
+                        'r'  { $null = $sb.Append([char]13) }
+                        't'  { $null = $sb.Append([char]9) }
+                        'u'  {
+                            if ($i + 4 -lt $len) {
+                                $hex = $JsonText.Substring($i + 1, 4)
+                                try { $null = $sb.Append([char][Convert]::ToInt32($hex, 16)) } catch { $null = $sb.Append('\u' + $hex) }
+                                $i += 4
+                            }
+                        }
+                        default { $null = $sb.Append($esc) }
+                    }
+                    $i++
+                }
+                elseif ($sc -eq '"') {
+                    $i++
+                    break
+                }
+                else {
+                    $null = $sb.Append($sc)
+                    $i++
+                }
+            }
+            $j = $i
+            while ($j -lt $len -and [char]::IsWhiteSpace($JsonText[$j])) { $j++ }
+            if ($j -lt $len -and $JsonText[$j] -eq ':' -and $stack.Count -gt 0 -and ($stack.Peek() -is [Collections.Generic.HashSet[string]])) {
+                $keyName = $sb.ToString()
+                if (-not $stack.Peek().Add($keyName)) {
+                    throw ("Duplicate JSON key: '{0}'" -f $keyName)
+                }
+            }
+        }
+        else {
+            $i++
+        }
+    }
+}
+
+if ($PSCmdlet.ParameterSetName -eq 'Spec') {
+    $specDisplay = $SpecJson
+    try {
+        $specFull = Resolve-CallerPath -PathText $SpecJson
+        $specDisplay = $specFull
+        $specReparse = Find-ReparseAncestor -FullPath $specFull
+        if ($null -ne $specReparse) {
+            throw ("SpecJson path component is a reparse point (refused): '{0}'" -f $specReparse)
+        }
+        if (-not (Test-Path -LiteralPath $specFull -PathType Leaf)) {
+            throw ("SpecJson file not found: '{0}'" -f $specFull)
+        }
+        $specRawText = [IO.File]::ReadAllText($specFull, $script:Utf8NoBom)
+        Assert-JsonNoDuplicateKeys -JsonText $specRawText
+        $specObj = $specRawText | ConvertFrom-Json -ErrorAction Stop
+        if ($null -eq $specObj -or $specObj -isnot [pscustomobject]) {
+            throw 'SpecJson root value must be a JSON object.'
+        }
+        $specAliasMap = [Collections.Hashtable]::new([StringComparer]::Ordinal)
+        foreach ($pair in @(
+            @('TaskDir', 'TaskDir'), @('task_dir', 'TaskDir'),
+            @('WriteOwnership', 'WriteOwnership'), @('write_ownership', 'WriteOwnership'),
+            @('Acceptance', 'Acceptance'), @('acceptance', 'Acceptance'),
+            @('ArtifactsCollected', 'ArtifactsCollected'), @('artifacts_collected', 'ArtifactsCollected'),
+            @('HasLiveTerminal', 'HasLiveTerminal'), @('has_live_terminal', 'HasLiveTerminal'),
+            @('HasActiveDependents', 'HasActiveDependents'), @('has_active_dependents', 'HasActiveDependents'),
+            @('UserTakeover', 'UserTakeover'), @('user_takeover', 'UserTakeover'),
+            @('Interrupted', 'Interrupted'), @('interrupted', 'Interrupted'),
+            @('RecordOutputPath', 'RecordOutputPath'), @('record_output_path', 'RecordOutputPath'),
+            @('ExtraOwnedPaths', 'ExtraOwnedPaths'), @('extra_owned_paths', 'ExtraOwnedPaths'),
+            @('WhatIfRun', 'WhatIfRun'), @('what_if_run', 'WhatIfRun'),
+            @('Json', 'Json'), @('json', 'Json')
+        )) {
+            $specAliasMap.Add($pair[0], $pair[1])
+        }
+        $specValues = [Collections.Hashtable]::new([StringComparer]::Ordinal)
+        foreach ($prop in $specObj.PSObject.Properties) {
+            if (-not $specAliasMap.ContainsKey($prop.Name)) {
+                throw ("Unknown SpecJson property: '{0}'" -f $prop.Name)
+            }
+            $canon = $specAliasMap[$prop.Name]
+            if ($specValues.ContainsKey($canon)) {
+                throw ("Duplicate SpecJson property alias for '{0}' ('{1}')" -f $canon, $prop.Name)
+            }
+            $specValues[$canon] = $prop.Value
+        }
+        $getSpecString = {
+            param([string]$Key, [bool]$Required)
+            if (-not $specValues.ContainsKey($Key) -or $null -eq $specValues[$Key]) {
+                if ($Required) { throw ("SpecJson missing required string property '{0}'" -f $Key) }
+                return ''
+            }
+            if ($specValues[$Key] -isnot [string]) {
+                throw ("SpecJson property '{0}' must be a string" -f $Key)
+            }
+            $str = [string]$specValues[$Key]
+            if ($Required -and [string]::IsNullOrWhiteSpace($str)) {
+                throw ("SpecJson property '{0}' must be a non-empty string" -f $Key)
+            }
+            return $str
+        }
+        $getSpecStringArray = {
+            param([string]$Key)
+            if (-not $specValues.ContainsKey($Key) -or $null -eq $specValues[$Key]) {
+                return @()
+            }
+            $rawVal = $specValues[$Key]
+            if ($rawVal -is [string]) {
+                if ([string]::IsNullOrWhiteSpace($rawVal)) { return @() }
+                return @($rawVal)
+            }
+            if ($rawVal -is [System.Collections.IEnumerable]) {
+                $items = [Collections.Generic.List[string]]::new()
+                foreach ($el in $rawVal) {
+                    if ($null -eq $el -or $el -isnot [string]) {
+                        throw ("SpecJson property '{0}' must contain only strings" -f $Key)
+                    }
+                    $items.Add([string]$el)
+                }
+                return @($items)
+            }
+            throw ("SpecJson property '{0}' must be a string array or string" -f $Key)
+        }
+        $getSpecBool = {
+            param([string]$Key)
+            if (-not $specValues.ContainsKey($Key)) {
+                return $false
+            }
+            if ($null -eq $specValues[$Key] -or $specValues[$Key] -isnot [bool]) {
+                throw ("SpecJson property '{0}' must be a boolean (not null)" -f $Key)
+            }
+            return [bool]$specValues[$Key]
+        }
+        $specTaskDir = & $getSpecString 'TaskDir' $true
+        $specWriteOwnership = & $getSpecString 'WriteOwnership' $true
+        $specAcceptance = & $getSpecString 'Acceptance' $true
+        if ($specWriteOwnership -cnotin @('active', 'fenced', 'released', 'readonly')) {
+            throw ("Invalid SpecJson WriteOwnership '{0}'" -f $specWriteOwnership)
+        }
+        if ($specAcceptance -cnotin @('pending', 'accepted', 'reopened')) {
+            throw ("Invalid SpecJson Acceptance '{0}'" -f $specAcceptance)
+        }
+        $specRecordOutputPath = & $getSpecString 'RecordOutputPath' $false
+        $specExtraOwnedPaths = @(& $getSpecStringArray 'ExtraOwnedPaths')
+        $specArtifactsCollected = & $getSpecBool 'ArtifactsCollected'
+        $specHasLiveTerminal = & $getSpecBool 'HasLiveTerminal'
+        $specHasActiveDependents = & $getSpecBool 'HasActiveDependents'
+        $specUserTakeover = & $getSpecBool 'UserTakeover'
+        $specInterrupted = & $getSpecBool 'Interrupted'
+        $specWhatIfRun = & $getSpecBool 'WhatIfRun'
+        $specJsonFlag = & $getSpecBool 'Json'
+
+        $TaskDir = $specTaskDir
+        $WriteOwnership = $specWriteOwnership
+        $Acceptance = $specAcceptance
+        $RecordOutputPath = $specRecordOutputPath
+        $ExtraOwnedPaths = $specExtraOwnedPaths
+        $ArtifactsCollected = [switch]$specArtifactsCollected
+        $HasLiveTerminal = [switch]$specHasLiveTerminal
+        $HasActiveDependents = [switch]$specHasActiveDependents
+        $UserTakeover = [switch]$specUserTakeover
+        $Interrupted = [switch]$specInterrupted
+        $WhatIfRun = [switch]($WhatIfRun.IsPresent -or $specWhatIfRun)
+        $Json = [switch]($Json.IsPresent -or $specJsonFlag)
+    }
+    catch {
+        Add-Outcome -Path $specDisplay -Status 'skipped/retained' -Reason $_.Exception.Message
+        Emit-Result -ExitCode 1 -Summary ("Refused: invalid -SpecJson ({0})" -f $_.Exception.Message) -ResolvedTaskDir $specDisplay
+    }
+}
+
+$WriteOwnership = $WriteOwnership.ToLowerInvariant()
+$Acceptance = $Acceptance.ToLowerInvariant()
 
 # 1. Hard safety refusals
 $taskDirFull = (Resolve-CallerPath -PathText $TaskDir).TrimEnd('\', '/')
@@ -275,6 +486,17 @@ if ($schemaVer -ne 1 -or -not $manifestDir.Equals($taskDirFull, [StringCompariso
     Emit-Result -ExitCode 2 -Summary 'Skipped cleanup: manifest schema or task_dir mismatch' -ResolvedTaskDir $taskDirFull
 }
 
+# 4b. Block parent cleanup while child tasks remain under tasks/
+$tasksChildDir = Join-Path $taskDirFull 'tasks'
+if ((Test-Path -LiteralPath $tasksChildDir -PathType Container) -and -not (Test-IsReparsePoint -FullPath $tasksChildDir)) {
+    $childEntries = @([IO.Directory]::GetFileSystemEntries($tasksChildDir))
+    if ($childEntries.Count -gt 0) {
+        Add-Outcome -Path 'tasks' -Status 'skipped/retained' -Reason 'uncleaned child tasks present'
+        try { Write-RecordLog -LogPath $recordLogFull -ResolvedTaskDir $taskDirFull -Summary 'skipped: uncleaned child tasks present' } catch { }
+        Emit-Result -ExitCode 2 -Summary 'Skipped cleanup: uncleaned child tasks present under tasks/' -ResolvedTaskDir $taskDirFull
+    }
+}
+
 # 5. Build validated owned relative path set
 $ownedSet = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $rawOwned = @()
@@ -350,6 +572,7 @@ if (-not $WhatIfRun -and $recordLogFull) {
 }
 
 # Delete owned files / unlink owned reparse points one by one after re-verification (manifest.json LAST)
+$plannedDeleted = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $manifestEntry = $null
 $sortedEntries = @($entries | Sort-Object RelPath)
 foreach ($e in $sortedEntries) {
@@ -380,12 +603,14 @@ foreach ($e in $sortedEntries) {
                 [IO.File]::Delete($e.FullPath)
             }
         }
+        $null = $plannedDeleted.Add([IO.Path]::GetFullPath($e.FullPath))
         Add-Outcome -Path $e.RelPath -Status $delStatus -Reason $(if ($WhatIfRun) { 'would unlink owned reparse point' } else { 'unlinked owned reparse point' })
     }
     else {
         if (-not $WhatIfRun) {
             [IO.File]::Delete($e.FullPath)
         }
+        $null = $plannedDeleted.Add([IO.Path]::GetFullPath($e.FullPath))
         Add-Outcome -Path $e.RelPath -Status $delStatus -Reason $(if ($WhatIfRun) { 'would delete owned file' } else { 'owned disposable file' })
     }
 }
@@ -407,6 +632,7 @@ if ($null -ne $manifestEntry -and (Test-Path -LiteralPath $manifestEntry.FullPat
         if (-not $WhatIfRun) {
             [IO.File]::Delete($manifestEntry.FullPath)
         }
+        $null = $plannedDeleted.Add([IO.Path]::GetFullPath($manifestEntry.FullPath))
         Add-Outcome -Path $manifestEntry.RelPath -Status $delStatus -Reason $(if ($WhatIfRun) { 'would delete owned file (last)' } else { 'owned disposable file (last)' })
     }
 }
@@ -425,11 +651,14 @@ foreach ($d in $dirsToPrune) {
         Add-Outcome -Path $displayPath -Status 'skipped/retained' -Reason 'unowned directory'
         continue
     }
-    $remaining = @([IO.Directory]::GetFileSystemEntries($d))
+    $remaining = @([IO.Directory]::GetFileSystemEntries($d) | Where-Object {
+        -not $WhatIfRun -or -not $plannedDeleted.Contains([IO.Path]::GetFullPath($_))
+    })
     if ($remaining.Count -eq 0) {
         if (-not $WhatIfRun) {
             [IO.Directory]::Delete($d, $false)
         }
+        $null = $plannedDeleted.Add([IO.Path]::GetFullPath($d))
         Add-Outcome -Path $displayPath -Status $dirDelStatus -Reason $(if ($WhatIfRun) { 'would prune empty owned dir' } else { 'empty owned dir' })
     }
     else {

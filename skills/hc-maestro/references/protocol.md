@@ -15,7 +15,7 @@ For two consecutive failures on one step, repeated drift or a newly discovered c
 
 ## Continue or replace
 
-Use `hc-score` recovery after interruption and before any change of writer. Continue the same `task.md` and append to the same `report.md` (when replacing a `fenced` attempt, assign a separate writer-owned report path, e.g., `reports/A2.md`, so the `fenced` writer cannot race writes). A new executor starts a new attempt at `#1` and keeps the current revision unless the assignment changes. Retain prior attempt evidence, kept/reverted edits and failed approaches. Apply `hc-score`'s write-ownership rules before reassignment or takeover (`released` to reuse the same checkout, or isolated Git worktree / recorded user risk exception when `fenced`; never accept `fenced`). Release disposable terminals and recheck effective configuration and consent before any send.
+Use `hc-score` recovery after interruption and before any change of writer. Continue the same `task.md` and append to the same `report.md` (when replacing a `fenced` attempt, update `task.md`'s active `attempt` and mapped report path, e.g., `reports/A2.md`, before dispatch so the `fenced` writer cannot race writes). A new executor starts a new attempt at `#1` and keeps the current revision unless the assignment changes. Retain prior attempt evidence, kept/reverted edits and failed approaches. Apply `hc-score`'s write-ownership rules before reassignment or takeover (`released` to reuse the same checkout, or isolated Git worktree / recorded user risk exception when `fenced`; never accept `fenced`). Release disposable terminals and recheck effective configuration and consent before any send.
 
 | Condition | Lead action |
 | --- | --- |

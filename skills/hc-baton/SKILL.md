@@ -38,7 +38,7 @@ Run `hc wait <t>`; use `--children any|all` only when attached terminals match t
 Before any follow-up, confirm no unresolved delivery and check `hc get <t>` (`status.state`) and prompt:
 
 - `idle` at prompt → `hc send --if idle <t> '<message>'`.
-- `done` at prompt → `hc send <t> '<message>'` on hc 0.1.23 (herdr-core#154); confirm correlated turn/reply/report.
+- `done` at prompt → use `--if done` if `hc send --help` supports it; on `hc 0.1.23` (#154), recheck prompt and run `hc send <t> '<message>'`, confirming reply (else pause/replace).
 - `working` → wait or `hc interrupt <t>` and recheck. Never force past user prompts.
 - Label sends `confirmed`/`not_delivered`/`unconfirmed`. Rejected sends (`status_mismatch`/blocked send) are `not_delivered`; `started: null`/timeout/`first_message.sent: false` are `unconfirmed` (never blindly resend). See [recovery matrix](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix) for the full signal-to-outcome table.
 

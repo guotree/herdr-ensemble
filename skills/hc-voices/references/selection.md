@@ -1,8 +1,8 @@
 # Resolve a preset or execution choice
 
-Use the [entry's policy rules](../SKILL.md#apply-resource-policies-first) throughout, including fixed assignments, fallbacks and escalations. A harness supplies tools and isolation. A preset maps a role or alias directly to a harness, model, tier and tool conditions (or an `hc template`).
+Use the [entry's policy rules](../SKILL.md#apply-resource-policies-first) throughout, including fixed assignments, fallbacks and escalations. A harness supplies tools and isolation. A preset maps a role or alias directly to a harness, model, tier and tool conditions (or a native template from `hc templates`).
 
-For a fully fixed assignment, stop after verifying Policies, matched Presets notes, any `Knowledge` references cited by those Presets, and actual `hc template` settings (verifying tier, tool, extension, plugin, agent and isolation constraints before sending; stop on `null`, unverified or provisional tiers); skip Inventory and candidate ranking.
+For a fully fixed assignment, stop after verifying Policies, matched Presets notes, any `Knowledge` references cited by those Presets, and actual `hc templates` settings (verifying tier, tool, extension, plugin, agent and isolation constraints before sending; stop on `null`, unverified or provisional tiers); skip Inventory and candidate ranking.
 
 ## Resolve bindings
 
@@ -17,3 +17,9 @@ For a fully fixed assignment, stop after verifying Policies, matched Presets not
 3. Source all resources, capability evidence, ranking preferences and presets from `voices.local.md` (`Inventory`, `Presets`, `Knowledge`) and the active environment (consult `hc-baton` when installed for CLI flags and sandbox verification); treat an unavailable mandatory capability as a selection conflict. With sparse, stale or missing `voices.local.md`, inspect installed local CLIs or ask the user instead of assuming built-in presets or inventing IDs, tiers or prices; flag every provisional or unverified field. Never borrow private bindings from another profile or example. Start at a lower supported tier when local evidence permits, escalate only on runtime evidence after rechecking policies and authorization, and record model behavior separately from harness or configuration issues.
 4. Inspect effective `hc templates` settings before use. Recheck provider, model ID, tier, tools, template defaults and applicable policies together. Surface conflicts with pins and limits, give feasible alternatives and ask only about decisions outside delegated authority.
 5. On **escalation** (upgrading tier, model or CLI after runtime failure or a newly discovered capability gap), preserve any user pins not released for replacement, re-evaluate all policies against the new configuration and obtain fresh consent before dispatch.
+
+## Consent accounting and provenance
+
+- **One invocation** means one authorized task send/turn per worker: launch with a task consumes 1; empty boot consumes 0 until the first task send; each follow-up or retry consumes another unless multi-turn scope was explicitly authorized.
+- **Reserve and settle:** reserve before acting; `confirmed` delivery consumes 1; proven `not_delivered` (rejected send exit `9`/`10`/`11`, nothing typed) releases the reservation; `unconfirmed` holds the reservation paused across recovery until reconciled against host-private invocation history.
+- **Host-private provenance:** store model-family provenance outside shared `.hc/` (in host-private session state or a local private ledger), keyed by `<task-id>/<attempt>/<entry>` or terminal review ID (including terminal-only replies). If lost on recovery and independence cannot be verified, pause the affected review or arbitration instead of assuming independence.

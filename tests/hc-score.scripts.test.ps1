@@ -1,4 +1,4 @@
-# Automated tests for skills/hc-score/scripts/*.ps1 (Windows PowerShell 5.1+).
+﻿# Automated tests for skills/hc-score/scripts/*.ps1 (Windows PowerShell 5.1+).
 # Covers New-HcTask (including H4), Test-HcTaskState, and Remove-HcTaskRecord (H5-H10).
 
 Set-StrictMode -Version Latest
@@ -701,6 +701,418 @@ try {
         (Test-Path -LiteralPath $h15.baseline_json) -and
         (Test-Path -LiteralPath $h15.manifest_json)
     ) -Detail $rH15.Output
+
+    # T16: New-HcTask.ps1 -SpecJson via powershell -NoProfile -File
+    $specWs = Join-Path $tmpBase 'spec-new-ws'
+    New-Item -ItemType Directory -Path $specWs -Force | Out-Null
+    Write-Utf8Lf -Path (Join-Path $specWs 'a.txt') -Content "alpha`n"
+    Write-Utf8Lf -Path (Join-Path $specWs 'b.txt') -Content "beta`n"
+    Write-Utf8Lf -Path (Join-Path $specWs 'keep1.txt') -Content "k1`n"
+    Write-Utf8Lf -Path (Join-Path $specWs 'keep2.txt') -Content "k2`n"
+    $specDir = Join-Path $tmpBase 'specs'
+    New-Item -ItemType Directory -Path $specDir -Force | Out-Null
+
+    $snakeGoal = '实现 "引号" 和 ''单引号'' 的检查'
+    $snakeConstraints = '保持只读，不修改 keep1/keep2。'
+    $newSnakePath = Join-Path $specDir 'new-snake.json'
+    Write-Utf8Lf -Path $newSnakePath -Content (([ordered]@{
+        workspace_root  = $specWs
+        slug            = 'spec-snake'
+        goal            = $snakeGoal
+        constraints     = $snakeConstraints
+        allowed_paths   = @('a.txt', 'b.txt')
+        protected_paths = @('keep1.txt', 'keep2.txt')
+    }) | ConvertTo-Json -Depth 4)
+    $rNewSnake = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $newSnakePath, '-Json')
+    $snakeJson = if ($rNewSnake.Code -eq 0) { $rNewSnake.Output.Trim() | ConvertFrom-Json } else { $null }
+    $snakeBase = if ($null -ne $snakeJson) { [IO.File]::ReadAllText($snakeJson.baseline_json, $utf8NoBom) | ConvertFrom-Json } else { $null }
+    $snakeTaskMd = if ($null -ne $snakeJson) { [IO.File]::ReadAllText($snakeJson.task_md, $utf8NoBom) } else { '' }
+    $allFourHashed = $false
+    if ($null -ne $snakeBase) {
+        $allRecs = @($snakeBase.paths)
+        $names = @($allRecs | ForEach-Object { [string]$_.path })
+        $allFourHashed = (
+            ($names -contains 'a.txt') -and ($names -contains 'b.txt') -and
+            ($names -contains 'keep1.txt') -and ($names -contains 'keep2.txt') -and
+            (@($allRecs | Where-Object { [string]::IsNullOrWhiteSpace([string]$_.sha256) }).Count -eq 0)
+        )
+    }
+    Assert-True -Name 'T16 New-HcTask -SpecJson (snake_case) hashes all 4 array paths and preserves quotes/Unicode' -Condition (
+        ($rNewSnake.Code -eq 0) -and $allFourHashed -and
+        ($snakeTaskMd.Contains($snakeGoal)) -and ($snakeTaskMd.Contains($snakeConstraints))
+    ) -Detail $rNewSnake.Output
+
+    $newPascalPath = Join-Path $specDir 'new-pascal.json'
+    Write-Utf8Lf -Path $newPascalPath -Content (([ordered]@{
+        WorkspaceRoot    = $specWs
+        Slug             = 'spec-pascal'
+        Goal             = 'Coordinating task via PascalCase spec'
+        CoordinatingOnly = $true
+        Json             = $true
+    }) | ConvertTo-Json -Depth 4)
+    $rNewPascal = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $newPascalPath)
+    $pascalJson = if ($rNewPascal.Code -eq 0) { $rNewPascal.Output.Trim() | ConvertFrom-Json } else { $null }
+    $pascalTaskMd = if ($null -ne $pascalJson) { [IO.File]::ReadAllText($pascalJson.task_md, $utf8NoBom) } else { '' }
+    Assert-True -Name 'T16 New-HcTask -SpecJson (PascalCase) honors CoordinatingOnly and embedded Json=true' -Condition (
+        ($rNewPascal.Code -eq 0) -and ($null -ne $pascalJson) -and ($pascalTaskMd -notmatch '(?m)^-\s+attempt:')
+    ) -Detail $rNewPascal.Output
+
+    $badUnknownPath = Join-Path $specDir 'new-bad-unknown.json'
+    Write-Utf8Lf -Path $badUnknownPath -Content (([ordered]@{
+        workspace_root = $specWs; slug = 'bad'; goal = 'bad'; protected_path = 'keep1.txt'
+    }) | ConvertTo-Json)
+    $badDupPath = Join-Path $specDir 'new-bad-dup.json'
+    Write-Utf8Lf -Path $badDupPath -Content (([ordered]@{
+        workspace_root = $specWs; WorkspaceRoot = $specWs; slug = 'bad'; goal = 'bad'
+    }) | ConvertTo-Json)
+    $badMissingGoalPath = Join-Path $specDir 'new-bad-nogoal.json'
+    Write-Utf8Lf -Path $badMissingGoalPath -Content (([ordered]@{
+        workspace_root = $specWs; slug = 'bad'
+    }) | ConvertTo-Json)
+    $missingSpecPath = Join-Path $specDir 'does-not-exist.json'
+    $rBadUnk = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $badUnknownPath)
+    $rBadDup = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $badDupPath)
+    $rBadNoGoal = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $badMissingGoalPath)
+    $rBadMiss = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $missingSpecPath)
+    Assert-True -Name 'T16 New-HcTask -SpecJson rejects unknown key, duplicate alias, missing Goal, and missing file' -Condition (
+        ($rBadUnk.Code -ne 0 -and $rBadUnk.Output -match 'Unknown') -and
+        ($rBadDup.Code -ne 0 -and $rBadDup.Output -match 'Duplicate') -and
+        ($rBadNoGoal.Code -ne 0 -and $rBadNoGoal.Output -match 'Goal') -and
+        ($rBadMiss.Code -ne 0 -and $rBadMiss.Output -match 'not found')
+    ) -Detail "unk=$($rBadUnk.Code) dup=$($rBadDup.Code) nogoal=$($rBadNoGoal.Code) miss=$($rBadMiss.Code)"
+
+    # T17: Remove-HcTaskRecord.ps1 -SpecJson via powershell -NoProfile -File
+    $h17 = New-CleanTestTask -Workspace $cleanWs -Id '20261225080000-h17'
+    $h17Report = Join-Path $h17.task_dir 'report.md'
+    $h17Notes = Join-Path $h17.task_dir 'notes.txt'
+    $h17Unowned = Join-Path $h17.task_dir 'keep-unowned.txt'
+    Write-Utf8Lf -Path $h17Report -Content "report`n"
+    Write-Utf8Lf -Path $h17Notes -Content "notes`n"
+    Write-Utf8Lf -Path $h17Unowned -Content "keep`n"
+    $h17Log = Join-Path $tmpBase 'h17-cleanup.log'
+    $rmSpecPath = Join-Path $specDir 'rm-snake.json'
+    Write-Utf8Lf -Path $rmSpecPath -Content (([ordered]@{
+        task_dir            = $h17.task_dir
+        write_ownership     = 'released'
+        acceptance          = 'accepted'
+        artifacts_collected = $true
+        extra_owned_paths   = @('report.md', 'notes.txt')
+        record_output_path  = $h17Log
+    }) | ConvertTo-Json -Depth 4)
+
+    $rRmPreview = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', $rmSpecPath, '-WhatIfRun', '-Json')
+    $previewJson = if ($rRmPreview.Code -eq 0) { $rRmPreview.Output.Trim() | ConvertFrom-Json } else { $null }
+    $previewPaths = if ($null -ne $previewJson) { @($previewJson.outcomes | ForEach-Object { [string]$_.path }) } else { @() }
+    Assert-True -Name 'T17 Remove-HcTaskRecord -SpecJson -WhatIfRun previews extra owned paths and deletes nothing' -Condition (
+        ($rRmPreview.Code -eq 0) -and ($null -ne $previewJson) -and ([bool]$previewJson.what_if) -and
+        ($previewPaths -contains 'report.md') -and ($previewPaths -contains 'notes.txt') -and
+        (Test-Path -LiteralPath $h17Report) -and (Test-Path -LiteralPath $h17Notes) -and (Test-Path -LiteralPath $h17Unowned)
+    ) -Detail $rRmPreview.Output
+
+    $rRmRun = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', $rmSpecPath, '-Json')
+    $rmLogText = if (Test-Path -LiteralPath $h17Log) { [IO.File]::ReadAllText($h17Log, $utf8NoBom) } else { '' }
+    Assert-True -Name 'T17 Remove-HcTaskRecord -SpecJson deletes extra owned paths, keeps unowned file, and logs' -Condition (
+        ($rRmRun.Code -eq 0) -and
+        (-not (Test-Path -LiteralPath $h17Report)) -and (-not (Test-Path -LiteralPath $h17Notes)) -and
+        (Test-Path -LiteralPath $h17Unowned) -and ($rmLogText -match 'deleted: report\.md')
+    ) -Detail $rRmRun.Output
+
+    $h17b = New-CleanTestTask -Workspace $cleanWs -Id '20261225080000-h17b'
+    $rmBadEnumPath = Join-Path $specDir 'rm-bad-enum.json'
+    Write-Utf8Lf -Path $rmBadEnumPath -Content (([ordered]@{
+        task_dir = $h17b.task_dir; write_ownership = 'unknown'; acceptance = 'accepted'
+    }) | ConvertTo-Json)
+    $rmBadUnkPath = Join-Path $specDir 'rm-bad-unk.json'
+    Write-Utf8Lf -Path $rmBadUnkPath -Content (([ordered]@{
+        task_dir = $h17b.task_dir; write_ownership = 'released'; acceptance = 'accepted'; bogus_flag = $true
+    }) | ConvertTo-Json)
+    $rmBlockedPath = Join-Path $specDir 'rm-blocked.json'
+    Write-Utf8Lf -Path $rmBlockedPath -Content (([ordered]@{
+        task_dir = $h17b.task_dir; write_ownership = 'released'; acceptance = 'accepted'; artifacts_collected = $true; has_active_dependents = $true
+    }) | ConvertTo-Json)
+    $rRmEnum = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', $rmBadEnumPath, '-Json')
+    $rRmUnk = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', $rmBadUnkPath, '-Json')
+    $rRmMiss = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', $missingSpecPath, '-Json')
+    $rRmBlk = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', $rmBlockedPath, '-Json')
+    Assert-True -Name 'T17 Remove-HcTaskRecord -SpecJson exits 1 on invalid/missing specs, 2 on blocked precondition, deleting nothing' -Condition (
+        ($rRmEnum.Code -eq 1) -and ($rRmUnk.Code -eq 1) -and ($rRmMiss.Code -eq 1) -and
+        ($rRmBlk.Code -eq 2 -and $rRmBlk.Output -match 'active_dependents') -and
+        (Test-Path -LiteralPath $h17b.task_md) -and (Test-Path -LiteralPath $h17b.manifest_json)
+    ) -Detail "enum=$($rRmEnum.Code) unk=$($rRmUnk.Code) miss=$($rRmMiss.Code) blk=$($rRmBlk.Code):$($rRmBlk.Output)"
+
+    # T18 (M2): Workspace reparse-ancestor refusal in New-HcTask
+    $t18Ws = Join-Path $tmpBase 't18-reparse-ws'
+    $t18Ext = Join-Path $tmpBase 't18-ext'
+    New-Item -ItemType Directory -Path $t18Ws -Force | Out-Null
+    New-Item -ItemType Directory -Path $t18Ext -Force | Out-Null
+    Write-Utf8Lf -Path (Join-Path $t18Ext 'secret.txt') -Content "outside`n"
+    $t18Junc = Join-Path $t18Ws 'linkdir'
+    $t18JuncOk = $false
+    try {
+        $mkOut = & cmd.exe /c "mklink /J `"$t18Junc`" `"$t18Ext`"" 2>&1 | Out-String
+        if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $t18Junc)) {
+            $createdJunctions.Add($t18Junc)
+            $t18JuncOk = $true
+        }
+    }
+    catch { $t18JuncOk = $false }
+    if ($t18JuncOk) {
+        $rT18 = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @(
+            '-WorkspaceRoot', $t18Ws, '-Slug', 't18-anc', '-Goal', 'refuse reparse ancestor',
+            '-ProtectedPaths', 'linkdir/secret.txt', '-Json'
+        )
+        Assert-True -Name 'T18 New-HcTask refuses file under workspace junction ancestor' -Condition (
+            ($rT18.Code -ne 0) -and ($rT18.Output -match 'reparse point')
+        ) -Detail $rT18.Output
+    }
+    else {
+        Write-Skip -Name 'T18 workspace junction ancestor' -Detail 'sandbox blocked mklink /J; run outside sandbox to verify'
+    }
+
+    # T19 (M4 + M9): Directory recursive hashing (skipping .git) and explicit default .hc .gitignore maintenance
+    $t19Ws = Join-Path $tmpBase 't19-dir-ws'
+    New-Item -ItemType Directory -Path (Join-Path $t19Ws 'sub\nested') -Force | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $t19Ws 'sub\.git') -Force | Out-Null
+    Write-Utf8Lf -Path (Join-Path $t19Ws 'sub\top.txt') -Content "top`n"
+    Write-Utf8Lf -Path (Join-Path $t19Ws 'sub\nested\deep.txt') -Content "deep`n"
+    Write-Utf8Lf -Path (Join-Path $t19Ws 'sub\.git\config') -Content "skipme`n"
+    Invoke-GitLocal -Dir $t19Ws -Arguments @('init') | Out-Null
+    Invoke-GitLocal -Dir $t19Ws -Arguments @('config', 'user.name', 'test') | Out-Null
+    Invoke-GitLocal -Dir $t19Ws -Arguments @('config', 'user.email', 'test@example.com') | Out-Null
+    Invoke-GitLocal -Dir $t19Ws -Arguments @('add', 'sub/top.txt', 'sub/nested/deep.txt') | Out-Null
+    Invoke-GitLocal -Dir $t19Ws -Arguments @('commit', '-m', 'init') | Out-Null
+
+    $explicitHc = Join-Path $t19Ws '.hc'
+    $t19SpecPath = Join-Path $specDir 't19-dir.json'
+    Write-Utf8Lf -Path $t19SpecPath -Content (([ordered]@{
+        workspace_root  = $t19Ws
+        record_root     = $explicitHc
+        slug            = 't19-dir'
+        goal            = 'hash nested dir files and keep .gitignore'
+        protected_paths = @('sub')
+    }) | ConvertTo-Json -Depth 4)
+    $rT19 = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $t19SpecPath, '-Json')
+    $t19Json = if ($rT19.Code -eq 0) { $rT19.Output.Trim() | ConvertFrom-Json } else { $null }
+    $t19Base = if ($null -ne $t19Json) { [IO.File]::ReadAllText($t19Json.baseline_json, $utf8NoBom) | ConvertFrom-Json } else { $null }
+    $t19Names = if ($null -ne $t19Base) { @($t19Base.paths | ForEach-Object { [string]$_.path }) } else { @() }
+    $t19DeepExpected = Get-Sha256Hex -FilePath (Join-Path $t19Ws 'sub\nested\deep.txt')
+    $t19DeepMatches = @(if ($null -ne $t19Base) { @($t19Base.paths | Where-Object { $_.path -eq 'sub/nested/deep.txt' }) })
+    $t19DeepHash = if ($t19DeepMatches.Count -eq 1) { [string]$t19DeepMatches[0].sha256 } else { '' }
+    $t19Gi = Join-Path $explicitHc '.gitignore'
+    $t19GiOk = (Test-Path -LiteralPath $t19Gi -PathType Leaf) -and (([IO.File]::ReadAllText($t19Gi, $utf8NoBom)) -match '(?m)^\*$')
+    Assert-True -Name 'T19 hashes directory descendants recursively (skips .git) and maintains .gitignore for explicit default .hc' -Condition (
+        ($rT19.Code -eq 0) -and ($t19Names -contains 'sub/top.txt') -and ($t19Names -contains 'sub/nested/deep.txt') -and
+        ($t19Names -notcontains 'sub/.git/config') -and ($t19DeepHash -ceq $t19DeepExpected) -and $t19GiOk
+    ) -Detail $rT19.Output
+
+    # T20 (M7 + M8): Child task -BackupDir ordering, parent tasks/ ownership & cleanup guard, rollback on failed New-HcTask
+    $t20Ws = Join-Path $tmpBase 't20-child-ws'
+    New-Item -ItemType Directory -Path $t20Ws -Force | Out-Null
+    Write-Utf8Lf -Path (Join-Path $t20Ws 'app.txt') -Content "app`n"
+    Invoke-GitLocal -Dir $t20Ws -Arguments @('init') | Out-Null
+    Invoke-GitLocal -Dir $t20Ws -Arguments @('config', 'user.name', 'test') | Out-Null
+    Invoke-GitLocal -Dir $t20Ws -Arguments @('config', 'user.email', 'test@example.com') | Out-Null
+    Invoke-GitLocal -Dir $t20Ws -Arguments @('add', 'app.txt') | Out-Null
+    Invoke-GitLocal -Dir $t20Ws -Arguments @('commit', '-m', 'init') | Out-Null
+    Write-Utf8Lf -Path (Join-Path $t20Ws 'app.txt') -Content "app-dirty`n"
+
+    $rT20Parent = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @(
+        '-WorkspaceRoot', $t20Ws, '-Slug', 't20-parent', '-Goal', 'parent coord', '-CoordinatingOnly', '-Json'
+    )
+    $t20Parent = $rT20Parent.Output.Trim() | ConvertFrom-Json
+    $badBackupInsideHc = Join-Path (Join-Path $t20Ws '.hc') 'bad-backup'
+    $rT20BadChild = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @(
+        '-WorkspaceRoot', $t20Ws, '-ParentTaskDir', $t20Parent.task_dir, '-Slot', 'badslot',
+        '-Slug', 'bad', '-Goal', 'should fail', '-BackupDir', $badBackupInsideHc, '-Json'
+    )
+    $tasksDirCreatedOnFail = Test-Path -LiteralPath (Join-Path $t20Parent.task_dir 'tasks')
+    $rT20Child = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @(
+        '-WorkspaceRoot', $t20Ws, '-ParentTaskDir', $t20Parent.task_dir, '-Slot', 'leaf',
+        '-Slug', 'leaf', '-Goal', 'valid child', '-Json'
+    )
+    $t20Child = if ($rT20Child.Code -eq 0) { $rT20Child.Output.Trim() | ConvertFrom-Json } else { $null }
+    $parentManAfter = [IO.File]::ReadAllText($t20Parent.manifest_json, $utf8NoBom) | ConvertFrom-Json
+    $parentHasTasksOwned = (@($parentManAfter.owned_disposable_paths) -contains 'tasks')
+    $rT20ParentBlocked = Invoke-PsScript -ScriptPath $removeScript -Arguments @(
+        '-TaskDir', $t20Parent.task_dir, '-WriteOwnership', 'readonly', '-Acceptance', 'accepted', '-ArtifactsCollected', '-Json'
+    )
+    $parentManifestExistsAfterBlock = Test-Path -LiteralPath $t20Parent.manifest_json
+    $rT20ChildRm = Invoke-PsScript -ScriptPath $removeScript -Arguments @(
+        '-TaskDir', $t20Child.task_dir, '-WriteOwnership', 'readonly', '-Acceptance', 'accepted', '-ArtifactsCollected', '-Json'
+    )
+    $rT20ParentRm = Invoke-PsScript -ScriptPath $removeScript -Arguments @(
+        '-TaskDir', $t20Parent.task_dir, '-WriteOwnership', 'readonly', '-Acceptance', 'accepted', '-ArtifactsCollected', '-Json'
+    )
+    Assert-True -Name 'T20 child validates -BackupDir before tasks/, registers ownership, blocks parent cleanup until child removed' -Condition (
+        ($rT20BadChild.Code -ne 0) -and (-not $tasksDirCreatedOnFail) -and
+        ($rT20Child.Code -eq 0) -and $parentHasTasksOwned -and
+        ($rT20ParentBlocked.Code -eq 2) -and $parentManifestExistsAfterBlock -and
+        ($rT20ChildRm.Code -eq 0) -and ($rT20ParentRm.Code -eq 0) -and (-not (Test-Path -LiteralPath $t20Parent.task_dir))
+    ) -Detail "bad=$($rT20BadChild.Code) tasksOnFail=$tasksDirCreatedOnFail owned=$parentHasTasksOwned pBlk=$($rT20ParentBlocked.Code) manKept=$parentManifestExistsAfterBlock cRm=$($rT20ChildRm.Code) pRm=$($rT20ParentRm.Code)"
+
+    $t20FailDirCountBefore = @(Get-ChildItem -LiteralPath (Join-Path $t20Ws '.hc') -Directory).Count
+    $t20LockedFile = Join-Path $t20Ws 'locked-after-patch.txt'
+    Write-Utf8Lf -Path $t20LockedFile -Content "locked`n"
+    $lockStream = [IO.File]::Open($t20LockedFile, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    $rT20Rollback = $null
+    try {
+        $rT20Rollback = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @(
+            '-WorkspaceRoot', $t20Ws, '-Slug', 't20-rollback', '-Goal', 'fail after patches',
+            '-ProtectedPaths', 'locked-after-patch.txt', '-Json'
+        )
+    }
+    finally {
+        $lockStream.Dispose()
+    }
+    $t20FailDirCountAfter = @(Get-ChildItem -LiteralPath (Join-Path $t20Ws '.hc') -Directory).Count
+    Assert-True -Name 'T20 post-patch failure rolls back patch files and leaves no residual task directory' -Condition (
+        ($rT20Rollback.Code -ne 0) -and ($t20FailDirCountAfter -eq $t20FailDirCountBefore)
+    ) -Detail "code=$($rT20Rollback.Code) before=$t20FailDirCountBefore after=$t20FailDirCountAfter out=$($rT20Rollback.Output)"
+
+    # T21 (M3): Test-HcTaskState requires active attempt for write acceptance & matching report heading
+    $t21 = New-CleanTestTask -Workspace $stateWs -Id '20261225113000-t21'
+    $t21TaskText = ([IO.File]::ReadAllText($t21.task_md, $utf8NoBom)) -replace '(?m)^-\s+attempt:\s*A1\r?\n', ''
+    Write-Utf8Lf -Path $t21.task_md -Content $t21TaskText
+    $t21Rep = Join-Path $t21.task_dir 'report.md'
+    Write-Utf8Lf -Path $t21Rep -Content @"
+# 20261225113000-t21
+
+## A1 R0 #1 $emDash 2026-12-25T11:30:00+08:00
+
+- Status: done
+- Read: baseline
+- Result: ok
+- Evidence: ok
+- Next: accept
+- Ownership: released
+"@
+    $rT21NoAttempt = Invoke-PsScript -ScriptPath $testStateScript -Arguments @(
+        '-TaskDir', $t21.task_dir, '-CheckAccept', '-WriteOwnership', 'released', '-DeliveryOutcome', 'confirmed'
+    )
+    $rT21MixedCase = Invoke-PsScript -ScriptPath $testStateScript -Arguments @(
+        '-TaskDir', $t21.task_dir, '-CheckAccept', '-WriteOwnership', 'Released', '-DeliveryOutcome', 'confirmed'
+    )
+    $t21b = New-CleanTestTask -Workspace $stateWs -Id '20261225113000-t21b'
+    $t21bRep = Join-Path $t21b.task_dir 'report.md'
+    Write-Utf8Lf -Path $t21bRep -Content @"
+# wrong-task-id
+
+## A1 R0 #1 $emDash 2026-12-25T11:30:00+08:00
+
+- Status: done
+- Read: baseline
+- Result: ok
+- Evidence: ok
+- Next: accept
+- Ownership: released
+"@
+    $rT21WrongHead = Invoke-PsScript -ScriptPath $testStateScript -Arguments @(
+        '-TaskDir', $t21b.task_dir, '-CheckAccept', '-WriteOwnership', 'released', '-DeliveryOutcome', 'confirmed'
+    )
+    Assert-True -Name 'T21 rejects write acceptance without active attempt (incl. mixed-case Released) and mismatched heading' -Condition (
+        ($rT21NoAttempt.Code -eq 1 -and $rT21NoAttempt.Output -match "missing active '- attempt:") -and
+        ($rT21MixedCase.Code -eq 1 -and $rT21MixedCase.Output -match "missing active '- attempt:") -and
+        ($rT21WrongHead.Code -eq 1 -and $rT21WrongHead.Output -match 'heading task ID')
+    ) -Detail "noAtt=$($rT21NoAttempt.Code):$($rT21NoAttempt.Output) mixed=$($rT21MixedCase.Code):$($rT21MixedCase.Output) wrongHead=$($rT21WrongHead.Code):$($rT21WrongHead.Output)"
+
+    # T22 (M10): Remove-HcTaskRecord -WhatIfRun is side-effect-free on -RecordOutputPath and simulates empty-dir pruning
+    $h22 = New-CleanTestTask -Workspace $cleanWs -Id '20261225113000-h22'
+    $h22Log = Join-Path $tmpBase 'h22-preview-must-not-exist.log'
+    $rH22 = Invoke-PsScript -ScriptPath $removeScript -Arguments @(
+        '-TaskDir', $h22.task_dir, '-WriteOwnership', 'released', '-Acceptance', 'accepted', '-ArtifactsCollected',
+        '-RecordOutputPath', $h22Log, '-WhatIfRun', '-Json'
+    )
+    $h22Json = if ($rH22.Code -eq 0) { $rH22.Output.Trim() | ConvertFrom-Json } else { $null }
+    $h22DotOutcome = @(if ($null -ne $h22Json) { @($h22Json.outcomes | Where-Object { $_.path -eq '.' }) })
+    Assert-True -Name 'T22 -WhatIfRun does not create -RecordOutputPath and simulates pruning empty owned root dir' -Condition (
+        ($rH22.Code -eq 0) -and (-not (Test-Path -LiteralPath $h22Log)) -and
+        ($h22DotOutcome.Count -eq 1) -and ($h22DotOutcome[0].status -eq 'would-delete') -and
+        (Test-Path -LiteralPath $h22.manifest_json)
+    ) -Detail $rH22.Output
+
+    # T23: Strict JSON duplicate-key/null-bool checks, Test-HcTaskState -SpecJson, backup dir collision/namespace safety, pre-existing tasks/
+    $t23StateSpec = Join-Path $specDir 't23-state-ok.json'
+    Write-Utf8Lf -Path $t23StateSpec -Content (([ordered]@{
+        task_dir = $t14Ro.task_dir; check_accept = $true; write_ownership = 'Readonly'; delivery_outcome = 'Confirmed'; lead_recorded_reply = $true
+    }) | ConvertTo-Json)
+    $rT23StateOk = Invoke-PsScript -ScriptPath $testStateScript -Arguments @('-SpecJson', $t23StateSpec, '-Json')
+    $t23DupRm = Join-Path $specDir 't23-rm-dup.json'
+    $t23RmTarget = New-CleanTestTask -Workspace $cleanWs -Id '20261225121500-t23rm'
+    Write-Utf8Lf -Path $t23DupRm -Content ('{"task_dir":"' + ($t23RmTarget.task_dir -replace '\\', '\\') + '","write_ownership":"released","acceptance":"accepted","artifacts_collected":true,"what_if_run":true,"what_if_run":false}')
+    $rT23DupRm = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', $t23DupRm, '-Json')
+    $t23NullRm = Join-Path $specDir 't23-rm-null.json'
+    Write-Utf8Lf -Path $t23NullRm -Content (([ordered]@{
+        task_dir = $t23RmTarget.task_dir; write_ownership = 'released'; acceptance = 'accepted'; artifacts_collected = $true; has_active_dependents = $null
+    }) | ConvertTo-Json)
+    $rT23NullRm = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', $t23NullRm, '-Json')
+    $rT23BadPath = Invoke-PsScript -ScriptPath $removeScript -Arguments @('-SpecJson', 'bad::/path*?', '-Json')
+    $t23BadPathJson = if ($rT23BadPath.Code -eq 1) { $rT23BadPath.Output.Trim() | ConvertFrom-Json } else { $null }
+    Assert-True -Name 'T23 Test-HcTaskState -SpecJson normalizes case; Remove-HcTaskRecord rejects dup keys, null bool, bad path syntax' -Condition (
+        ($rT23StateOk.Code -eq 0) -and
+        ($rT23DupRm.Code -eq 1 -and $rT23DupRm.Output -match 'Duplicate JSON key') -and
+        ($rT23NullRm.Code -eq 1 -and $rT23NullRm.Output -match 'boolean') -and
+        ($rT23BadPath.Code -eq 1 -and $null -ne $t23BadPathJson -and $t23BadPathJson.exit_code -eq 1) -and
+        (Test-Path -LiteralPath $t23RmTarget.manifest_json)
+    ) -Detail "stateOk=$($rT23StateOk.Code) dupRm=$($rT23DupRm.Code) nullRm=$($rT23NullRm.Code) badPath=$($rT23BadPath.Code)"
+
+    $t23BkWs = Join-Path $tmpBase 't23-bk-ws'
+    New-Item -ItemType Directory -Path $t23BkWs -Force | Out-Null
+    Write-Utf8Lf -Path (Join-Path $t23BkWs 'baseline-cached.patch') -Content "workspace-file-not-patch`n"
+    Write-Utf8Lf -Path (Join-Path $t23BkWs 'backup-manifest.json') -Content "{`"ws`":true}`n"
+    Write-Utf8Lf -Path (Join-Path $t23BkWs 'tracked.txt') -Content "v1`n"
+    Invoke-GitLocal -Dir $t23BkWs -Arguments @('init') | Out-Null
+    Invoke-GitLocal -Dir $t23BkWs -Arguments @('config', 'user.name', 'test') | Out-Null
+    Invoke-GitLocal -Dir $t23BkWs -Arguments @('config', 'user.email', 'test@example.com') | Out-Null
+    Invoke-GitLocal -Dir $t23BkWs -Arguments @('add', 'tracked.txt') | Out-Null
+    Invoke-GitLocal -Dir $t23BkWs -Arguments @('commit', '-m', 'init') | Out-Null
+    Write-Utf8Lf -Path (Join-Path $t23BkWs 'tracked.txt') -Content "v2`n"
+    Invoke-GitLocal -Dir $t23BkWs -Arguments @('add', 'tracked.txt') | Out-Null
+
+    $t23BkRoot = Join-Path $tmpBase 't23-bk-root'
+    $t23PreExist = Join-Path $t23BkRoot '20261225121500-exist'
+    New-Item -ItemType Directory -Path $t23PreExist -Force | Out-Null
+    $t23Sentinel = Join-Path $t23PreExist 'prior-evidence.txt'
+    Write-Utf8Lf -Path $t23Sentinel -Content "keep-me`n"
+    $rT23Exist = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @(
+        '-WorkspaceRoot', $t23BkWs, '-TaskId', '20261225121500-exist', '-Slug', 'exist', '-Goal', 'refuse existing backup',
+        '-BackupDir', $t23BkRoot, '-PrivatePatches', '-Json'
+    )
+    $t23DupNew = Join-Path $specDir 't23-new-dup.json'
+    Write-Utf8Lf -Path $t23DupNew -Content ('{"workspace_root":"' + ($t23BkWs -replace '\\', '\\') + '","slug":"dup","goal":"dup","coordinating_only":true,"coordinating_only":false}')
+    $rT23DupNew = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $t23DupNew, '-Json')
+    $t23NullNew = Join-Path $specDir 't23-new-null.json'
+    Write-Utf8Lf -Path $t23NullNew -Content (([ordered]@{
+        workspace_root = $t23BkWs; slug = 'nullbool'; goal = 'nullbool'; private_patches = $null
+    }) | ConvertTo-Json)
+    $rT23NullNew = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $t23NullNew, '-Json')
+    $t23NsSpec = Join-Path $specDir 't23-ns.json'
+    Write-Utf8Lf -Path $t23NsSpec -Content (([ordered]@{
+        workspace_root = $t23BkWs; task_id = '20261225121500-ns2'; slug = 'ns2'; goal = 'namespace separation via spec'
+        protected_paths = @('baseline-cached.patch', 'backup-manifest.json'); backup_dir = $t23BkRoot; private_patches = $true
+    }) | ConvertTo-Json -Depth 4)
+    $rT23Ns2 = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @('-SpecJson', $t23NsSpec, '-Json')
+    $t23Ns2Dir = Join-Path $t23BkRoot '20261225121500-ns2'
+    $t23PatchText = if (Test-Path -LiteralPath (Join-Path $t23Ns2Dir 'baseline-cached.patch')) { [IO.File]::ReadAllText((Join-Path $t23Ns2Dir 'baseline-cached.patch'), $utf8NoBom) } else { '' }
+    $t23CopyOk = Test-Path -LiteralPath (Join-Path $t23Ns2Dir 'files\workspace\baseline-cached.patch') -PathType Leaf
+    $t23ManCopyOk = Test-Path -LiteralPath (Join-Path $t23Ns2Dir 'files\workspace\backup-manifest.json') -PathType Leaf
+    $t23RealMan = [IO.File]::ReadAllText((Join-Path $t23Ns2Dir 'backup-manifest.json'), $utf8NoBom) | ConvertFrom-Json
+    Assert-True -Name 'T23 New-HcTask rejects dup/null bool specs, refuses existing backup dir, separates files/ from metadata' -Condition (
+        ($rT23DupNew.Code -ne 0 -and $rT23DupNew.Output -match 'Duplicate JSON key') -and
+        ($rT23NullNew.Code -ne 0 -and $rT23NullNew.Output -match 'boolean') -and
+        ($rT23Exist.Code -ne 0) -and (Test-Path -LiteralPath $t23Sentinel) -and
+        ($rT23Ns2.Code -eq 0) -and $t23CopyOk -and $t23ManCopyOk -and
+        ($t23PatchText -match 'tracked\.txt') -and ($t23RealMan.schema_version -eq 1)
+    ) -Detail "dupNew=$($rT23DupNew.Code) nullNew=$($rT23NullNew.Code) exist=$($rT23Exist.Code) ns2=$($rT23Ns2.Code) copy=$t23CopyOk manCopy=$t23ManCopyOk"
+
+    $t23ParentDir = (New-CleanTestTask -Workspace $t23BkWs -Id '20261225121500-preparent')
+    New-Item -ItemType Directory -Path (Join-Path $t23ParentDir.task_dir 'tasks') -Force | Out-Null
+    $rT23PreChild = Invoke-PsScript -ScriptPath $newTaskScript -Arguments @(
+        '-WorkspaceRoot', $t23BkWs, '-ParentTaskDir', $t23ParentDir.task_dir, '-Slot', 'child1', '-Slug', 'child1', '-Goal', 'keep pre-existing tasks unowned', '-Json'
+    )
+    $t23PreMan = [IO.File]::ReadAllText($t23ParentDir.manifest_json, $utf8NoBom) | ConvertFrom-Json
+    Assert-True -Name 'T23 New-HcTask does not claim pre-existing unowned tasks/ directory in parent manifest' -Condition (
+        ($rT23PreChild.Code -eq 0) -and (@($t23PreMan.owned_disposable_paths) -notcontains 'tasks')
+    ) -Detail $rT23PreChild.Output
 }
 finally {
     # Unlink any test junctions before deleting temp base so targets are never touched.

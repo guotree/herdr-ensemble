@@ -66,6 +66,7 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 - **任务交接**。在 `.hc/<id>/task.md` 建立最小初始[任务书](skills/hc-score/templates/task.md)（只填目标边界、范围、写前基线与回报路由），裁决、状态和验收随执行渐进追加。执行者在同目录的 `report.md` 追加[报告](skills/hc-score/templates/report.md)，只读执行者由主 Agent 代记。共享决定放在根目录的 `decisions.md`，子任务使用 `tasks/<slot>/task.md`，切换协作方式时沿用原任务目录。严禁递归删除共享 `.hc/`，验收并回收后仅清理本次拥有的可释放非 Git 记录。[拆分与收尾示例](skills/hc-score/references/recovery.md#split-and-rejoin)
 - **临时接管**。随父进程退出的子终端即使已连接也会同时关闭。可以保持父进程运行并立即接管，或将任务[交接到新会话](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user)。
 - **后台命令**需要退出码时，保留终端，用 `hc wait --json <t>` 和 `hc get --json <t>` 核对进程结束及子进程的数字 `exit_code`，保存日志后再移除。快速退出时 `--rm` 可能提前清除结果。
+- **Windows 辅助脚本**。三个脚本（`New-HcTask.ps1`、`Test-HcTaskState.ps1`、`Remove-HcTaskRecord.ps1`）均支持 `-SpecJson <file>`（若把 spec 放在 `.hc/` 下需先创建该目录），可用无管道、无重定向、无命令链（`;`、`&&`、`||`）的单条裸 `powershell -NoProfile -File` 调用，便于前缀匹配并避开 PowerShell 5.1 数组与引号陷阱（直接传 `string[]` 参数时须在当前会话使用 `& '<script>'`，不要在 `-File` 后传 `@(...)`）。请将 `-SpecJson`、`-BackupDir`（须在 `.hc/` 外）、`-RecordOutputPath`（须在 `-TaskDir` 外）与外部 `-RecordRoot` 放在宿主可写根目录内。受限沙箱拦截已安装脚本、主目录配置/shim 或 Git 的表现因宿主而异：`agy` 可能拦截读取/执行工作区外文件（报 `Access is denied`，`-File` 下报 `An error occurred while creating the pipeline`）；Windows Codex `workspace-write` 可读取已安装脚本，但可能以 `AuthorizationManager check failed`（`UnauthorizedAccess`）拦截 `.ps1` 执行，且即使在普通仓库中也可能拦截 `.git/index.lock` 写入。遇到此类拦截时，将该单条命令走宿主授权/提权流程（或调整宿主沙箱配置），不要将脚本复制到业务仓库或手工拼写基线。
 - **协作交付**。主 Agent 区分已交付、已验收和已集成，按风险及用户指定要求确定审查深度。要求自行合并时，交付保留的分支、工作树、BASE、HEAD、验证结果和待办项。
 
 [Windows 工作树实测](docs/roadmap.md#windows-工作树实测)中，pi 和 opencode mini 能直接提交。codex 和 agy 写出了本地文件，但 Git 访问受限，后续由主 Agent 组织回收。实际权限取决于当前沙箱。
@@ -74,7 +75,7 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus -g
 
 需要个人策略时，安装 `hc-voices`，将[模板](skills/hc-voices/templates/voices.local.example.md)中所需章节复制到 `~/.config/herdr-ensemble/voices.local.md`，替换或移除示例行。四个章节均可选。
 
-- `Policies` 写硬性限制和审批范围，`Inventory` 列可用资源（可附软偏好），`Presets` 直接将角色或别名映射到已验证配置或 `hc template`，`Knowledge` 记本地实测经验与派工提示。
+- `Policies` 写硬性限制和审批范围，`Inventory` 列可用资源（可附软偏好），`Presets` 直接将角色或别名映射到已验证配置或 `hc templates` 原生模板，`Knowledge` 记本地实测经验与派工提示。
 - 预设与团队的选择、补齐字段和按已知能力需求推荐见[选型指南](skills/hc-voices/references/selection.md)。
 - 已完整解析的固定配置走简短路径，核对 `Policies`、命中的 `Presets` 备注及其引用的 `Knowledge` 条目，并在发送前核实档位、工具与隔离约束，返回约束和授权状态。
 
@@ -99,7 +100,7 @@ powershell -NoProfile -File .\tests\hc-score.scripts.test.ps1
 
 - `-LiveHcTest` 实测临时终端的输出、退出码、终止与清理。
 - `-CheckIndex` 核对发布文档、技能、`assets/` 与测试脚本是否与 Git 索引一致。
-- `-CheckInstalled` 按 SHA-256 比对仓库 `skills/` 与已安装副本（默认 `~/.agents/skills`，可用 `-InstalledSkillsDir` 指定）。
+- `-CheckInstalled` 按 SHA-256 比对仓库 `skills/` 与已安装副本（默认 `~/.agents/skills`，可用 `-InstalledSkillsDir` 指定）；分项安装可加 `-Skills hc-baton,hc-score` 仅校验所选子集。
 - [负向自测](tests/smoke.selftest.ps1)在隔离临时副本中验证 CRLF、锚点边界、双语链接/安装表一致性与 `-CheckInstalled` 漂移（含隐藏文件）遇违规必报失败。
 - [hc-score 脚本测试](tests/hc-score.scripts.test.ps1)覆盖基线采集、状态/验收闸门与非递归安全清理（`H4`、`H5–H10`）。
 

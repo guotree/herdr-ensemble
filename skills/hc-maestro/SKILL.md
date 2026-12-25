@@ -20,7 +20,7 @@ Load `hc-score` for context and recovery, `hc-baton` for terminal operations and
 
 Once scope, baseline and consent hold, dispatch immediately through Baton before implementation. While the executor works, handle lead decisions only; never run parallel duplicate investigation or pre-build deliverables/check scripts. Before continuing, replacing or accepting, read [continue or replace](references/protocol.md#continue-or-replace) and [review](references/protocol.md#review), enforcing `hc-score` ownership/authority-domain rules and `hc-baton` delivery checks. On `needs_context`, rule only on goals, contracts or out-of-scope requests and return routine choices to the executor. On hand-back, reconcile the exact report through Score, inspect changes and protected paths, and run [independent verification](references/protocol.md#review).
 
-- **Accept** verified work once write ownership is `released` per `hc-score`. Record evidence, open items and owned disposable paths before release.
+- **Accept** verified work once ownership is `released` (writes) or `readonly` (read-only) per `hc-score`. Record evidence, open items and owned disposable paths before release.
 - **Continue** in the same session for a plan/progress checkpoint, ruling answer or scoped correction. Bump `R` only when requirements, inputs or checks change.
 - **Replace** for a broken plan, repeated failure, unusable context or model change, following `hc-score`'s write-ownership rules (`released` to reuse the same checkout, fresh isolated Git worktree or explicit recorded user risk exception when `fenced`; never accept a `fenced` attempt). See [handoff rules](references/protocol.md#continue-or-replace).
 

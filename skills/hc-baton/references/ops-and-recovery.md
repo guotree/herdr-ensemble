@@ -17,7 +17,7 @@ Isolate concurrent write children in separate `git worktree` paths (outside `~/.
 5. For an inaccessible Git directory, record the failure, preserve files and stop the writer. Lead-side staging there requires verified `released` (or recorded user risk exception); if `fenced`, carry verified files to a fresh isolated replacement worktree from verified BASE SHA and stage there. Check existing commits first and record the SHA.
 6. Collect reports, ignored files and artifacts (tracking copied inputs separately). Before releasing terminals or removing a worktree, verify `released` (`fenced` stays protected unless a recorded user risk exception permits listed actions) with no active dependents or user takeover. Clean `.hc/<id>` via `hc-score`'s `Remove-HcTaskRecord.ps1` (never delete shared `.hc/` recursively). Verify clean status and a recoverable commit before `git worktree remove`; on Windows denial inspect owned processes/handles and retry. Preserve unmerged branches; delete merged disposable branches with `git branch -d`.
 
-On Windows, verify Git access from the worker. A writable linked checkout can still fail on Git metadata outside its writable roots (`index.lock` or invalid gitfile). Use the lead-side recovery above when needed.
+On Windows, verify Git access from the worker. A writable checkout (linked worktree or, under Codex `workspace-write`, even a normal repo) can fail on Git metadata (`index.lock` or invalid gitfile). Sandboxed leads (`agy` default or `codex workspace-write`) need the same host permission/escalation flow for lead-side staging, worktree, or recovery commands.
 
 ## 2. Cross-Machine & WSL (`--on <machine>`)
 
@@ -41,7 +41,7 @@ hc read --lines 60 <t>
 ```
 - Wait again after messages or timeouts while running. Confirm the address, `reason: exit` from wait, `state: finished` from get and the child's numeric `exit_code` (normally 0). A successful wait can report a failed program. Treat missing or conflicting results as unverified.
 - Save the result and required logs before `hc rm <t>`. On 0.1.23, `--rm` can erase a fast exit before wait begins. Check artifacts and side effects before retrying a lost task.
-- For servers, wait on readiness with `hc wait <t> --output ready` (matches output printed after the wait starts).
+- For servers, inspect existing output with `hc read` (or a health probe) before or alongside bounded `hc wait <t> --timeout 15 --output ready` (which only matches output printed after wait starts); on timeout, re-check with `hc read` or a health probe before failing. After use, save logs, `hc kill <t>`, confirm `state: finished`, and `hc rm <t>`.
 
 ## 4. Failure & Delivery Recovery Matrix
 

@@ -15,13 +15,17 @@
 ```mermaid
 flowchart TD
     User["用户要求与纠正"] --> Lead["主 Agent"]
-    Lead --> Mode["单执行者 Maestro / 多人协调 Chorus"]
+    Lead --> Maestro["单执行者 Maestro"]
+    Lead --> Chorus["多人协调 Chorus"]
     Lead --> Voices["Voices · 资源与策略"]
     Lead --> Score["Score · 任务与交接"]
     Lead --> Baton["Baton · 终端与工作树"]
-    Mode --> Voices
-    Mode --> Score
-    Mode --> Baton
+    Maestro --> Voices
+    Maestro --> Score
+    Maestro --> Baton
+    Chorus -. 可选 .-> Voices
+    Chorus --> Score
+    Chorus --> Baton
     Voices --> Private["用户私有配置"]
     Score --> Task["最小 task.md + 渐进追加裁决与状态"]
     Baton --> HC["hc 终端与事件"]
@@ -53,4 +57,4 @@ flowchart TD
 
 根任务保留需求来源、用户纠正和交付边界；子任务只携带适用约束、决策含义与必要输入，大体积证据按路径与版本引用。`hc-score` 在 `skills/hc-score/scripts/` 下提供建档与机械基线（[写入前的现场记录](../skills/hc-score/references/recovery.md#before-writes)）、状态/验收闸门校验以及非递归安全清理脚本（[释放与清理规则](../skills/hc-score/references/recovery.md#release-and-cleanup)）。
 
-目标目录只读时使用可写外部记录目录，私有配置与授权留在宿主侧，严禁递归删除共享 `.hc/`。项目已有 `.field-guide/` 或明确启用时，由主 Agent 保存经验证的可复用经验；`handoffs/` 是本地私有归档。`active`/`fenced`/`released` 写入权、`confirmed`/`not_delivered`/`unconfirmed` 发送三态及权限域的唯一权威定义分别位于 `hc-score` 与 `hc-baton`。
+目标目录只读时使用可写外部记录目录，私有配置与授权留在宿主侧，严禁递归删除共享 `.hc/`。项目已有 `.field-guide/` 或明确启用时，由主 Agent 保存经验证的可复用经验；`handoffs/` 是本地私有归档。`active`/`fenced`/`released`/`readonly` 写入权、`confirmed`/`not_delivered`/`unconfirmed` 发送三态及权限域的唯一权威定义分别位于 `hc-score` 与 `hc-baton`。

@@ -39,6 +39,13 @@
 
 ## 5. 验证记录
 
+### 2026-12-25 Windows 双宿主沙箱与 `-SpecJson` 实测
+
+- `New-HcTask.ps1`、`Test-HcTaskState.ps1`、`Remove-HcTaskRecord.ps1` 均已支持 `-SpecJson`（`Direct`/`Spec` 参数集、PascalCase/snake_case 别名、原始 JSON 重复键预扫与显式 `null` 布尔拒绝、`Ordinal` 白名单校验、独占备份目录与 `files/<scope>/` 命名空间隔离、叶节点 reparse 检查、原子父 `manifest.json` 更新与完整回滚）；`tests/hc-score.scripts.test.ps1` 实测 `52 PASS, 2 SKIP, 0 FAIL`（`T1–T23` 通过，仅 `T6 H7` 与 `T18` 两个 NTFS junction 用例按预期在沙箱内跳过），`tests/smoke.selftest.ps1` 为 `13 PASS, 0 FAIL`，`tests/smoke.ps1` 为 `52 PASS, 4 WARN, 0 FAIL`（4 项 WARN 为沙箱访问限制导致的 CLI 帮助读取受限，零体积告警）。
+- **Windows `agy` 默认沙箱**：读取或执行 `~/.agents/skills/hc-score/scripts/New-HcTask.ps1` 被拒（`&` 报 `Access is denied`，`powershell -File` 报 `An error occurred while creating the pipeline.`）；在 `herdr-ensemble` 本仓库内部工作时其工作区内副本可执行（仅限本仓库自身观察，不建议将脚本复制到业务仓库），普通仓库 `git` 可用。
+- **Windows `codex v0.180.0` `workspace-write` 实测**（`--no-daemon -s workspace-write`，独立临时 Git 仓库，用户批准目录信任后运行；结束后已释放临时终端并清理临时目录）：读取 `~/.agents/skills/hc-score/scripts/New-HcTask.ps1` 成功（`Test-Path`=`True`，`Get-Content` 可读），创建 `.hc\` 并写入 `*.spec.json` 成功；但所有 `powershell -NoProfile -File` 调用（已安装副本与仓库副本，`P1–P4`）均以退出码 `1` 失败，报错 `AuthorizationManager check failed.`（`UnauthorizedAccess`），且普通（非 worktree）仓库下 `git add` 以退出码 `128` 失败（`Unable to create '.../.git/index.lock': Permission denied`）。`P5` 因未生成任务目录未运行。
+- **待补**：因 `P1–P4` 在 `AuthorizationManager` 阶段即退出，Codex `workspace-write` 下不经 `.ps1` 的工作区外写入边界（`$env:TEMP` 与非 `$env:TEMP` 的 `-BackupDir`/`-RecordOutputPath`）尚待单独验证。
+
 ### 2026-12-24 协议细化与分层体积上限冒烟验证（历史脚本基线）
 
 - `tests/smoke.ps1` 改用按加载频率分层的体积上限（具体阈值以[冒烟脚本](../tests/smoke.ps1)为准）。

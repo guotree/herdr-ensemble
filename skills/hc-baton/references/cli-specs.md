@@ -6,8 +6,9 @@ Placeholders: `<provider>` = provider key, `<model_id>` = provider-scoped ID, `<
 
 ## Windows hosts
 
-- PowerShell: single-quote paths, prompts and comma lists. Expand home explicitly (`$env:USERPROFILE`), use full paths in `read_file`, and put complex prompts in files. Under Codex prefix rules use separate bare `hc` calls without pipes or redirects.
-- Under an agy lead, use the host permission flow for affected standalone hc calls on pipe denial (OS error 5). Keep PATH and file checks separate. Follow the entry's delivery checks before retrying.
+- PowerShell: single-quote paths, prompts and comma lists. Expand home explicitly (`$env:USERPROFILE`), use full paths in `read_file`, and put complex prompts in files. Keep escalated `hc` and `powershell -NoProfile -File '<script>' -SpecJson '<file>' -Json` calls as single bare commands with **no** pipes (`|`), redirects (`>`, `2>&1`), or command chains (`;`, `&&`, `||`) so prefix rules match reliably.
+- **`agy` lead sandbox:** pipe denial on `hc` (`os error 5`), blocked installed `hc-score/scripts/*.ps1` (`New-HcTask.ps1`, `Test-HcTaskState.ps1`, `Remove-HcTaskRecord.ps1` — `Access is denied` or pipeline error), and blocked reads of home config/shims (`opencode.cmd`, `~/.pi/agent/models.json`, `~/.config/opencode/opencode.jsonc`, `~/.codex/config.toml`, and personal policy files) should use the host permission flow or host-supplied verified values. Keep PATH and file checks separate; pause restricted dispatch if policy cannot be verified.
+- **`codex` lead (`workspace-write`) sandbox:** `.ps1` execution can fail with `AuthorizationManager check failed` (`UnauthorizedAccess`), `.git/index.lock` can fail even in normal (non-worktree) repos, and fresh directories trigger folder-trust prompts. Route affected standalone script/git calls through host escalation, and never auto-approve trust prompts. Follow the entry's delivery checks before retrying.
 
 ### Windows agy short checks
 
@@ -41,7 +42,7 @@ hc run --bg --json --name <name> --cwd '<dir>' codex --no-daemon [-s read-only|w
 - Lookup: `~/.codex/config.toml`, `-p <profile>`, `model_catalog_json` and `codex debug models`. Verify model-specific `supported_reasoning_levels` (commonly `low|medium|high|xhigh|max`, some add `ultra|persistent`).
 - Always pass the exact policy-resolved `-m <slug>` in effective Codex argv (including expanded templates and retries); reject launch before attaching task text if `-m` is missing so default profiles cannot silently select another model.
 - `--no-daemon` keeps commands inside `hc`. Never prepend `<provider>/` to `-m` (even if `<slug>` contains `/`); single-quote `-c` in PowerShell. `--oss --local-provider <lmstudio|ollama>` selects local backends.
-- Use `-s read-only` for strict OS-enforced read-only audits; do NOT pass Codex's `--worktree` when the parent already passes a worktree `--cwd`.
+- Use `-s read-only` for strict OS-enforced read-only audits; do NOT pass Codex's `--worktree` when the parent already passes a worktree `--cwd`. On Windows `workspace-write`, watch for folder-trust prompts (apply the trust-prompt rule in the `agy` section below), `.ps1` `AuthorizationManager` denials, and `.git/index.lock` failures (see [Windows hosts](#windows-hosts)).
 
 ### `agy`
 ```powershell
@@ -54,5 +55,7 @@ hc run --bg --json --name <name> --cwd '<dir>' agy --no-server (--model <slug> |
 
 ## 2. Model Verification & `hc templates`
 
-- **`agy` verification**: Pre-check explicit IDs against `agy models` (reuse within the session while current). Keep pinned IDs fixed and resolve family requests within delegated discretion, reporting the selected slug. Interactive launches can fall back silently. When policy requires pre-send verification, always boot empty (omit `-i '<task>'`) before every first or resumed `agy` task send (including read-only, planning and template launches), confirm the exact active model and effort in the bottom status bar as **startup evidence**, then send the task and separately confirm a new turn or matching reply as **delivery evidence**.
-- **`hc templates`**: Inspect the selected template, defaults, tools and initial task before launch; verify effective configuration (including explicit Codex `-m` and `agy` empty-boot requirements) and delivery under the entry's rules even with launch-task tracking.
+- **Per-CLI live evidence**:
+  - **`agy`**: Pre-check explicit IDs against `agy models` (reuse within the session while current). Keep pinned IDs fixed and resolve family requests within delegated discretion, reporting the selected slug. Interactive launches can fall back silently. When policy requires pre-send verification, always boot empty (omit `-i '<task>'`) before every first or resumed `agy` task send (including read-only, planning and template launches), confirm the exact active model and effort in the bottom status bar as **startup evidence**, then send the task and separately confirm a new turn or matching reply as **delivery evidence**.
+  - **`pi` and `codex`**: For normal (unrestricted) pinned launches, exact `argv` (avoiding fuzzy `pi --model` patterns; explicit Codex `-m <slug>` and effort) plus observed bottom status-bar model/tier suffices without mandatory empty boot. For restricted models or unobservable tiers (`opencode mini` omits `#<level>` from its status bar), confirm via config/preflight evidence or pause before task delivery.
+- **`hc templates`**: Inspect available definitions with `hc templates --json`; verify effective provider, model, tier, tools and initial task (including explicit Codex `-m` and `agy` empty-boot requirements) and delivery under the entry's rules even with launch-task tracking.
