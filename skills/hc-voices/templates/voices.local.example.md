@@ -14,7 +14,7 @@ Define hard limits here. Replace or remove the example rows. Rules apply to ever
 | <model ID> on any CLI | Prohibited | — | All tasks |
 | <CLI> / <provider> | Normal | None | Within the agreed task |
 
-Apply all matching restrictions together. A Normal row leaves other matching limits in force. Any prohibition excludes the choice, and all required approvals must be satisfied. A single-use approval covers one invocation for one worker. Add personal hard budget, isolation or routing rules below the table.
+Policy intersection and approval scopes are enforced by `hc-voices`; add personal hard budget, isolation or routing rules below the table.
 
 ## Inventory
 
