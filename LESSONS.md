@@ -57,11 +57,6 @@ Graduation policy:
   - Evidence: `hc-audition` design dual review and `AU3` cross-examination; commit `8a199db`.
   - Seen: 1 (2026-12-29)
 
-- **Update both bilingual overview SVGs (`assets/herdr-ensemble-overview-hero*.svg`) whenever skills or orchestration topology change, and visually inspect rendered PNGs.**
-  - Why: `README.md` / `README.zh.md` feature these SVGs as the primary visual map, and `tests/smoke.ps1` does not check diagram completeness or visual clipping/overlap.
-  - Evidence: `hc-audition` landed in `2e0b27c` before overview SVGs were updated (caught on 2026-12-29).
-  - Seen: 1 (2026-12-29)
-
 ## Verification and negative tests
 
 - **Verify every negative or fault-injection drill goes red for the intended reason before celebrating a green rerun.**

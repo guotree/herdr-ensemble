@@ -15,7 +15,7 @@ Read `LESSONS.md` before modifying code, skills, docs, assets, or tests. Read `d
 - `tests/smoke.ps1`: update the required-skill list, the policy-boundary roster-ban list, and `$entryStacks`.
 - `tests/smoke.selftest.ps1`: keep bilingual install-matrix fixtures aligned and add a negative test for any new skill's policy-boundary ban.
 - Bilingual docs: keep `README.md` / `README.zh.md`, `docs/architecture.md` / `docs/architecture.zh.md` normalized relative links and install matrices identical; update `docs/refactoring-plan.md` skill count and acceptance scenarios, and `docs/roadmap.md`.
-- Overview SVGs: update both `assets/herdr-ensemble-overview-hero.svg` (ZH) and `assets/herdr-ensemble-overview-hero-en.svg` (EN) whenever skills or orchestration topology change, and visually inspect rendered PNGs before merging.
+- Overview SVGs: after any skill addition or major change (skills, orchestration topology, install matrix, protocol/smoke summary, or roadmap milestones), update both `assets/herdr-ensemble-overview-hero.svg` (ZH) and `assets/herdr-ensemble-overview-hero-en.svg` (EN) and visually inspect rendered PNGs before merging (`tests/smoke.ps1` does not auto-check diagram completeness).
 
 ## Privacy and working-tree hygiene
 
