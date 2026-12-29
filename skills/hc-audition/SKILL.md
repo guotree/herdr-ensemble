@@ -15,9 +15,9 @@ The lead owns dispatch, budgets, test reruns, judging and landing decisions. Wor
 
 ## Modes and cross-examination
 
-- **Mode A — Code Race.** Dispatch `N` candidates (default 2-3, max 4 unless the user approves more) on the same `BASE` SHA in isolated worktrees. Same-repo worktrees share Git metadata, so isolation is not strict: verify each candidate can reach only its own task and report path, never other worktrees or terminals. If strong isolation cannot be verified, pause strict blind runs; only with explicit user consent run as labeled **parallel, not blind**.
+- **Mode A — Code Race.** Create `.hc/<id>/` before dispatch. Dispatch `N` candidates (default 2-3, max 4 unless the user approves more) on the same `BASE` SHA in isolated worktrees. Same-repo worktrees share Git metadata, so isolation is not strict: verify each candidate can reach only its own task and report path, never other worktrees or terminals. If strong isolation cannot be verified, pause strict blind runs; only with explicit user consent run as labeled **parallel, not blind**.
 - **Mode B — Read-Only Council.** Zero worktrees. Before dispatch verify each participant has a verified OS read-only sandbox and record the main-tree baseline; recheck no main-tree change afterward. A one-off short council may skip `.hc/` if it records host-private lineage and does not feed later writes, cross-examination or recovery; otherwise create `.hc/<id>/`. Consensus does not raise evidence strength.
-- **Bounded cross-examination.** Default off; explicit activation allows 1 round (recommended) or at most 2, after Round 1 is complete and only on material disagreement. Send de-identified disagreement summaries and evidence only. Keep each candidate's `A` unchanged and bump `R` for changed inputs. Read-only only: never edit candidate branches or the main tree.
+- **Bounded cross-examination.** Default off; explicit activation allows 1 round (recommended) or at most 2, after Round 1 is complete and only on material disagreement. Send de-identified disagreement summaries and evidence only. Keep each candidate's `A` unchanged; on changes to requirements, constraints, inputs, `BASE` or gate, bump `R`, record each round number and frozen candidate SHA(s), and notify unfinished candidates. Read-only only: never edit candidate branches or the main tree.
 
 ## Pre-launch checklist
 
@@ -28,12 +28,12 @@ Use `hc-voices` to verify per-role, per-binding effective CLI, provider, model, 
 | `take-1..N` | Race worktree or Council read-only sandbox | 1 each | required before launch |
 | `Q` clarifications | same session | default 0 | as needed or explicit multi-round approval |
 | `K` cross-exam | verified read-only | 1 each per round | default off; approve when enabled |
-| `J` judge | `J=0` lead de-labeled (not blind) / `J=1` fresh cross-family read-only | 0 / 1 | required for `J=1` |
+| `J` judge | `J=0` lead de-labeled (not blind, default) / `J=1` fresh cross-family read-only | 0 / 1 | `J=1` mandatory for high risk or user-requested blind |
 | `R_retry` replacement | fresh `A2` worktree | default 0 | approve on demand |
 | `C` Tier 2 converge | fresh isolated worktree, single executor | default 0 | approve on demand |
 | High-risk double review | hand off to `hc-chorus` | 2 first-pass + re-review | approve when triggered |
 
-Keep approvals single-use per worker send. On an absent or failed candidate, pause and ask whether to continue with remaining `>=2` or dispatch an approved replacement unless pre-authorized. `.hc/` holds non-sensitive policy status only; keep counts, approvals, bindings, family lineage and `Take X <-> take-N` mappings host-private outside `.hc/`.
+Keep approvals single-use per worker send: reserve before sending, charge on `confirmed`, release on proven `not_delivered`, hold `unconfirmed` pending reconciliation; reuse a held reservation only for a verified intact idle unsubmitted draft via one Enter, never blind resend. Verify `J=1` isolation and persist host-private lineage and label-to-frozen-SHA mapping before dispatch; lock scores before unblinding. On an absent or failed candidate, pause and ask whether to continue with remaining `>=2` or dispatch an approved replacement unless pre-authorized. `.hc/` holds non-sensitive policy status only; keep counts, approvals, bindings, family lineage and `Take X <-> take-N` mappings host-private outside `.hc/`.
 
 ## References
 

@@ -24,9 +24,9 @@ For Tier 1 and Tier 2, confirm the accepted SHA is the reviewed one, inspect `gi
 Never require candidates to commit; Codex may hit `index.lock` and agy may hit `invalid gitfile`. After verifying ownership `released`, the lead harvests from outside the worktree:
 
 1. Collect `git log <BASE>..HEAD`, `git diff <BASE>...HEAD`, `git diff --cached`, `git diff`, `git status --short --untracked-files=all` and deliverable untracked files, excluding reports and protected inputs.
-2. Save the harvested index, worktree and deliverable untracked files as a verified recoverable commit on the losing branch and confirm the worktree is clean.
+2. With explicit user confirmation (`OD5`), save the harvested index, worktree and deliverable untracked files as a verified recoverable commit on the losing branch and confirm the worktree is clean.
 3. Run `hc kill <t>`, then `hc get --json <t>` and confirm `state: finished`, then `hc rm <t>` to release Windows file handles.
-4. Run `git worktree remove '<losing-worktree>'`. If removal is refused, check residual handles and retry.
+4. Confirm no outstanding dependencies or user takeover of the worktree, then run `git worktree remove '<losing-worktree>'`. If removal is refused, check residual handles and retry.
 5. Retain the unmerged losing branch ref by default until the user confirms deletion; only delete already-merged temporary branches with `git branch -d`.
 6. If a temporary detached judge checkout exists, confirm no process is using it before removal.
 
@@ -42,9 +42,9 @@ Never require candidates to commit; Codex may hit `index.lock` and agy may hit `
 | One candidate `fenced` | Always skip it in judging and cleanup and protect its worktree/path. Only with pre-authorization or new approval dispatch an `A2` replacement from `BASE` in a fresh worktree with its own report path. |
 | Host-private mapping loss | Pause unblinding and landing; re-package and re-score from frozen snapshots that already passed the gate. |
 | Host-private lineage loss | Pause `J=1` blind judging, cross-examination independence claims and high-risk double review; disclose the gap to the user. |
-| Requirements, gate or target branch moved | Bump `R` and invalidate stale accepted candidates and downstream reviews; if the target moved or post-merge regression appears, record actual landing state and pause acceptance. |
+| Requirements, constraints, inputs, `BASE`, gate or target branch moved | Bump `R`, notify unfinished candidates, and invalidate stale accepted candidates and downstream reviews; if the target moved or post-merge regression appears, record actual landing state and pause acceptance. |
 | `env-error` concurrency interference | Mark environment fault, not `gate-fail`; rerun serially in the test runner and keep the corrected record. |
-| Mid-run crash or lost history | Recover per `hc-score` from `.hc/<id>/`; verify each terminal with `hc get`/`hc read` (keep `unconfirmed` pending) and reconcile both host-private ledgers. |
+| Mid-run crash or lost history | Create `.hc/<id>/` before Mode A dispatch; recover per `hc-score` from `.hc/<id>/`, verify each terminal with `hc get`/`hc read` (keep `unconfirmed` pending) and reconcile both host-private ledgers. |
 
 ## Minimal field-fill hints for shared templates
 

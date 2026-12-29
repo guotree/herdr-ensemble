@@ -26,7 +26,7 @@ Before dispatch, record the extended baseline protected manifest at `BASE` with 
 - Optional hidden checks for high-risk fixes live outside the candidate worktree and are run by the test runner only.
 - Separate `env-error` from `gate-fail`: port conflicts, cache lock contention, dependency install failure, sandbox or system faults are `env-error` and trigger a serial rerun or environment repair, not a candidate defect.
 
-For concurrency, give each candidate its own port range or random port, `TMP` and test data directory, and build output directory. If shared caches contend, run tests in parallel and judge serially.
+For concurrency, give each candidate its own port range or random port, `TMP` and test data directory, and build output directory. If shared caches contend, keep implementations parallel but do not leave tests concurrent: either preload dependencies serially beforehand or run mechanical gates serially inside the writable test runner.
 
 ## Stage 1: Score acceptance and gate matrix
 
@@ -48,14 +48,14 @@ If 0 candidates pass, output the failure attribution matrix and do not force a w
 
 Fixed dimensions in order: correctness and edge coverage; minimal intrusion and contract consistency; maintainability and testability; performance and compatibility risk.
 
-- **`J=0` — lead de-labeled scoring (not blind).** Because the lead dispatched, read terminals and packaged diffs, never call this anonymous blind review. Score de-labeled summaries on the fixed dimensions and label the result **"Lead de-labeled scoring (not blind)"**.
-- **`J=1` — fresh cross-family read-only blind judge.** Dispatch a fresh read-only judge from a family different from every candidate. It must not access `.hc/<id>/tasks/take-*`, other terminal records or the host-private mapping ledger. Give it only the de-identified requirements, randomly labeled `Take A/B/C` de-identified changes (`diff --stat` plus key diff), and the test matrix. Lock the returned scores before the lead unblinds using the host-private mapping ledger.
+- **`J=0` — lead de-labeled scoring (not blind), the default.** Because the lead dispatched, read terminals and packaged diffs, never call this anonymous blind review. Score de-labeled summaries on the fixed dimensions and label the result **"Lead de-labeled scoring (not blind)"**. Require `J=1` for high-risk changes or user-requested blind scoring.
+- **`J=1` — fresh cross-family read-only blind judge.** Verify the fresh judge's isolation before dispatch, and persist host-private lineage plus the label-to-frozen-SHA mapping before dispatch. The judge must come from a family different from every candidate and must not access `.hc/<id>/tasks/take-*`, other terminal records or the host-private mapping ledger. Give it only the de-identified requirements, randomly labeled `Take A/B/C` de-identified changes (`diff --stat` plus key diff), and the test matrix. Lock the returned scores before the lead unblinds using the host-private mapping ledger.
 
 ## Council and cross-examination rules
 
 - For Mode B verify each participant's OS read-only sandbox before dispatch and record main-tree baseline (`HEAD`, `git status --short --untracked-files=all`, key file digests). Recheck after the council that the main tree is unchanged. If a sandbox cannot be verified, refuse shared-tree read-only access and use a clean read-only snapshot or drop that path.
 - Summarize verifiable evidence and unresolved disagreements. State explicitly that **consensus does not raise evidence strength**; high-risk conclusions still require evidence or verification.
-- Run cross-examination only after Round 1 outputs are complete and screened, only on material disagreement, at most 1 round (recommended) or 2. Distribute only de-identified disagreement summaries, test evidence and core arguments, with no source, terminal or raw conversation data. Specify `R` bumps for changed inputs while keeping each candidate's `A`.
+- Run cross-examination only after Round 1 outputs are complete and screened, only on material disagreement, at most 1 round (recommended) or 2. Distribute only de-identified disagreement summaries, test evidence and core arguments, with no source, terminal or raw conversation data. Specify `R` bumps for changes to requirements, constraints, inputs, `BASE` or gate while keeping each candidate's `A`, recording both the round number and the frozen candidate SHA(s) for every round so challenges and replies tie to exact evidence; notify unfinished candidates when `R` changes.
 
 ## Standard output matrix
 
