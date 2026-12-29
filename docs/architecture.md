@@ -16,6 +16,7 @@ Command guidance reflects Windows exercises with PowerShell 5.1+ or pwsh and `hc
 flowchart TD
     User["User request and corrections"] --> Lead["Lead"]
     Lead --> Maestro["Single-executor Maestro"]
+    Lead --> Audition["Audition · races and councils"]
     Lead --> Chorus["Chorus coordination"]
     Lead --> Voices["Voices · resources and policy"]
     Lead --> Score["Score · context and recovery"]
@@ -23,6 +24,10 @@ flowchart TD
     Maestro --> Voices
     Maestro --> Score
     Maestro --> Baton
+    Audition --> Voices
+    Audition --> Score
+    Audition --> Baton
+    Audition -. Tier 3 or high risk .-> Chorus
     Chorus -. optional .-> Voices
     Chorus --> Score
     Chorus --> Baton
@@ -45,9 +50,10 @@ The lead can dispatch independent checks directly. For coordinated work the orch
 | [hc-score](../skills/hc-score/SKILL.md) | Minimal initial task, progressive history, reports, acceptance and scoped cleanup | [Task](../skills/hc-score/templates/task.md), [report](../skills/hc-score/templates/report.md), [dependencies](../skills/hc-score/references/decisions.md), [recovery](../skills/hc-score/references/recovery.md) |
 | [hc-baton](../skills/hc-baton/SKILL.md) | Dispatch-first launch, startup vs delivery evidence, wait, follow-up, takeover and release | [CLI specs](../skills/hc-baton/references/cli-specs.md), [worktrees and recovery](../skills/hc-baton/references/ops-and-recovery.md), [terminal handoff](../skills/hc-baton/references/task-delegation.md) |
 | [hc-maestro](../skills/hc-maestro/SKILL.md) | Single executor investigates, plans, builds and self-checks; lead rules and verifies independently | [Continuation and replacement](../skills/hc-maestro/references/protocol.md) |
+| [hc-audition](../skills/hc-audition/SKILL.md) | Same-base candidate races or read-only councils; lead gates, scores honestly and recommends Tier 1/2 landing | [Evaluation](../skills/hc-audition/references/evaluation.md), [landing and recovery](../skills/hc-audition/references/landing-and-recovery.md) |
 | [hc-chorus](../skills/hc-chorus/SKILL.md) | Start ready independent work first, update dependencies, ownership and integration as reports arrive | [Decomposition](../skills/hc-chorus/references/decomposition.md), [review and integration](../skills/hc-chorus/references/merge-and-review.md) |
 
-Distribute complete skill directories. Baton can dispatch repeatable read-only checks alone, including same-session in-scope follow-ups. Score can organize a handoff independently. Baton uses Score for edits, dependencies, cross-session handoffs and resumable work. Chorus requires Baton and Score. Maestro requires Baton, Score and Voices. Use Voices for selection or personal delegation rules. [Installation matrix](../README.md#install)
+Distribute complete skill directories. Baton can dispatch repeatable read-only checks alone, including same-session in-scope follow-ups. Score can organize a handoff independently. Baton uses Score for edits, dependencies, cross-session handoffs and resumable work. Audition requires Baton, Score and Voices and hands Tier 3 fusion, write-conflict arbitration and high-risk pre-merge double review to Chorus. Chorus requires Baton and Score. Maestro requires Baton, Score and Voices. Use Voices for selection or personal delegation rules. [Installation matrix](../README.md#install)
 
 ## 4. Changing owners and splitting a task
 

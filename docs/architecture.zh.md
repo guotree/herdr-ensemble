@@ -16,6 +16,7 @@
 flowchart TD
     User["用户要求与纠正"] --> Lead["主 Agent"]
     Lead --> Maestro["单执行者 Maestro"]
+    Lead --> Audition["Audition · 赛马与会诊"]
     Lead --> Chorus["多人协调 Chorus"]
     Lead --> Voices["Voices · 资源与策略"]
     Lead --> Score["Score · 上下文与恢复"]
@@ -23,6 +24,10 @@ flowchart TD
     Maestro --> Voices
     Maestro --> Score
     Maestro --> Baton
+    Audition --> Voices
+    Audition --> Score
+    Audition --> Baton
+    Audition -. Tier 3 或高风险 .-> Chorus
     Chorus -. 可选 .-> Voices
     Chorus --> Score
     Chorus --> Baton
@@ -45,9 +50,10 @@ flowchart TD
 | [hc-score](../skills/hc-score/SKILL.md) | 最小初始任务书、渐进历史、报告、验收依据与自有范围清理 | [任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[依赖更新](../skills/hc-score/references/decisions.md)、[中断恢复](../skills/hc-score/references/recovery.md) |
 | [hc-baton](../skills/hc-baton/SKILL.md) | 先派工、启动与送达分别取证、等待、续发、接管与释放 | [CLI 规格](../skills/hc-baton/references/cli-specs.md)、[工作树与恢复](../skills/hc-baton/references/ops-and-recovery.md)、[终端交接](../skills/hc-baton/references/task-delegation.md) |
 | [hc-maestro](../skills/hc-maestro/SKILL.md) | 单个执行者负责调查、方案、实现与自测，主 Agent 裁决与独立验收 | [继续执行或换人](../skills/hc-maestro/references/protocol.md) |
+| [hc-audition](../skills/hc-audition/SKILL.md) | 同基线候选赛马或只读多视角会诊；主 Agent 校验门禁、诚实评分并给出 Tier 1/2 落地建议 | [评测](../skills/hc-audition/references/evaluation.md)、[落地与恢复](../skills/hc-audition/references/landing-and-recovery.md) |
 | [hc-chorus](../skills/hc-chorus/SKILL.md) | 就绪独立工作先行启动，随回报动态更新依赖、所有权与集成 | [拆分](../skills/hc-chorus/references/decomposition.md)、[审查与集成](../skills/hc-chorus/references/merge-and-review.md) |
 
-技能按完整目录分发。Baton 可以单独派发可重复的只读检查（含同会话、原范围内的追问与续发），Score 可以单独整理交接记录。委派写入、依赖、跨会话交接和恢复任务时，Baton 配合 Score 使用。Chorus 依赖 Baton 与 Score，Maestro 依赖 Baton、Score 和 Voices。需要选型或启用个人派工规则时使用 Voices。[安装依赖表](../README.zh.md#安装)
+技能按完整目录分发。Baton 可以单独派发可重复的只读检查（含同会话、原范围内的追问与续发），Score 可以单独整理交接记录。委派写入、依赖、跨会话交接和恢复任务时，Baton 配合 Score 使用。Audition 依赖 Baton、Score 和 Voices，Tier 3 融合、写冲突仲裁和高风险合入前双审移交 Chorus。Chorus 依赖 Baton 与 Score，Maestro 依赖 Baton、Score 和 Voices。需要选型或启用个人派工规则时使用 Voices。[安装依赖表](../README.zh.md#安装)
 
 ## 4. 同一个任务如何换人和拆分
 

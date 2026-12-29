@@ -18,6 +18,7 @@
 | “启动一位审查者，连续审两轮，主 Agent 退出后我还要接管终端。” | **hc-baton** 配合 **hc-score** 记录任务，启动时加上 `--outlive-parent`，核实后交付 `hc attach` 命令。 |
 | “推荐一位低成本检索者。沿用我的团队，这次只换实现模型。” | [hc-voices](skills/hc-voices/SKILL.md) 按字段选型，指出能力冲突。 |
 | “用 maestro 让更便宜的执行者在当前仓库调查、出方案并改代码，由主 Agent 独立验收。” | [hc-maestro](skills/hc-maestro/SKILL.md) 由一名执行者包揽调查、方案、实现与自测，主 Agent 设定边界、裁决检查点并独立验收。 |
+| “在同一基线上赛马两份实现，或召集只读会诊，比较证据。” | [hc-audition](skills/hc-audition/SKILL.md) 运行同基线候选或只读会诊，执行干净检出校验与诚实评分，并给出 Tier 1/2 落地建议。 |
 | “前后端共用接口，按我指定的两个分支开发，我自己合并。” | [hc-chorus](skills/hc-chorus/SKILL.md) 通过 baton 协调，交付独立分支、工作树和验证证据。 |
 | “实现并集成前后端。” | **hc-chorus** 协调依赖、串行集成、按风险审查和联合测试。 |
 
@@ -37,6 +38,7 @@
 | 委派写入、同一任务续发或换人接手 | `hc-baton`、`hc-score` |
 | 协调多个相互依赖的任务 | `hc-chorus`、`hc-baton`、`hc-score` |
 | 单个执行者调查、方案、实现与自测，主 Agent 独立验收 | `hc-maestro`、`hc-baton`、`hc-score`、`hc-voices` |
+| 同基线代码赛马或只读多视角会诊 | `hc-audition`、`hc-baton`、`hc-score`、`hc-voices` |
 
 需要选型或启用[个人派工规则](#个人派工规则)时，加装 `hc-voices`。固定指派同样要核对适用的授权。
 
@@ -49,7 +51,7 @@
 npx skills add guotree/herdr-ensemble -g
 ```
 
-如需按场景分项全局安装，请通过重复 `--skill` 一次性带齐整行依赖（不要单独只装 `hc-chorus` 或 `hc-maestro`）：
+如需按场景分项全局安装，请通过重复 `--skill` 一次性带齐整行依赖（不要单独只装 `hc-audition`、`hc-chorus` 或 `hc-maestro`）：
 
 ```bash
 # 独立只读检查
@@ -66,6 +68,9 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus --skill hc-baton --skill
 
 # 单执行者 Maestro 闭环
 npx skills add guotree/herdr-ensemble --skill hc-maestro --skill hc-baton --skill hc-score --skill hc-voices -g
+
+# 候选赛马与只读会诊（Tier 3、写冲突仲裁或高风险合入前双审请再加 --skill hc-chorus）
+npx skills add guotree/herdr-ensemble --skill hc-audition --skill hc-baton --skill hc-score --skill hc-voices -g
 ```
 
 ## 使用
@@ -111,6 +116,6 @@ powershell -NoProfile -File .\tests\smoke.selftest.ps1
 - `-LiveHcTest` 实测临时终端的输出、退出码、终止与清理。
 - `-CheckIndex` 核对发布文档、技能、`assets/` 与测试脚本是否与 Git 索引一致。
 - `-CheckInstalled` 按 SHA-256 比对仓库 `skills/` 与已安装副本（默认 `~/.agents/skills`，可用 `-InstalledSkillsDir` 指定）；分项安装可加 `-Skills hc-baton,hc-score` 仅校验所选子集。
-- [负向自测](tests/smoke.selftest.ps1)在隔离临时副本中验证 CRLF、锚点边界、双语链接/安装表一致性、frontmatter YAML 结构检查（键白名单、大小写敏感、重复键、非法 `: `、缩进行与未闭合流式集合）与 `-CheckInstalled` / `-Skills` 漂移（含隐藏文件）遇违规必报失败。
+- [负向自测](tests/smoke.selftest.ps1)在隔离临时副本中验证 CRLF、锚点边界、双语链接/安装表一致性、frontmatter YAML 结构检查（键白名单、大小写敏感、重复键、非法 `: `、缩进行与未闭合流式集合）、`hc-audition` 策略边界规则与 `-CheckInstalled` / `-Skills` 漂移（含隐藏文件）遇违规必报失败。
 
 真实派工、多轮恢复和集成需按[验收场景](docs/refactoring-plan.md#验收场景)另行验证。已测环境、结果和待测项见[验证记录](docs/roadmap.md#5-验证记录)。

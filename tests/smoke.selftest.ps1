@@ -254,6 +254,22 @@ try {
         [IO.File]::WriteAllBytes($fmSkill, $origSkillBytes)
     }
 
+    # 5k. hc-audition policy boundary rejects personal roster filename
+    $auditionSkill = Join-Path $tmpRepo 'skills\hc-audition\SKILL.md'
+    if (-not (Test-Path -LiteralPath $auditionSkill -PathType Leaf)) {
+        throw 'Test fixture mismatch: expected skills/hc-audition/SKILL.md'
+    }
+    $origAuditionBytes = [IO.File]::ReadAllBytes($auditionSkill)
+    $auditionText = [Text.Encoding]::UTF8.GetString($origAuditionBytes) + "`nSee voices.local.md for policies.`n"
+    [IO.File]::WriteAllText($auditionSkill, $auditionText, $utf8NoBom)
+    try {
+        $res = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'hc-audition policy boundary rejects roster filename' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-audition policy boundary:.*direct roster reference' -Result $res
+    }
+    finally {
+        [IO.File]::WriteAllBytes($auditionSkill, $origAuditionBytes)
+    }
+
     # 6. Installed skill drift (-CheckInstalled)
     Copy-Item -LiteralPath (Join-Path $tmpRepo 'skills') -Destination $tmpInstalled -Recurse
     $resMatch = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpInstalled)

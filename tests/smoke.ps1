@@ -677,7 +677,7 @@ if (-not (Test-Path -LiteralPath $skillsDir)) {
 }
 else {
     $skillDirs = @(Get-ChildItem -LiteralPath $skillsDir -Directory -Force | Sort-Object Name)
-    foreach ($required in 'hc-baton', 'hc-score', 'hc-voices', 'hc-chorus', 'hc-maestro') {
+    foreach ($required in 'hc-baton', 'hc-score', 'hc-voices', 'hc-chorus', 'hc-maestro', 'hc-audition') {
         if (-not (Test-Path -LiteralPath (Join-Path $skillsDir $required) -PathType Container)) {
             Write-CheckResult -Status 'FAIL' -Label 'skills present' -Detail ("missing {0}" -f $required)
         }
@@ -855,7 +855,7 @@ else {
         # Each skill must ship its own linked resources when installed alone.
         Test-DocumentLinks -Label $skillName -Root $sd.FullName -DocFiles $docFiles
 
-        if ($skillName -in 'hc-baton', 'hc-score', 'hc-chorus', 'hc-maestro') {
+        if ($skillName -in 'hc-baton', 'hc-score', 'hc-chorus', 'hc-maestro', 'hc-audition') {
             $coupled = @($docFiles | Where-Object {
                 Select-String -LiteralPath $_.FullName -SimpleMatch 'voices.local.md' -Quiet -Encoding UTF8
             })
@@ -886,8 +886,9 @@ else {
 
     # Check combined entry budget for common 4-skill orchestration stacks.
     $entryStacks = [ordered]@{
-        'maestro entry stack' = @('hc-maestro', 'hc-score', 'hc-baton', 'hc-voices')
-        'chorus entry stack'  = @('hc-chorus', 'hc-score', 'hc-baton', 'hc-voices')
+        'maestro entry stack'  = @('hc-maestro', 'hc-score', 'hc-baton', 'hc-voices')
+        'chorus entry stack'   = @('hc-chorus', 'hc-score', 'hc-baton', 'hc-voices')
+        'audition entry stack' = @('hc-audition', 'hc-score', 'hc-baton', 'hc-voices')
     }
     foreach ($stackName in $entryStacks.Keys) {
         $members = $entryStacks[$stackName]

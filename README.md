@@ -18,6 +18,7 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 | “Start a reviewer for two rounds and let me take over after the lead exits.” | **hc-baton** uses **hc-score** for continuity, launches with `--outlive-parent` and returns the verified `hc attach` command. |
 | “Recommend a low-cost scout. Use my usual team but switch the implementation model for this run.” | [hc-voices](skills/hc-voices/SKILL.md) resolves only the requested fields and explains capability conflicts. |
 | “Use maestro so a cheaper executor investigates, plans and edits this checkout, and verify the result.” | [hc-maestro](skills/hc-maestro/SKILL.md) lets one executor investigate, plan, implement and self-check while the lead sets boundaries, rules on checkpoints and verifies independently. |
+| “Race two implementations on the same base, or convene a read-only council, and compare the evidence.” | [hc-audition](skills/hc-audition/SKILL.md) runs same-base candidates or read-only panels, applies clean-checkout gates, scores honestly and recommends Tier 1/2 landing. |
 | “The API and UI share a schema. Use my two branches and let me merge them.” | [hc-chorus](skills/hc-chorus/SKILL.md) coordinates through baton and delivers separate branches, worktrees and evidence. |
 | “Implement and integrate both sides.” | **hc-chorus** coordinates dependencies, serial integration, risk-based review and joint tests. |
 
@@ -37,6 +38,7 @@ See the [architecture note](docs/architecture.md) for repository layers, runtime
 | Delegate edits, follow up on a task or replace a worker | `hc-baton`, `hc-score` |
 | Coordinate interdependent tasks | `hc-chorus`, `hc-baton`, `hc-score` |
 | Delegate investigation, planning and edits to one executor with independent review | `hc-maestro`, `hc-baton`, `hc-score`, `hc-voices` |
+| Run a same-base code race or read-only council | `hc-audition`, `hc-baton`, `hc-score`, `hc-voices` |
 
 Include `hc-voices` when selecting resources or enabling [personal delegation rules](#personal-delegation-rules). Check applicable consent even for fixed assignments.
 
@@ -49,7 +51,7 @@ The commands below install from the remote repository. Skill installers do not a
 npx skills add guotree/herdr-ensemble -g
 ```
 
-For selective global installs, pass the full dependency bundle for your scenario with repeated `--skill` flags (never install `hc-chorus` or `hc-maestro` alone):
+For selective global installs, pass the full dependency bundle for your scenario with repeated `--skill` flags (never install `hc-audition`, `hc-chorus` or `hc-maestro` alone):
 
 ```bash
 # Standalone read-only checks
@@ -66,6 +68,9 @@ npx skills add guotree/herdr-ensemble --skill hc-chorus --skill hc-baton --skill
 
 # Single-executor maestro loop
 npx skills add guotree/herdr-ensemble --skill hc-maestro --skill hc-baton --skill hc-score --skill hc-voices -g
+
+# Candidate races and read-only councils (add --skill hc-chorus for Tier 3, arbitration or high-risk pre-merge review)
+npx skills add guotree/herdr-ensemble --skill hc-audition --skill hc-baton --skill hc-score --skill hc-voices -g
 ```
 
 ## Use
@@ -111,6 +116,6 @@ The Windows PowerShell 5.1+ [smoke script](tests/smoke.ps1) (uses Windows `where
 - `-LiveHcTest` exercises live terminal output, exit codes, kill and cleanup.
 - `-CheckIndex` verifies release docs, skills, `assets/` and test scripts match the Git index.
 - `-CheckInstalled` compares repo `skills/` against installed copies (default `~/.agents/skills`; override with `-InstalledSkillsDir`) by SHA-256; pass `-Skills hc-baton,hc-score` to verify an intentional subset install.
-- The [negative self-tests](tests/smoke.selftest.ps1) cover CRLF, broken/edge-case anchors, bilingual link/matrix parity, frontmatter YAML structure checks (whitelist, case sensitivity, duplicates, illegal `: `, indented lines and unclosed flow collections), and `-CheckInstalled` / `-Skills` drift (including hidden files) in an isolated temp copy.
+- The [negative self-tests](tests/smoke.selftest.ps1) cover CRLF, broken/edge-case anchors, bilingual link/matrix parity, frontmatter YAML structure checks (whitelist, case sensitivity, duplicates, illegal `: `, indented lines and unclosed flow collections), the `hc-audition` policy-boundary rule, and `-CheckInstalled` / `-Skills` drift (including hidden files) in an isolated temp copy.
 
 Verify agent dispatch, multi-turn recovery and integration separately using the [acceptance scenarios](docs/refactoring-plan.md#验收场景). See the [verification record](docs/roadmap.md#5-验证记录) for environments, results and coverage gaps.
