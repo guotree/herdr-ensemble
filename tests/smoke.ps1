@@ -309,7 +309,7 @@ function Test-LineEndings {
     param([Parameter(Mandatory = $true)][string]$Root)
 
     $files = @()
-    foreach ($name in @('.gitattributes', '.gitignore', 'README.md', 'README.zh.md')) {
+    foreach ($name in @('.gitattributes', '.gitignore', 'AGENTS.md', 'CLAUDE.md', 'LESSONS.md', 'README.md', 'README.zh.md')) {
         $p = Join-Path $Root $name
         if (Test-Path -LiteralPath $p -PathType Leaf) {
             $files += Get-Item -LiteralPath $p
@@ -651,7 +651,7 @@ function Test-YamlScalarOrFlow {
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if ($CheckIndex) {
     # Include ignored Markdown so a local-only dependency cannot hide a broken release.
-    $paths = @('skills/*.md', 'docs/*.md', 'assets/*', 'README.md', 'README.zh.md', 'tests/*.ps1')
+    $paths = @('skills/*.md', 'docs/*.md', 'assets/*', 'AGENTS.md', 'CLAUDE.md', 'LESSONS.md', 'README.md', 'README.zh.md', 'tests/*.ps1')
     $pending = Invoke-Capture -Command 'git' -Arguments (@('-C', $repoRoot, 'ls-files', '--modified', '--others', '--') + $paths)
     if (-not $pending.Ok) {
         Write-CheckResult -Status FAIL -Label 'Git index' -Detail ("git ls-files failed (exit {0})" -f $pending.Code)
