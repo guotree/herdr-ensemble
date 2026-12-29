@@ -211,7 +211,7 @@ if (@(Find-OnPath -Name 'agy').Count -gt 0) {
     Test-FlagsInHelp -Label 'agy flags' -Command 'agy' -HelpArgs @('--help') -RequiredFlags @('--no-server', '--settings', '--effort', '-i') -OptionalCli
 }
 if (@(Find-OnPath -Name 'codex').Count -gt 0) {
-    Test-FlagsInHelp -Label 'codex flags'       -Command 'codex' -HelpArgs @('--help')          -RequiredFlags @('--no-daemon', '--sandbox', '--config', '--profile') -OptionalCli
+    Test-FlagsInHelp -Label 'codex flags'       -Command 'codex' -HelpArgs @('--help')          -RequiredFlags @('--no-daemon', '--sandbox', '--ask-for-approval', '--config', '--profile') -OptionalCli
     Test-FlagsInHelp -Label 'codex debug flags' -Command 'codex' -HelpArgs @('debug', '--help') -RequiredFlags @('models') -OptionalCli
 }
 if (@(Find-OnPath -Name 'pi').Count -gt 0) {
