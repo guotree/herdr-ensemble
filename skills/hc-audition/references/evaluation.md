@@ -48,6 +48,8 @@ If 0 candidates pass, output the failure attribution matrix and do not force a w
 
 Fixed dimensions in order: correctness and edge coverage; minimal intrusion and contract consistency; maintainability and testability; performance and compatibility risk.
 
+Before scoring, reassess risk against the actual candidate diffs rather than the pre-dispatch brief alone: if any passing candidate touches core modules, auth or security boundaries, shared manifests, lockfiles or CI config, escalate to `J=1` (and `hc-chorus` double review before landing).
+
 - **`J=0` — lead de-labeled scoring (not blind), the default.** Because the lead dispatched, read terminals and packaged diffs, never call this anonymous blind review. Score de-labeled summaries on the fixed dimensions and label the result **"Lead de-labeled scoring (not blind)"**. Require `J=1` for high-risk changes or user-requested blind scoring.
 - **`J=1` — fresh cross-family read-only blind judge.** Verify the fresh judge's isolation before dispatch, and persist host-private lineage plus the label-to-frozen-SHA mapping before dispatch. The judge must come from a family different from every candidate and must not access `.hc/<id>/tasks/take-*`, other terminal records or the host-private mapping ledger. Give it only the de-identified requirements, randomly labeled `Take A/B/C` de-identified changes (`diff --stat` plus key diff), and the test matrix. Lock the returned scores before the lead unblinds using the host-private mapping ledger.
 
