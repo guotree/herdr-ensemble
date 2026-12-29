@@ -4,7 +4,7 @@ Always address terminals by `tN` or `<machine>/tN` (never `--name`). Basic wait/
 
 ## 1. Git Worktree Lifecycle (Parallel Write Children)
 
-Isolate concurrent write children in separate `git worktree` paths (outside `~/.gemini/antigravity-cli/brain/`); read-only checks may share the main tree.
+Use a separate `git worktree` (outside `~/.gemini/antigravity-cli/brain/`) for concurrent writers, dirty-tree protection, risky builds, `fenced` replacement, or explicit user requests; a single low-risk writer on a clean tree and read-only checks may share the current checkout.
 
 1. Resolve the agreed target or prerequisite with `git rev-parse --verify '<ref>^{commit}'`. Record this SHA as BASE before creating the checkout. For a new branch:
    ```powershell
