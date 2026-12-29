@@ -21,12 +21,12 @@ For Tier 1 and Tier 2, confirm the accepted SHA is the reviewed one, inspect `gi
 
 ## Windows worktree harvest and cleanup
 
-Never require candidates to commit; Codex may hit `index.lock` and agy may hit `invalid gitfile`. After verifying ownership `released`, the lead harvests from outside the worktree:
+Never require candidates to commit; Codex may hit `index.lock` and agy may hit `invalid gitfile`. Before any cleanup or terminal kill, verify ownership `released` and confirm no outstanding dependencies or user takeover; then harvest from outside the worktree:
 
 1. Collect `git log <BASE>..HEAD`, `git diff <BASE>...HEAD`, `git diff --cached`, `git diff`, `git status --short --untracked-files=all` and deliverable untracked files, excluding reports and protected inputs.
-2. With explicit user confirmation (`OD5`), save the harvested index, worktree and deliverable untracked files as a verified recoverable commit on the losing branch and confirm the worktree is clean.
+2. With explicit user confirmation, save the harvested index, worktree and deliverable untracked files as a verified recoverable commit on the losing branch and confirm the worktree is clean.
 3. Run `hc kill <t>`, then `hc get --json <t>` and confirm `state: finished`, then `hc rm <t>` to release Windows file handles.
-4. Confirm no outstanding dependencies or user takeover of the worktree, then run `git worktree remove '<losing-worktree>'`. If removal is refused, check residual handles and retry.
+4. Run `git worktree remove '<losing-worktree>'`. If removal is refused, check residual handles and retry.
 5. Retain the unmerged losing branch ref by default until the user confirms deletion; only delete already-merged temporary branches with `git branch -d`.
 6. If a temporary detached judge checkout exists, confirm no process is using it before removal.
 
