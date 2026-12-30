@@ -1,6 +1,6 @@
 # herdr-ensemble 技能体系与路线图
 
-2026-12-29 · 当前技能见[使用说明](../README.zh.md)，仓库分工见[架构说明](architecture.zh.md)，验收编号见[验收场景](refactoring-plan.md)，演进讨论见[编排演进讨论](orchestration-evolution.md)。
+2026-12-30 · 当前技能见[使用说明](../README.zh.md)，仓库分工见[架构说明](architecture.zh.md)，验收编号见[验收场景](refactoring-plan.md)，演进讨论见[编排演进讨论](orchestration-evolution.md)。
 
 ## 1. 当前技能的职责与依赖
 
@@ -10,20 +10,24 @@
 
 ## 2. 后续候选
 
-2026-12-29 收敛为**两步走演进路线**（完整调研与否决依据见[编排演进讨论](orchestration-evolution.md)）：
+2026-12-30 复评后确立以下优先级（完整调研与否决依据见[编排演进讨论](orchestration-evolution.md)）：
 
-- **第一步（纯 Skill 零依赖，覆盖 80% 日常场景）**：P0 并行赛马 Skill（[`hc-audition`](../skills/hc-audition/SKILL.md)，收编只读多视角会诊与可选交叉质疑）已于 2026-12-29 落地实现并通过 `AU1–AU6` 真实模型演练；下一步为 `hc-chorus` 补充懒加载 `references/verifier.md`（Lead 中转的常驻独立 `@verifier`、返工轮次硬顶与卡滞巡检）。此阶段坚持 `hc-score` 单写共享记录（不加多写 `.hc/board.md`），不依赖新底层或常驻进程，也不挂 Swarm 招牌。
-- **第二步（真 Swarm，按次挂「用完即焚」微型伴生桥）**：经实测确认 `hc --doc` 为 `API-only`、整篇 CAS、无增量读且受限于同一沙箱管道与全量权限后，决定不押注 `hc --doc`、也不引入常驻 Daemon。仅在确需横向对话与自主认领时，由 `hc-chamber` 按次注入临时 stdio MCP 桥 + 单次运行本地 SQLite + `hc send --if idle` 门铃；立项前须先通过跨 CLI 临时 MCP 注入与 Windows 沙箱外子进程调用 `hc send` 可行性探针。
-- **收编与暂缓**：只读多视角会诊（Architecture Council）与对抗式攻防并入 P0 `hc-audition`；分阶段流水线接力归口 `hc-voices` 团队预设与现有 `hc-chorus`/`hc-maestro`，不另拆 Skill；Bot 模式（常驻监听外部事件）暂缓/观望（未来若有需求仅以 `persona.md` + `memory.md` + `Needs you` 标记 + 宿主机计划任务切入）。
+- **已收官基础能力**：6 个核心技能已齐备，包括已通过 `AU1–AU6` 演练的 [`hc-audition`](../skills/hc-audition/SKILL.md)（收编只读多视角会诊与可选交叉质疑）以及已并入 [`merge-and-review.md`](../skills/hc-chorus/references/merge-and-review.md) 的角色无关返工硬顶与卡滞定责护栏（否决固化 `@verifier` / `references/verifier.md`，坚持 `hc-score` 单写共享记录与 `hc-voices` 角色自由）。
+- **近期主线（P1，打磨内功并顺手铺路）**：落地现有 6 个技能的协议瘦身与状态表单一真相源（缓解 `hc-baton` 与 4 技能入口栈贴近体积红线），补齐去脚本后的关键故障恢复实测（`B4` / `C3` / `D1` / `D14`），并接入最小静态 CI（GitHub Actions 跑静态校验，不依赖 `hc`）。
+- **中期增强与头号候选新 Skill（P2）**：推进 `hc-voices` 半自动配置体检（L2）与踩坑经验回流（L3-lite，零后台、用户确认写入）及常见流水线团队配方；唯一正交的新协作模式聚焦 **`hc-cadence`**（纵向多轮指标迭代，纯 Skill + Git + 裸 `hc`）。
+- **远期（排在最后，但持续在后续设计中铺路）**：**`hc-chamber`**（真 Swarm 横向协作）明确放到最后开发，不急于自研伴生桥，但在后续状态表、写入权、发送三态与预算隔离演进中持续为其铺路，并持续关注 `herdr-core` 上游原生原语（真正立项前仍须先过跨 CLI 探针）；**`hc-tour`**（多机巡演）保持远期可选。
+- **收编与暂缓**：只读多视角会诊与对抗式攻防已并入 `hc-audition`；分阶段流水线接力归口 `hc-voices` 团队预设与现有 `hc-chorus`/`hc-maestro`，不另拆 Skill；Bot 模式（常驻监听外部事件）暂缓/观望（未来若有需求仅以 `persona.md` + `memory.md` + `Needs you` 标记 + 宿主机计划任务切入）。
 
-以下候选技能名称延续乐团/音乐隐喻，均作为 `hc-chorus` 与 `hc-maestro` 的平级协作技能或扩展能力演进。voices 的用户发起刷新（L2）和持续积累经验（L3）也处于候选阶段。
+以下候选名称延续乐团/音乐隐喻，均按需作为 `hc-chorus`、`hc-maestro` 与 `hc-audition` 的平级协作技能或扩展能力演进。
 
-| Skill / 扩展 | 优先级 | 适用场景 | 核心协议要点 |
+| 项 / Skill | 优先级 | 适用场景 | 核心协议要点 |
 |---|---|---|---|
-| **[`hc-audition`](../skills/hc-audition/SKILL.md)**（盲听试音，备选 `hc-takes`） | **第一步 / P0（已实现，已通过 `AU1–AU6` 演练）** | 并行赛马 / 竞争择优（同题多 worktree 并行实现），兼顾零 worktree **只读多视角会诊**与可选 1–2 轮交叉质疑 | 相同 BASE SHA 隔离 worktree 竞跑（诚实区分强盲与普通并行）；测试执行器与只读评分裁判拆分 + detached 干净检出防作弊；`J=0` Lead 脱敏非盲 / `J=1` 跨家族真盲评锁分后揭盲；高风险双审与 Tier 3 融合移交 `hc-chorus`；Windows 回收前确认保存落选未提交成果且清理永远跳过 `fenced`。 |
-| **`hc-chorus` 增补**（懒加载 `references/verifier.md`） | **第一步 / P1** | 多人协作中需要剥离 Lead 审查上下文、复用独立验收角色 | 不新增 `.hc/board.md`、不挂 Swarm 招牌；保持 Lead 单写 `task.md`/`decisions.md`、Worker 只写私有 `report.md`；常驻复用独立 `@verifier` 写私有验证报告，经 Lead 核验 `released` 与授权后中转返工；配最大返工轮次硬顶及针对阻塞弹窗/静默挂起/依赖停滞/返工乒乓的巡检兜底。 |
-| **`hc-chamber`**（室内乐，备选 `hc-jam`） | **第二步 / P2**（依赖微型伴生桥） | 真 Swarm 横向协作（高不确定性探索、worker 间横向对话与动态自主认领，单机多 worktree） | 主体保持纯 Markdown Skill，按次挂载无常驻 Daemon 的微型伴生桥：按会话临时注入 stdio MCP（不改全局配置，`pi` 等无原生 MCP CLI 退回私有发件箱或扩展）+ 单次运行 SQLite（WAL、原子认领、`seq` 增量读、退出后确认 `finished` 释放句柄并归档导出进 `.hc/<id>/`）+ 最窄 4 工具面（`post`/`read`/`claim`/`release`）+ `hc send --if idle` 门铃与事务硬熔断（`max_rings`/消息/返工上限）+ Lead 侧 `hc wait --timeout` 静默巡检与空闲补敲；写边界、契约与验收仍守住 `hc-score` 权威。立项前须先通过跨 CLI 探针。 |
-| **`hc-cadence`**（节拍循环） | P2 | 纵向多轮闭环迭代 / 长周期里程碑（修测试至全绿、性能优化、过夜任务） | 硬验收指标与防作弊规则（隐藏测试集、禁改弱断言）；每轮 checkpoint 与倒退/无进展自动回退；结合轮次与时间预算上限防空转。 |
+| **[`hc-audition`](../skills/hc-audition/SKILL.md)**（盲听试音，备选 `hc-takes`） | **已实现（已通过 `AU1–AU6` 演练）** | 并行赛马 / 竞争择优（同题多 worktree 并行实现），兼顾零 worktree **只读多视角会诊**与可选 1–2 轮交叉质疑 | 相同 BASE SHA 隔离 worktree 竞跑（诚实区分强盲与普通并行）；测试执行器与只读评分裁判拆分 + detached 干净检出防作弊；`J=0` Lead 脱敏非盲 / `J=1` 跨家族真盲评锁分后揭盲；高风险双审与 Tier 3 融合移交 `hc-chorus`；Windows 回收前确认保存落选未提交成果且清理永远跳过 `fenced`。 |
+| **[`hc-chorus` 护栏加固](../skills/hc-chorus/references/merge-and-review.md)** | **已落地** | 多人协作中防止审查返工无限乒乓、明确 `hc wait` 超时后的排查定责 | 否决新增 `references/verifier.md` 与固定 `@verifier` 角色（避免侵入 `hc-voices` 角色编排自由及冲突跨家族独立复审）；不新增 `.hc/board.md`、不挂 Swarm 招牌、不增 `SKILL.md` 体积；直接在 `merge-and-review.md` 合入单 leaf 2 轮 `must-fix` 返工硬顶与 4 类卡滞定责清单（阻塞弹窗 / 静默挂起 / 依赖卡死 / 返工乒乓）。 |
+| **底座瘦身、恢复实测与最小静态 CI** | **P1（近期主线）** | 压缩重复规则、腾出体积余量、验证去脚本后的恢复可靠性并自动守住仓库静态底线 | 落地状态表唯一真相源与跨技能冗余压缩（为 `hc-baton` 与入口栈减压，同时固化后续模式可复用的状态边界）；补齐 `B4`/`C3` 故障恢复与 `D1`/`D14` 对照实测；补最小 GitHub Actions 静态 CI（LF、双语链接/安装表、YAML 白名单、体积预算、策略边界）。 |
+| **`hc-voices` L2/L3-lite 与流程配方** | **P2** | 本地配置随 CLI 升级过期、踩坑经验难以跨任务沉淀、常见多阶段流程缺乏直接模板 | 零后台、用户确认写入：按需扫描本地 CLI/版本/`hc templates` 给出更新建议（L2）；任务结束后提炼稳定怪癖经确认回流 `Knowledge`（L3-lite）；补充「调研→方案→实现→盲审」等团队预设配方，不另拆流水线 Skill。 |
+| **`hc-cadence`**（节拍循环） | **P2（头号候选新 Skill）** | 纵向多轮闭环迭代 / 长周期里程碑（修测试至全绿、性能优化、过夜任务） | 纯 Skill + Git + 裸 `hc`：硬验收指标与防作弊规则（隐藏测试集、禁改弱断言）；每轮 checkpoint 与倒退/无进展自动回退；结合轮次与时间预算上限防空转。 |
+| **`hc-chamber`**（室内乐，备选 `hc-jam`） | **远期 / 排在最后（持续铺路）** | 真 Swarm 横向协作（高不确定性探索、worker 间横向对话与动态自主认领，单机多 worktree） | 明确排在最后开发，当前不急于自研伴生桥，但在状态表、写入权、发送三态与预算隔离设计中持续为其铺路并观望 `herdr-core` 上游原生原语。若最终自建微型伴生桥：按会话临时注入 stdio MCP（不改全局配置）+ 单次运行 SQLite（WAL、`seq` 增量读、退出后确认 `finished` 再归档）+ 最窄 4 工具面（`post`/`read`/`claim`/`release`）+ `hc send --if idle` 门铃与事务硬熔断；立项前须先通过跨 CLI 探针。 |
 | **`hc-tour`**（巡演） | 远期可选 | Windows + WSL + Linux VPS 多机 `--on` 成为高频常态时 | 仅在多机协作高频后再从 `hc-baton` 抽出远端代码同步、结果回拉、算力调度与 SSH/linger 维护。 |
 
 ## 3. 现有能力的复用

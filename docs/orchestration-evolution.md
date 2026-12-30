@@ -1,6 +1,6 @@
 # 编排演进与 Swarm 架构讨论记录
 
-2026-12-29 · 路线总览见[路线图](roadmap.md)，仓库分工见[架构说明](architecture.zh.md)，安装与使用见[使用说明](../README.zh.md)。
+2026-12-30 · 路线总览见[路线图](roadmap.md)，仓库分工见[架构说明](architecture.zh.md)，安装与使用见[使用说明](../README.zh.md)。
 
 ## 1. 定位与核心边界
 
@@ -61,18 +61,16 @@
 - **落地方式安全分层**：默认仅提供「整支胜出合入」或「以胜出分支为底 + 明确小补丁清单交单轮收敛执行者并重跑全量测试」；跨分支自由融合标为显式高风险选项并强制独立回归，避免 Lead 亲自拼代码。
 - **Windows worktree 兼容与保留边界**：沿用 `hc-baton` 既有回收机制（允许只改文件不强求选手自行 commit，由 Lead 在外层拉 diff、校验与回收）；默认释放落选 worktree 目录以解除文件占用，但保留落选分支 ref（或 patch 摘要）直至用户确认删除。
 
-#### P1 — `hc-chorus` 懒加载评审增强（`references/verifier.md`）
+#### P1 — `hc-chorus` 角色无关护栏加固（并入 `references/merge-and-review.md`，已落地）
 
-- **不挂 Swarm 招牌、不加 `.hc/board.md`**：保持 `hc-chorus/SKILL.md` 极简，仅在需要时按条件懒加载 `references/verifier.md`，普通 2 人协作零额外上下文开销。
-- **维持单写权威**：继续沿用 `hc-score`「Lead 单写 `task.md` / `decisions.md`，Worker 只写私有 `report.md`」。
-- **3 项克制增量**：
-  1. **Lead 中转路由的常驻复用 `@verifier`**：将 diff 审查与测试验收从 Lead 上下文剥离到可跨 leaf 复用的独立审查终端（写私有验证报告），仍由 Lead 核验 `released`、核对 `hc-voices` 剩余授权后通过 `hc send` 转交返工；
-  2. **最大返工轮次硬顶**：防止 `@verifier` 与 worker 在同一缺陷上反复乒乓，达上限后强制升级 Lead 仲裁或换人；
-  3. **真实卡滞巡检兜底**：聚焦 `hc wait` 模型下真正会卡死的三种场景——单点弹窗/静默挂起（`status: blocked` 或 `working` 超时无进展）、DAG 依赖停滞定责、返工乒乓死循环。
+- **否决新增 `references/verifier.md` 与固定 `@verifier` 角色**：2026-12-30 复评确认，在 `hc-chorus` 中固化常驻 `@verifier` 会破坏 `hc-voices` 自由定义角色的分层原则，也会与 Chorus 既有的「跨家族全新审查者 / 第二盲审」独立性约束冲突；合理复用（同 leaf 复审或合并相关 leaf）现有协议已支持。因此不新增文件、不挂 Swarm 招牌、不加 `.hc/board.md`，也不增加 `hc-chorus/SKILL.md` 字节。
+- **保留 2 项角色无关护栏（直接并入 `references/merge-and-review.md`）**：
+  1. **单 leaf 2 轮 `must-fix` 返工硬顶**：无论审查方是 Lead、全新独立审查者还是用户自定义角色，默认最多 2 轮修复循环（每轮均复核范围与授权）；到顶仍未收口时强制停止乒乓，升级 Lead 裁决、重划范围或按 `hc-score` 写入权规则换人；
+  2. **4 类卡滞定责清单**：`hc wait --timeout` 无进展时按阻塞弹窗（走 `hc-score` 权限域）、静默挂起（先 `hc read` 排查，不盲目重发）、依赖卡死（定位阻塞 leaf 或契约裁决，无关任务继续）和返工乒乓（触达 2 轮硬顶后升级）分类处置。
 
-### 第二步：真 Swarm（`hc-chamber`，按次挂载「用完即焚」微型伴生桥）
+### 第二步（远期，排在最后但持续铺路）：真 Swarm（`hc-chamber`，按次挂载「用完即焚」微型伴生桥）
 
-仅在确实需要 worker 间横向对话与自主认领任务时，按单次 Swarm 启停一个极小可选伴生程序（无常驻 Daemon），主体仓库依然保持 100% 纯 Markdown Skill：
+Swarm（`hc-chamber`）开发明确**排在最后**；前期推进的底座工作（状态表单一真相源、`hc-score` 单写权威、`active/fenced/released` 写入权、`hc-voices` 按次授权与族系血缘隔离）都会持续为其铺路，同时观望 `herdr-core` 上游原生原语演进。仅在确实需要 worker 间横向对话与自主认领任务时，按单次 Swarm 启停一个极小可选伴生程序（无常驻 Daemon），主体仓库依然保持 100% 纯 Markdown Skill：
 
 1. **按会话临时注入 stdio MCP（零全局配置侵入）**
    - MCP 子进程由 CLI 宿主在 shell 沙箱外拉起，worker 继续锁在 `workspace-write` 沙箱内也能通信，且绝不修改用户全局配置：
@@ -109,6 +107,7 @@
 
 ## 5. 落地顺序建议
 
-1. **先补齐底座验证**：完成 `v1.2.3` 去脚本重构后的关键故障恢复实测（`B4`、`C3`）与待发版 `-CheckIndex` 核对。
-2. **第一步（纯 Skill）**：先落地 P0 并行赛马 Skill（候选 `hc-audition`，含只读多视角会诊与可选交叉质疑），并同步更新安装矩阵与 `tests/smoke.ps1`；再为 `hc-chorus` 增加懒加载 `references/verifier.md`。
-3. **第二步（真 Swarm）**：先执行跨 CLI 临时 MCP 注入与 Windows `hc send` 探针，通过后再立项微型伴生桥与 `hc-chamber`。
+1. **已收官（第一步纯 Skill 基础版）**：已落地 `hc-audition`（含 `AU1–AU6` 演练）与 `hc-chorus` 角色无关护栏加固（并入 `merge-and-review.md`，否决 `references/verifier.md`），已完成 `v1.3.0` 发布校验。
+2. **P1 底座打磨与铺路**：状态表统一与跨技能冗余压缩（为 `hc-baton` 与入口栈腾余量，同时固化可供后续模式复用的状态边界）、补齐 `B4`/`C3` 故障恢复与 `D1`/`D14` 对照实测、接入最小静态 CI。
+3. **P2 配置体验与纵向迭代**：`hc-voices` L2/L3-lite（用户触发的配置体检与经验回流、常见流水线团队配方），以及纯 Skill 纵向多轮指标迭代模式 `hc-cadence`。
+4. **远期（放到最后）**：`hc-chamber`（真 Swarm 放到最后实施，期间在协议与状态边界设计中持续铺路并观望 `herdr-core` 上游原语；真正立项前先过跨 CLI 临时 stdio MCP 注入与 Windows `hc send` 探针），以及按需评估 `hc-tour`。

@@ -28,9 +28,18 @@ Honor requested review gates, timing, independence and resource limits. Choose r
 - **High risk.** For core modules, shared manifests, contested files or arbitration, use an independent reviewer (family distinct from the author) and a second blind reviewer from a family distinct from **both** the author and the first reviewer.
 - Required substantive and high-risk reviews default to **pre-merge** unless the user explicitly asks for post-merge review; after merging, inspect the integrated tree for drift and rerun joint checks. Each review requires applicable authorization. Before ranking reviewers or arbiters, verify host-private contributor and prior-reviewer family provenance (keyed by accepted revision/report entry or terminal-only review ID) so independence exclusions are confirmed rather than assumed; if provenance is unavailable after recovery, pause required independent review/arbitration and report the gap. Supply the goal, current contract, actual changes and tests. Exclude author conversation. For a blind review withhold prior findings and author conclusions until the reviewer returns an independent assessment.
 
-Classify findings as `must-fix` or `note`. Send required fixes to the author once through baton with evidence and scope. Re-review corrections. For persistent findings, apply `hc-score`'s write-ownership rules before any authorized reassignment or change of writer. The lead resolves review disagreements and verifies that blocking findings are addressed.
+Classify findings as `must-fix` or `note`. Cap `must-fix` repair loops per leaf at **2 rounds** by default (each repair send and re-review rechecks scope and authorization, regardless of whether the reviewer is the lead, a fresh reviewer, or a user-chosen role). Send required fixes to the author through baton with evidence and scope, then re-review corrections. If blocking findings persist after the cap, stop the loop and escalate to lead ruling, rescoping, or an authorized change of writer after applying `hc-score`'s write-ownership rules. The lead resolves review disagreements and verifies that blocking findings are addressed.
 
 If authors conflict, give a neutral arbiter in a fresh context both deliverables, paths, effective decisions and the failing evidence. Select a family distinct from both parties (verified from host-private provenance). Default arbitration to a **read-only** ruling requesting the smallest resolution preserving both intents. Limit arbitration to one round, then resolve centrally or revisit the split. Implementing the ruling requires separate repair authorization and an explicit writable assignment in an isolated worktree. Surface unavailable independence requirements to the lead. Verify the fix and rerun affected checks.
+
+## Stall triage
+
+When `hc wait --timeout` expires without progress, classify the stall before taking action:
+
+- **Blocked terminal prompt** (`status: blocked` or a permission/trust dialog): handle via `hc-score` authority domains (surface user-level approvals or give an in-scope alternative; never auto-approve).
+- **Silent hang** (`working` with no new output or artifact progress): inspect with `hc read` first to distinguish active work, a stalled process, or an `unconfirmed` unsubmitted draft; never resend blindly.
+- **Dependency stall** (downstream waiting on an upstream leaf or an unresolved `needs_context`/contract change): name the blocking leaf or decision, unblock it first, and keep unrelated leaves moving.
+- **Rework ping-pong** (a leaf hits the 2-round `must-fix` cap): stop the loop and escalate to lead ruling, rescoping, or an authorized writer replacement.
 
 ## Project knowledge
 
