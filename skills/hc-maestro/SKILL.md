@@ -5,7 +5,7 @@ description: One hc executor investigates, plans, implements and self-checks; le
 
 # Plan, execute and review
 
-Lead owns goals, boundaries, rulings and independent acceptance. One executor owns investigation, concrete plan, implementation, self-checks and fixes in scope; it delegates no further tasks even if a commit is requested, and avoids staging, committing or pushing unless requested. Default to the current checkout; honor explicit worktree requests.
+Lead owns goals, boundaries, rulings and independent acceptance. One executor investigates, plans, implements, checks and fixes within scope. Forbid further delegation. Stage, commit or push only on request. Prefer the current checkout for a single low-risk writer on a clean tree. Honor requested isolation and `hc-baton` worktree rules.
 
 Load `hc-score` for context/recovery, `hc-baton` for terminals and `hc-voices` for policy/selection; if any is missing, pause and give `npx skills add guotree/herdr-ensemble --skill hc-maestro --skill hc-baton --skill hc-score --skill hc-voices -g`. `hc-voices` owns pins, capability gaps and per-send consent; read [selection and escalation](references/protocol.md#selection-and-escalation) only for open selection or fallback/escalation.
 
@@ -20,7 +20,7 @@ Load `hc-score` for context/recovery, `hc-baton` for terminals and `hc-voices` f
 
 Dispatch immediately via Baton once scope/baseline/consent hold. Handle lead decisions only; never duplicate investigation or pre-build deliverables/check scripts. Enforce `hc-score` ownership/authority-domain and `hc-baton` delivery rules; on `needs_context` rule only on goals/contracts/out-of-scope requests, bouncing routine choices back. On hand-back reconcile the exact report, inspect diffs and protected paths, and run independent verification. Before acceptance—even routine `done`—always apply [review](references/protocol.md#review) covering baseline, index, unstaged/untracked/ignored deliverables, protected paths and weakened-test audits.
 
-- **Continue** in the same session for checkpoints, rulings or scoped corrections; bump `R` only per `hc-score` revision rules including constraint changes, awaiting acknowledgment of changed decisions before affected work resumes. Reuse existing diagnosis, no repeated investigation; reactivate a released writer only per `hc-score` after verifying assignment, inputs, consent and exclusive scope, recording a new `active` interval.
+- **Continue** in the same session for checkpoints, rulings or scoped corrections. Reuse diagnosis. Apply `hc-score` revision and reactivation rules before renewed writes, even at unchanged `A/R`. Require a fresh hand-back.
 - **Replace** for a broken plan, repeated failure, unusable context or model change under `hc-score` write ownership (never accept `fenced`; `released` reuse, isolated Git worktree or recorded user risk exception), retaining evidence, kept edits and failed approaches. See [continue or replace](references/protocol.md#continue-or-replace).
 - **Accept** verified work only with `released` (writes) or `readonly` (read-only) ownership per `hc-score`; record evidence, gaps and owned disposable paths before release.
 

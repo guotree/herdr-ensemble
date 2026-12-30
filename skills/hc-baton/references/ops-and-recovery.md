@@ -36,12 +36,12 @@ Wait again after messages/timeouts. Confirm address, `reason: exit`, `state: fin
 
 ## 4. Failure & Delivery Recovery Matrix
 
-Follow [entry](../SKILL.md#3-wait-and-steer) for outcomes; judge sends against pre-send terminal, turn, report position/artifacts. Observation, delivery, report, ownership separate. `hc-baton` authoritative for delivery/CLI observation/single-Enter intact-draft checks; `hc-voices` owns limits/reservation/settlement/release/host-private history.
+Compare each action to its own pre-send terminal, turn, report position and artifacts. Keep CLI observations, delivery, reports and ownership separate. Apply `hc-voices` consent accounting or verified host rules.
 
 | Outcome | Required evidence | Allowed | Forbidden | Next |
 | --- | --- | --- | --- | --- |
 | `confirmed` | New turn, matching reply/report or artifact attributable to this action vs baseline | Wait, verify | Echo/turn count/generic change | Check report/ownership |
-| `not_delivered` | Explicit rejection nothing typed, or verified empty prompt with proof of no input (empty prompt alone after transient paste insufficient), no draft/turn/side effects | Diagnose rejection | Resend into finished terminal | Recheck target/state/permissions/consent before resend |
+| `not_delivered` | Explicit zero-input rejection, or proof of no input, draft, new turn or side effects. An empty prompt alone is insufficient. | Diagnose rejection | Resend into finished terminal | Recheck target, state and consent. Reserve anew before retry. |
 | `unconfirmed` | Timeout, `started: false`/`null`, `first_message.sent: false`, insufficient/conflicting evidence | Inspect terminal/reports/disk; preserve scene | Blind resend, follow-up, acceptance | Unlock only with evidence above, else pause |
 
 | CLI observation | Continue verifying |
@@ -53,19 +53,23 @@ Follow [entry](../SKILL.md#3-wait-and-steer) for outcomes; judge sends against p
 | `finished` | Exit reason, surviving processes, disk side effects |
 | `error` | Partial execution, old output, recovery preconditions |
 
-Common `hc` exit codes: `3` (`not_found`), `7` (`needs_target`), `9` (`blocked`), `10` (`status_mismatch`), `11` (`finished`), `124` (non-`--bg` >180s; check address/read before retry). Read JSON `error.kind` with native codes. **Never** treat generic host exit `1` (e.g., PowerShell folding) alone as `not_delivered` or release consent reservation. Counterexample: `hc get` exit `3` (`not_found`) after send timeout is not proof of `not_delivered` or reservation release.
+Use the original command's native code and JSON `error.kind`. A wrapper exit `1` alone and a later `hc get` exit `3` (`not_found`) after timeout cannot prove rejection or release consent. For exit `124` (non-`--bg` over 180s), inspect address and output before retry.
 
 | Observed signal | Outcome | Next action |
 | --- | --- | --- |
-| Correlated new turn, reply/report or artifact vs baseline | `confirmed` | Verify or wait for next report. |
-| `hc send` exits `10`/`status_mismatch` or `9`/`blocked` (nothing typed) | `not_delivered` | Distinct from terminal `status: blocked`; inspect gate, resolve, recheck consent, resend. |
-| `hc send` exits `11` (`finished`) | `not_delivered` | Finished, nothing typed; inspect side effects, do not resend; replace per [recovery](task-delegation.md#recover-a-session). |
-| `hc send` exits `3` (`not_found`) or `7` (`needs_target`) | `not_delivered` | Invalid/missing address, nothing typed; verify via `hc ls --all` before resending. |
-| `first_message.sent: false`, `started: null`/`false`, timeout/conflicting snapshots | `unconfirmed` | Record startup only if applicable; never blind resend/follow-up. Inspect `hc get`/`hc read`/artifacts vs baseline; unlock only on correlated turn/reply/report/artifact, or release/resend with fresh reservation after proving `not_delivered` and rechecking consent; apply draft rule. |
+| New evidence unique to this action | `confirmed` | Settle once, verify or wait. |
+| `hc send` rejects with `10`/`status_mismatch` or `9`/`blocked` before typing | `not_delivered` | Inspect state or gate before retry. Distinguish a blocked terminal below. |
+| `hc send` rejects with `11` (`finished`) before typing | `not_delivered` | Inspect effects. Do not resend. Follow [session recovery](task-delegation.md#recover-a-session). |
+| `hc send` rejects with `3` (`not_found`) or `7` (`needs_target`) before typing | `not_delivered` | Verify address via `hc ls --all` before retry. |
+| Timeout, failed start flag or conflicting snapshots | `unconfirmed` | Inspect `hc get`, `hc read`, reports and disk against baseline. Keep the reservation until delivery or rejection is proved. For a draft apply the rule below. |
 | `hc run` registry save failure | `unconfirmed` | Find terminal via `hc ls --all`; require independent non-delivery proof and no side effects before retry; else `unconfirmed`; check `--rm` effects. |
-| Terminal `status: blocked` (auth/trust/permission/question) | gate unresolved | `hc read <t>`; wait through `auth`. Only user approves permission/trust prompts (never `--force`); without verifiable consent pause/deny with in-scope alternative. In-scope questions follow `idle`/`done` rule (persistent prompts: CLI-supported mechanism only, else pause/replace); route out-of-scope to user. Recheck `hc get`/`hc read` after clearing (initial delivery stays `unconfirmed` until correlated). Apply `hc-score`/`hc-voices` authority/consent rules when installed (CLI `status: blocked` != Score state). |
+| Terminal `status: blocked` | Gate pending | Inspect `hc read <t>`. Wait through auth. Only the user approves trust or permissions. Never `--force`. Pause or deny and offer an in-scope alternative. For in-scope questions use the CLI's supported response or idle/done rules after verified delivery. Otherwise pause or replace safely. Route scope changes to user. Recheck state and delivery after clearing. |
 | `status: error` / unexpected `finished` | failed/exited | Inspect `hc get <t>` (`exit_code`, `reason`, `argv`) and `hc read --lines 60 <t>` before retry. |
 
-**Single-Enter draft rule:** Intent without outcome: `unconfirmed`. No keypress recorded does NOT prove no press. Hold; no Enter/resend on doubt, conflict or mismatch. Require proven non-acceptance, no prior recovery Enter, exact original draft at idle, no new turn or gate, valid consent. Log intent first; reuse hold once without re-paste/recount, `hc keys <t> enter` once. Await attributable evidence; log result. Short checks: use host evidence; pause if lost.
+**Single-Enter draft rule**
+
+1. A pending Enter intent with no outcome freezes submission. Do not press, paste or resend. A missing key log, unchanged hash, empty history or cached screen cannot exclude a prior press. On attributable acceptance settle once and stop.
+2. Require positive proof both that the initial submission was never accepted and that no recovery Enter occurred. After interruption require independent evidence covering the gap. Without proof keep `unconfirmed`, including when standalone host history is lost.
+3. With valid consent, log intent and immediately recheck the same live terminal, exact original idle draft, no new turn and no gate. On any doubt hold. Otherwise use `hc keys <t> enter` once on the original reservation. Log the key result, then await attributable delivery. A successful key alone cannot settle it.
 
 Same-`A/R` counterexample: first send changes a title, follow-up keeps subtitle. If only title differs after follow-up timeout, first send stays delivered, follow-up `unconfirmed` until executor answers second request or uniquely attributable evidence appears.

@@ -1,39 +1,42 @@
 ---
 name: hc-score
-description: Keep resumable hc task context in .hc/; use before edits or recovery.
+description: Keep hc tasks recoverable across edits, handoffs, shared decisions and interrupted sessions.
 ---
 
 # Keep a task recoverable
 
-Lead sets scope/goal, rules, accepts; worker acts/checks/reports. `hc-baton` terminals, `hc-voices` policy. Keep credentials/bindings/approvals/chat private. Log intent before sends/replacement/takeover/merge/irreversible cleanup, outcome after. On interruption verify effects first.
+Only the lead dispatches, rules, edits tasks/decisions and accepts. Workers investigate, implement, check and report. Use `hc-baton` for terminals and `hc-voices` for policy. Exclude credentials, private routing, bindings, approvals and chat from shared records and prompts.
 
 ## Start with one task
 
-Repeatable read-only + scoped same-session follow-ups stay terminal. Writes/dependencies/handoffs/resumable or multi-worker tasks: record task + prior request/reply/evidence pre-dispatch.
+Repeatable read-only checks (including independent batches and scoped same-session follow-ups) can stay in terminals. Before dispatching writes, dependent tasks, handoffs or resumable work, capture the task and any prior request, reply and evidence.
 
-1. Use host native file tools for `.hc/<id>/task.md` (or `tasks/<slot>/task.md`) from [task.md](templates/task.md), new unique timestamp ID. Protect siblings. Resume: verify referenced full ID AND workspace/recorded map, never prompt/file/hash alone; pause if unclear. `.hc/.gitignore` has `*` once preserving existing entries. Strip bindings/routing/restricted consent before records/prompts.
-2. **Pre-write baseline:** Git branch, `HEAD`/BASE, `git status --short --untracked-files=all`, `git diff`/`git diff --cached`; prefer isolated worktree. Non-Git/uncommitted/untracked/ignored: allowed/protected paths, digests, restorable copies **outside** `.hc/` pre-overwrite, no backups/diffs inside. [recovery](references/recovery.md) only for fault/crash/interrupt, reassignment, `fenced`, split/rejoin, explicit `.hc/` cleanup (targeted); skip normal dispatch/hand-back.
-3. Minimal goal, bounds, paths, baseline, return/stops; label assumptions, version inputs. No prediagnosis/check scripts/outputs.
-4. Self-contained instructions; writers append `report.md`, lead logs read-only replies; [format](templates/report.md) inline/mapped.
-5. Event-log decisions/sessions/owned paths/acceptance; children carry parent link/constraints/input versions; root tracks dependencies/joint checks/split-mode ([owners](references/recovery.md#split-and-rejoin)); only lead dispatches. Keep independent tasks, historical versions/effective `R`, send outcomes, last handled report, ownership/acceptance recovery-verifiable.
+1. Use native file tools and [task.md](templates/task.md). Create a fresh `.hc/<id>/task.md` with a unique timestamped ID or a child `tasks/<slot>/task.md`. Protect siblings. Resume only by referenced full ID plus verified workspace or recorded mapping. Prompt/file/hash matches alone never suffice. Preserve `.hc/.gitignore` entries with `*` once.
+2. Before writes capture Git branch, HEAD/BASE, `git status --short --untracked-files=all` and staged/unstaged diffs. Prefer isolation. For non-Git or uncommitted/untracked/ignored inputs record allowed/protected paths and digests. Make restorable copies before overwrite. Keep backups and diffs outside `.hc/`.
+3. Give self-contained goals, bounds, assumptions, baseline, versioned inputs, return route and stops. Leave diagnosis, scripts and trial outputs to workers. Provide [report format](templates/report.md) inline or mapped. Writers append to their assigned `report.md`. Lead records read-only replies or complete numbered worker entries on authorized terminal fallback.
+4. Root tracks decisions, dependencies, child links, joint checks and history across modes. Children carry parent link, relevant constraints and input versions. Append events as they occur.
 
 ## Exchange work
 
-- Start `R0`; bump only on instruction/constraint/input/check change ([decisions](references/decisions.md)). On such `R` bump, executor sends changed-constraint restatement, holding affected writes until Lead confirms (stop if mismatched/unclear). Ordinary first dispatches/unchanged-constraint continuations add no extra round-trip.
-- Reserve `A1` before dispatch; increment only on replace/restart (never reuse); live continuation keeps `A`. Record ID/attempt/revision/workspace/address now.
-- **Send:** pre-send baseline (turn/report/artifacts); pending intent before send; attributable outcome/evidence (tracked `Session and dispatch`; standalone host evidence, pause if lost). Send full ID/attempt/revision/path/action; verify access; collect entries pre-release.
-- Read `task.md`/`report.md` (or mapped) natively; match ID/attempt/revision/decisions/inputs/output/terminal state. Compare entry to last handled; advance only complete verified consecutive entries. Stale/duplicate/missing/conflict/`fenced`: [r](references/recovery.md#resume-or-reassign).
+- Start `A1 R0`. Replace/restart increments `A`, live continuation keeps it. Record full ID, A/R, workspace and scope before dispatch, then map the returned address.
+- Bump `R` only for changed instructions, constraints, inputs or checks. Publish first. On changed revisions require restatement and lead confirmation before affected writes. No extra turn for first sends or unchanged continuations.
+- Log intent before sends, replacement, takeover, merge, risk actions or irreversible cleanup and outcome after. Check effects before replay. Freeze unresolved one-use permissions.
+- For each send log terminal, A/R, action, prior turn/report/artifacts and attributable outcome. Send ID, A/R, task path and action. Verify access. Read task and assigned reports directly with native tools. Collect entries before release. Advance only through verified consecutive reports per A.
 
 ## Accept, replace, merge or resume
 
-**Accept:** verify behavior/diff/protections/tests independently. Require current eligible ID/`A/R`, matching inputs/decisions, confirmed relevant sends. Log delivery, `pending/accepted/reopened`, integration, gaps/owner. Log writable hand-back time, `A`, terminal, protected paths, diff and process evidence. Matching report + settled prompt/finished + no writer => `released`. Stop unproven, surviving writer or conflict => `fenced` even if idle + `done`. Writes require `released` + `done`. Read-only: `readonly` + matching terminal evidence (no `done`). Never accept `fenced`/`unconfirmed` ([o](references/recovery.md#resume-or-reassign)); prompts [a](references/decisions.md#rulings-on-blocking-questions).
+**Write scope:** One writer per real resource. Before granting writes verify assignment, inputs, consent and exclusive scope. Reconcile the report tail, reopen affected acceptance and joint checks, then log `active` with the verified report tail #n (0 for new A). Repeat before reactivating even the same A/R. Only later entries tied to this grant count.
 
-**Replace:** preserve old `A`/output/remaining work; reuse paths only after `released`; protected/`fenced`: fresh isolated Git worktree from verified BASE + separate report path, or recorded risk exception for non-Git same-path. Recheck inputs/auth pre-new `A`.
+**Hand-back:** Log time, A, terminal, protected paths, diff and independent evidence ruling out live writers (process check or enforced loss of write access). Require a report handing back this grant plus settled prompt or finished terminal for normal `released`. Idle, `done` or self-report alone cannot prove stop. On conflict, surviving writer or uncertain stop mark `fenced` and protect the scene.
 
-**Resume:** before authorizing same-session writes after release, verify valid assignment/inputs/consent/exclusive scope and record a new `active` interval.
+**Accept:** Require eligible ID/A/R, matching inputs and rulings, confirmed relevant sends and independent behavior/diff/protection/test checks. Writes need `released` and the matching `done` that closed the latest grant. Read-only needs `readonly` and matching terminal evidence. Never accept `fenced` or `unconfirmed`. Log delivery, acceptance (`pending/accepted/reopened`), integration, gaps and owner separately.
 
-**Merge:** require valid current acceptance, allowed delivery, matching target/content/dependencies/reviews; verify target/joint checks/squash/cherry-pick/revert.
+**Merge:** Recheck acceptance, endpoint, target, exact content, dependencies and reviews. Verify actual target and joint checks, including squash/cherry-pick/revert.
 
-**Cleanup:** retain `.hc/<id>/` (clean only on explicit user request). Gates: terminals (`released`/`readonly`, no dependents/takeover); worktrees clean/recoverable; deliverables/backups collected/recoverable, dependents/takeover/retention before disposal; shared `.hc/` `released`/`readonly`, acceptance, artifacts collected, no live terminal/dependents/takeover/protection. Then [cleanup](references/recovery.md#release-and-cleanup) non-recursive: per-path ownership/type/location/parent/dependents/protection; skip siblings/unknown/legacy/protected/unaccepted/surviving-writer; never follow symlinks/junctions, unlink only owned releasable links; outside-scope retained record logs pending deletion intent before deleting + `deleted`/`skipped`/`retained`+reason; risk exception only listed action/resource, keep `fenced`.
+## Conditional references
 
-Handoff/interruption: use [r](references/recovery.md); keep audit/dependents/takeover/history.
+Skip these for routine dispatch and return.
+
+- Blocking questions or changed requirements, constraints, inputs or checks: [decisions and consumers](references/decisions.md).
+- Faults, interruption, cross-session recovery, stale/partial/duplicate/conflicting or missing reports, `fenced`, replacement or split/rejoin: [recovery](references/recovery.md). Preserve prior attempts, verified work and remaining scope. Reuse writable paths only after release. For protected Git paths use a fresh isolated worktree at verified BASE and a separate report under new A. Non-Git reuse while fenced requires a recorded user risk exception for that action and resource.
+- Retain `.hc/` by default. Only on explicit request use [per-path cleanup](references/recovery.md#release-and-cleanup). Never delete recursively or follow links. Preserve protected items, dependents, takeover and evidence outside the deletion scope.

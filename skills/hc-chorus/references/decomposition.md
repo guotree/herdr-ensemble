@@ -7,7 +7,7 @@ Start with the required outcome, target checkout and delivery point. Reuse user-
 3. Allocate disjoint writable paths for ready writers, including generated files, migrations and lockfiles. Keep unmapped or shared areas protected and excluded until discovery or an upstream report clarifies ownership. Before reassigning any path, verify `released` per `hc-score` (if unproven, apply `hc-score`'s `fenced` rule). New paths assigned to a replacement go to a new attempt.
 4. Write dependencies as observable conditions: which commit, decision or accepted artifact unlocks each deferred leaf. If a leaf depends on an unmerged branch, supply its exact prerequisite revision or accessible artifact. A frozen schema can unblock parallel implementation while integration tests still wait.
 5. Walk prerequisites before each wave of launches. Flag unknown dependencies and cycles. Break a cycle by freezing an interface, sharing a fixture or combining inseparable work if the user permits. Update dependencies and readiness as reports arrive. A plan ending at independent branches needs a separate validation strategy for tests requiring merged code.
-6. Decide review timing and ownership, model independence, resource budget and cleanup. Use the caller's settings first. Follow the [review defaults](merge-and-review.md) for unspecified integration steps.
+6. Agree on endpoint, review timing, independence, resource limits and cleanup. Account for concurrent sessions and total sends including retries and reviews. Start a session only for ready, authorized work. Reuse existing sessions for continuity. Apply [review defaults](merge-and-review.md) where unspecified.
 
 ## Example
 
