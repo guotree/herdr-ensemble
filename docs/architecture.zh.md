@@ -40,7 +40,9 @@ flowchart TD
     Result --> Lead
 ```
 
-主 Agent 可以直接派发独立检查。需要分工时，编排技能决定工作顺序、写入权归属与审查方式。Score 首次建档只填可共享给执行者的最小核心（剔除私有模型绑定、路由与受限授权）并随执行渐进追加裁决、状态与独立验收。Baton 将空终端启动证据与任务有效送达证据分开核验。资源限制适用于初次派发、续发、升档、替换和恢复。
+主 Agent 可直接派发独立检查。需要分工时，编排技能决定工作顺序、写入权归属与审查方式，在并发和总调用预算内只启动就绪且已授权的会话。Score 从共享记录中剔除私有路由和受限授权。正常派发与交回按任务模板执行。故障、中断、换人、路径受保护、拆分重聚或明确清理时查恢复参考。
+
+Baton 分别验证启动与每次任务送达。发送前预留，确认后核销一次，仅在证实该次发送被拒且无输入或有其他确切未送达证据时释放。未知送达在恢复期间保持挂起。补按 Enter 的意图尚未核清时禁止重交。中断后须有独立证据证明未补按且原提交未被接受。原授权有效时，先记意图，即时核对原终端空闲输入区仍是完整原草稿、无新回合、无阻塞门禁，再沿用原预留补按一次，另行核实送达。
 
 ## 3. 技能包
 
@@ -57,10 +59,12 @@ flowchart TD
 
 ## 4. 同一个任务如何换人和拆分
 
-任务使用 `<root>/<slot> A# R# #n` 标识（例如 `catalog/web A1 R1 #2`，`catalog/web` 对应根目录下的 `tasks/web/task.md`）：`A` 标记分配轮次（换人递增并从 `#1` 重算），`R` 标记读取的任务版本（仅要求、输入或检查变化时递增），`#n` 在同一 `A` 内跨版本连续编号。主 Agent 按完整 ID、轮次与序号去重，核对版本、输入与成果，并分别记录交付、验收与集成。完整示例见[拆分与收尾示例](../skills/hc-score/references/recovery.md#split-and-rejoin)。
+任务使用 `<root>/<slot> A# R# #n` 标识（例如 `catalog/web A1 R1 #2`，`catalog/web` 对应根目录下的 `tasks/web/task.md`）：`A` 标记分配轮次（换人递增并从 `#1` 重算），`R` 标记读取的任务版本（仅要求、输入或检查变化时递增），`#n` 在同一 `A` 内跨版本连续编号。主 Agent 按完整 ID、轮次与序号去重，核对版本、输入与成果，并分别记录交付、验收与集成。验收须有当前有效分配且输入与裁决匹配。释放不会恢复被替换或撤销轮次的验收资格。完整示例见[拆分与收尾示例](../skills/hc-score/references/recovery.md#split-and-rejoin)。
+
+重新开写前核实授权与独占范围，重开受影响验收和联合检查，记录 `active` 与已核实的报告末号。即使 A/R 未变，也只有此后用于交回本次写权的 `done` 可支持验收。通过进程或写权限控制独立证实停写。本次写入未交回即崩溃时，保存部分修改，核实终止和停写后只可释放供接续。一次性风险动作结果不明时冻结该次授权，直到证实未执行或用户另行明确授权。
 
 ## 5. 保存与恢复
 
 根任务保留需求来源、用户纠正和交付边界；子任务只携带适用约束、决策含义与必要输入，大体积证据按路径与版本引用。`hc-score` 通过宿主原生文件工具维护极简 `task.md`/`.hc/.gitignore`，以 Git 原生命令记录写前基线与隔离（[写入前的现场记录](../skills/hc-score/references/recovery.md#before-writes)），直接对照实际证据验收，并默认在本地保留记录（仅在用户明确要求时非递归清理；[释放与清理规则](../skills/hc-score/references/recovery.md#release-and-cleanup)）。
 
-目标目录只读时使用可写外部记录目录，私有配置与授权留在宿主侧，严禁递归删除共享 `.hc/`。项目已有 `.field-guide/` 或明确启用时，由主 Agent 保存经验证的可复用经验；`handoffs/` 是本地私有归档。`active`/`fenced`/`released`/`readonly` 写入权、`confirmed`/`not_delivered`/`unconfirmed` 发送三态及权限域的唯一权威定义分别位于 `hc-score` 与 `hc-baton`。
+目标目录只读时使用可写外部记录目录，私有配置与授权留在宿主侧，严禁递归删除共享 `.hc/`。项目已有 `.field-guide/` 或明确启用时，由主 Agent 保存经验证的可复用经验；`handoffs/` 是本地私有归档。`active`/`fenced`/`released`/`readonly` 写入权、`confirmed`/`not_delivered`/`unconfirmed` 发送三态、报告状态（`working`/`checkpoint`/`needs_context`/`needs_replan`/`blocked`/`done`/`failed`）、分配与验收门禁、逐次授权核算及权限域的唯一权威定义位于 `hc-score`、`hc-baton` 与 `hc-voices`。

@@ -1,27 +1,28 @@
 ---
 name: hc-voices
-description: Check personal resource policies for hc delegation or recommend a CLI, model and tier. Use for fixed assignments, teams, presets, temporary overrides, planning or approval checks before dispatch.
+description: Check hc resource policies and consent for fixed assignments, teams and overrides or recommend a CLI, model and tier.
 ---
 
 # Choose an execution configuration
 
-The lead owns permissions, scope, sequence, review and delivery. Selection alone grants no permission.
+The lead owns scope, permissions, sequence, review and delivery. Selection grants no permission. `hc-baton` verifies delivery, CLI state and draft recovery.
 
 ## Inputs
 
-Read only the sections needed from `~/.config/herdr-ensemble/voices.local.md` if present. Prefer the host's native file-reading tool (e.g. `read_file`) with an expanded absolute path instead of invoking a shell/PowerShell command, and reuse verified global `Policies` within the session (refreshing only on config changes or recovery). That file and verified local environment checks are the sole source of resources, presets and policies; this skill carries no built-in model presets or stereotypes. Use only Policies, Inventory, Presets and Knowledge as defined in the [local template](templates/voices.local.example.md). Any subset is valid. Keep the roster private and user-maintained. Never persist approvals, overrides, probes or ratings during selection.
+Read needed sections of `~/.config/herdr-ensemble/voices.local.md` if present. Prefer native file reads with an expanded absolute path or use an authorized read-only equivalent. Use only this private roster and verified local facts. Any subset of Policies, Inventory, Presets and Knowledge in the [example](templates/voices.local.example.md) is valid. Never write approvals, overrides, probes or ratings into the roster.
 
 ## Apply resource policies first
 
-- Check Policies and any explicit limits in matched Presets binding notes, even for a pinned model. Apply global rules across presets and teams, and binding-specific rules within their scope. Missing optional sections require no setup. For preset or team binding resolution use [selection](references/selection.md#resolve-bindings). Pause affected dispatch if a required policy cannot be verified or a conflict remains unresolved.
-- Match all applicable limits to the effective CLI, provider, model family, ID, tier and tools. Resolve aliases, template defaults, profile settings, fallbacks and reused sessions. Inspect actual template settings before use. Apply every matching restriction together, including when a Normal row also matches. Any prohibition excludes the choice. All other limits and approval requirements must be satisfied. A preference or override cannot relax a hard limit. Prefer eligible alternatives for exceptional resources when the user allows substitution.
-- Report required approval and its scope. Only explicit user authorization covering this use satisfies it; presets, roles, model choices or prior unrelated consent grant none. Single-use approval covers one task send for one worker ([consent and provenance](references/selection.md#consent-accounting-and-provenance)). Recheck scope on retries, escalations (prior approval does **not** carry over), further turns, policy/route changes and recovery.
-- Reuse global rules in a batch; resolve each binding's limits and remaining consent per worker. Keep private bindings, approvals and provenance out of shared records; record host-private family provenance before removing disposable terminals. If delivery or remaining count is uncertain after interruption, pause that restricted use.
+- Even for pins, check global Policies and explicit limits in applicable Presets notes. Reuse verified policies across a batch. Refresh on change or recovery. Missing optional sections need no setup. Pause affected dispatch on conflicts or unverifiable policy.
+- Match effective CLI, provider, family, model ID, tier and tools. Resolve aliases, profiles, fallbacks and reused sessions. Inspect actual `hc templates` settings before use. Apply all matching restrictions together, including Normal rows. Exclude prohibited choices. Preserve pins and prefer eligible alternatives where allowed. Preferences and overrides cannot relax limits.
+- Report required approval and scope. When approval is required, only explicit user consent covering this use counts. Single-use approval covers one task send for one worker. Empty boot consumes none. Reserve before sending, settle once on `confirmed`, release only on proven `not_delivered` for that action. Hold `unconfirmed` across recovery. Never release on generic exit 1 alone.
+- Recheck scope and remaining consent per worker on follow-ups, retries, fallback, escalation, route changes and recovery. A replacement needs a new `A` and its own coverage. Honor explicit preauthorization covering that replacement. Never transfer a spent approval. Keep bindings, approvals and provenance private. Save family provenance before terminal removal.
+- For uncertain delivery, settlement or remaining scope, reconcile host-private history using [consent rules](references/selection.md#consent-accounting-and-provenance) even for fixed choices. Pause restricted use while unresolved.
 
-## Policy-only or fixed assignments
+## Fixed assignments and joint checks
 
-**Short path for fixed assignments:** When the caller specifies the CLI, provider/profile, model and tier (or an explicit preset, `hc templates` entry or reused session), check `Policies` (a concise copy of hard `Policies` inlined in host-private user instructions satisfies this without a disk read when no `Inventory`/`Presets`/`Knowledge` lookup is needed), matched Presets notes (plus actual `hc templates` settings) and cited `Knowledge` entries; skip Inventory and ranking. Verify tier, tool, extension, plugin, agent and isolation constraints before sending — stop on `null`, unverified or provisional tiers. Return the effective choice, limits, approval status and unresolved conditions, and stop here.
+For a fully pinned CLI/provider/model/tier or resolved preset, template or session, check Policies, matched Presets notes, their cited Knowledge and effective settings. Inlined private hard Policies suffice when no other lookup is needed. Skip Inventory and ranking. Verify tier, tools, extensions, plugins, agent and isolation before sending. Stop on null, provisional or unverified tiers. Return choice, limits, approval status and unresolved conditions.
 
 ## Select missing fields
 
-When fields are open, match **known capability needs only** (workspace edits and commands, OS read-only sandbox, multimodal/rendering, named agent/plugin, cross-family independence, multi-turn continuity, cost/latency). Do not inspect target internals to select a CLI, model or tier configuration. Use [selection](references/selection.md) for team precedence, field overrides and recommendations, then apply the policies above. Return one recommendation per task with configuration, rationale, limits, approval needs and pending verification. Include alternatives for substantive tradeoffs. The lead passes the effective choice and applicable constraints to `hc-baton`.
+For open fields, unresolved or ambiguous team/preset bindings or escalation use [selection](references/selection.md). Match known needs only (edits, commands, OS read-only isolation, multimodal input, plugins, family independence, continuity, cost and latency). Leave target investigation to the worker. Return configuration, rationale, limits, approvals, pending checks and meaningful alternatives. Pass choice and applicable constraints to `hc-baton`.

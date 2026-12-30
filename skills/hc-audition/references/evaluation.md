@@ -6,7 +6,7 @@ The lead owns the frozen task inputs, the test runner, acceptance gates and the 
 
 - Before creating worktrees or dispatching, capture the main checkout baseline: `git rev-parse HEAD`, `git status --short --untracked-files=all` and staged/unstaged diffs. Fresh worktrees do not carry uncommitted or untracked main-tree edits.
 - If the task needs local uncommitted or untracked inputs, copy only the listed non-sensitive files into each worktree, record their SHA-256 digests, and mark them as protected inputs. Never stage them or include them in the candidate diff.
-- Verify from each worker's actual `cwd` that its assigned `task.md` path is readable and its dedicated `report.md` path is writable. If an isolated worktree cannot safely write the main-tree `.hc/<id>/` path, fall back to terminal replies recorded by the lead or to a dedicated report path excluded from the candidate diff.
+- Verify assignment access from the actual worker cwd. Give each writer a dedicated writable report path excluded from the diff. If only terminal delivery is possible, have the lead preserve the worker's complete, attributable numbered entry before release. Pause if truncated. Read-only participants reply in the terminal.
 - Reports, task records and protected input fixtures must never enter the candidate code diff. Pin the same `BASE` SHA, allowed paths, forbidden paths, commands and any authorized test-edit fallback rule in every candidate task.
 
 ## Split test runner and judge
@@ -30,7 +30,7 @@ For concurrency, give each candidate its own port range or random port, `TMP` an
 
 ## Stage 1: Score acceptance and gate matrix
 
-First verify the `hc-score` gate for each candidate: matching current task ID, active `A# R#`, current frozen inputs and gate version, and status `done` plus delivery `confirmed` plus ownership `released`. Any missing condition blocks evaluation; `fenced` or active timed-out paths must not enter judging.
+First apply `hc-score` acceptance to each snapshot. Require current eligible ID and A/R, matching frozen inputs and gate version, confirmed delivery, `released` ownership and a matching `done` from the latest write interval. Keep `fenced` or active paths out of judging.
 
 Then run the fresh detached checkout gates:
 

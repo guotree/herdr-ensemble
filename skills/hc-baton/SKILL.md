@@ -1,47 +1,45 @@
 ---
 name: hc-baton
-description: Delegate one or more tasks through herdr-core (hc) to interactive pi, opencode mini, codex or agy agents. Use for short checks, continuing a review, exchanging large reports, handing off work, recovering interrupted tasks or operating remote terminals.
+description: Delegate hc checks, reviews and edits to CLI agents. Continue sessions, recover delivery or hand off terminals.
 ---
 
 # Delegate with hc
 
-Reserve each delegated scope for its worker from the start; the lead owns coordination and acceptance, honoring assigned models, sequence, delivery and retention.
+Reserve each delegated scope for its worker. Lead coordinates, verifies and honors assigned models, sequence, delivery and retention.
 
-## 1. Dispatch as soon as the assignment is ready
+## 1. Dispatch ready work
 
-Three gates keep acceptance prep from stalling dispatch:
-
-- **Start investigation:** Check only what the worker needs to start safely (goal, scope, isolation, policy, consent); hand the rest to the worker. Repeatable read-only checks (incl. same-session follow-ups) stay in terminal.
-- **Protect before writes:** For edits, dependencies or resumable work, load `hc-score` before dispatch, create minimal `task.md`, and record baseline. Isolate concurrent writers in worktrees. See [handoff](references/task-delegation.md) and [ops](references/ops-and-recovery.md).
-- **Final acceptance:** Verify deliverables and diffs independently after hand-back; never delay dispatch to diagnose internals, write check scripts or draft trial outputs.
-- When goal, protection and consent hold, delegate investigation, implementation and self-checks end-to-end (plan review: worker drafts first; launch empty only for live preflight). Ban further delegation; set a stopping point.
-- Reuse verified limits; use `hc-voices` (else host rules), `hc-maestro` or `hc-chorus` when installed. Review helper plans first.
+- Check goal, scope, isolation, baseline, configuration and consent. Delegate investigation, implementation and self-checks together. Set stops and forbid subdelegation. For plan review the worker drafts first. Avoid prediagnosis and trial outputs.
+- Repeatable read-only checks, independent batches and scoped same-session follow-ups can stay in terminals. Edits, dependencies, handoffs or resumable work require `hc-score` and a task with baseline before dispatch.
+- Read-only checks or one low-risk writer may share a clean checkout. Use Git worktrees for concurrent writers, dirty trees, risky writes/builds and `fenced` replacements or on request. For non-Git use exclusive paths and restorable backups.
 
 ## 2. Launch or reuse
 
-Before each launch, retry, fallback, escalation or follow-up, verify effective CLI, provider, model, tier and tools against caller limits and remaining consent per task/worker/turn. Resolve profile, template, session; pause affected work on ambiguity, conflict, missing approval. Reuse verified facts in scope; refresh on change/recovery.
+Reuse verified sessions for continuity. Use fresh contexts for independent opinions. Before any launch or send (including retries and fallback/upgrade) verify effective CLI/provider/model/tier/tools, limits and consent per task/worker/turn via `hc-voices` if installed, else host rules. Resolve profiles/templates/session. Reuse verified facts until change or recovery. Pause on conflicts, ambiguity or unverified consent.
 
-Read the [CLI spec](references/cli-specs.md) and Windows [host notes](references/cli-specs.md#windows-hosts). Reuse verified live sessions for continuity, fresh ones for independent review; add `--outlive-parent` for takeover after parent exit.
+Read [CLI and host notes](references/cli-specs.md). Apply send checks below before launching with a task. Run `hc run --bg --json --name <name> --cwd '<dir>' <interactive CLI and first task>` without `--` or one-shot mode. Launch empty only for live preflight. Use `tN` or `machine/tN`. To survive parent exit add `--outlive-parent`. Never stop/restart core unless asked.
 
-- Run `hc run --bg --json --name <name> --cwd '<dir>' <interactive CLI and first task>` per child (omit standalone `--`, one-shot modes); launch empty (no template task) only if live checks precede delivery.
-- Use returned `tN`/`machine/tN`; never stop or restart the core unless asked.
-- Verify startup and delivery separately:
-  - **Terminal started:** `hc get --json <t>` and `hc read <t>` confirm process, argv, `cwd`/`foreground.cwd`, worktree and active model/tier. Empty boot, `first_message.sent: false` or `turn 0` prompt/gate proves startup only.
-  - **Task delivered:** Confirm correlated turn/reply/report against a pre-send baseline (not `turn >= 1`/`working` alone; reject prompt echoes). Flag unverified tiers; resolve mismatches before writes.
+Verify startup via `hc get --json <t>` and `hc read <t>` (process, argv, cwd/foreground.cwd, worktree, model/tier). Flag unverified tiers. Fix mismatches before writes. Empty boot and turn 0 prove startup at most.
 
 ## 3. Wait and steer
 
-While a worker owns scope, handle separate work or verify evidence; if blocked, try authorized recovery/reassignment. Take over only under agreed fallback or explicit user direction per `hc-score` write-ownership rules (`released` to reuse paths, fresh isolated worktree if `fenced`, or recorded user risk exception).
+**Every send:** reserve consent and log intent, action and turn/report/artifact baseline first. Record outcome and evidence in task or standalone host history. Pause if lost. Settle once on `confirmed` (attributable new turn, reply, report or artifact, never echo/count alone). Release only on proven `not_delivered` for this send (e.g. explicit zero-input rejection). Hold `unconfirmed` across recovery.
 
-Run `hc wait <t>`; use `--children any|all` only when attached terminals match the batch. On timeout read screen (wait if progressing, else diagnose). On `reason: message` yield for delivery. `ended: true`/`idle` at turn 0 may be startup: wait if booting, else check gates/errors.
+**Fault or draft:** `started: false/null`, `first_message.sent: false`, timeout or conflict means unknown. Exit 1 alone proves nothing. Block resends, follow-ups and acceptance. Read [delivery matrix](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix). Pending Enter intent with unknown result: hold, no key or resend. Missing logs and matching drafts cannot prove no press. Reuse a reservation only for the matrix's single Enter.
 
-Before any follow-up, confirm no unresolved delivery and check `hc get <t>` (`status.state`) and prompt:
+Use `hc wait <t>` (`--children any|all` only for matching attached batches). Yield on `reason: message`. On timeout read the screen and check progress. For `ended: true` or idle at turn 0 check startup and gates.
 
-- `idle` at prompt → `hc send --if idle <t> '<message>'`.
-- `done` at prompt → use `--if done` if `hc send --help` supports it; on `hc 0.1.23` (#154), recheck prompt and run `hc send <t> '<message>'`, confirming reply (else pause/replace).
-- `working` → wait or `hc interrupt <t>` and recheck. Never force past user prompts.
-- Label sends `confirmed`/`not_delivered`/`unconfirmed`. Rejected sends (`status_mismatch`/blocked send) are `not_delivered`; `started: null`/`false`/timeout/`first_message.sent: false` are `unconfirmed` (never blindly resend). See [recovery matrix](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix).
+**Follow-up:** reconcile delivery first. Check session, scope, revision, consent and actual prompt via `hc get <t>` and screen. Publish changed R/inputs first and confirm restatement before affected writes.
+- `idle`: `hc send --if idle <t> '<message>'`.
+- `done`: use `--if done` if supported. On hc 0.1.23 recheck prompt, `hc send <t> '<message>'` and verify reply or pause.
+- `working`: wait or `hc interrupt <t>` and recheck. Never bypass user prompts.
 
 ## 4. Accept and release
 
-Independently verify deliverables, diffs and tests; confirm ownership `released` (writes) or `readonly` (read-only) per `hc-score` before acceptance (standalone read-only checks keep results in the terminal). Honor retention and [user takeover](references/task-delegation.md#hand-a-terminal-to-the-user); save evidence and record host-private family provenance before removing terminals. For created disposable terminals, `hc kill <t>` if live, confirm finished, then `hc rm <t>`. For temporary worktrees follow [release](references/ops-and-recovery.md#1-git-worktree-lifecycle-parallel-write-children). Record final state via `hc-score` for recorded tasks; retain `.hc/` locally by default and never delete recursively.
+Independently verify output, diffs and tests. Apply `hc-score` gates and record final state for tracked tasks. Standalone checks need verified read-only isolation and a matching confirmed reply.
+
+Take over only by agreement or explicit direction under Score ownership. Stop sending on user takeover. Save evidence and private family provenance. Log intent before takeover or irreversible cleanup, then outcome. Check effects before replay.
+
+Before kill/removal verify `released`/`readonly`, recoverable output, retention and no dependents/takeover. Only a recorded user risk exception for that exact action/resource can override `fenced` protection. Keep `fenced` and all other gates. For own disposable terminals `hc kill <t>` if live, confirm finished, then `hc rm <t>`. Retain `.hc/`. Never recursively delete it.
+
+Read [handoff](references/task-delegation.md) only for structured reports, takeover or recovery and [operations](references/ops-and-recovery.md) for worktrees, remote/offload or faults. Skip both for routine short checks.

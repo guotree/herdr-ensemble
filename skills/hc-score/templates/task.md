@@ -3,28 +3,30 @@
 - revision: R0
 - attempt: A1
 
-Lead-maintained. Fill only the minimal worker-shareable core needed to start safely at `R0` (strip private model bindings, routing and restricted consent), keep instructions self-contained, and append state as events occur. Omit the active attempt while coordinating without a worker.
+Lead-maintained. Keep `R0` minimal (strip private bindings/routing/restricted consent), instructions self-contained; append events. Omit active attempt without worker.
 
 ## Goal and boundary
 
 - Goal: <user wording or durable source, delivery endpoint, Git and retention policy>
-- Constraints: <hard requirements, user corrections, exclusions, user-level acceptance goals (not pre-diagnosed defect lists)>
-- Scope and baseline: <machine, workspace path, allowed writable paths, protected work, mechanical pre-write baseline reference>
-- Return and stop: <adjacent `report.md` or mapped path, report format/callback route, stop conditions (consequential ambiguity, out-of-scope edits, false premise, unexpected drift, two failures on one step)>
+- Constraints: <hard requirements, user corrections, exclusions, user-level acceptance goals (not pre-diagnosed defects)>
+- Scope and baseline: <machine, workspace, allowed writable paths, protected work, mechanical baseline reference>
+- Return and stop: <adjacent `report.md`, mapped path or authorized terminal return, format/callback route, stop conditions (consequential ambiguity, out-of-scope edits, false premise, unexpected drift, two failures on one step)>
 
 ## Worker instructions
 
-Read this task on entry and on every update. Match the full ID, attempt, revision, workspace and applicable decisions before writing. Acknowledge effective decisions in your own words. You own investigation, findings, concrete approach, implementation and self-checks inside the allowed scope. Delegate no further work.
+Read on entry and every update. Match full ID, attempt, revision, workspace and decisions before writing. Acknowledge effective decisions. Own investigation, approach, implementation, self-checks in allowed scope. Delegate no further work.
 
-On repeated instructions check your report and current files before repeating an action. Stop on mismatch, conflicting instructions, unexpected edits or work outside scope, report the gap and wait for the lead.
+On a changed revision, restate new instructions, constraints, inputs or checks. Hold affected writes until lead confirmation. No extra turn for first dispatch or unchanged continuation.
 
-Append a report entry at each `checkpoint` (including a requested plan-review stop before edits), `needs_context`, `needs_replan`, `blocked`, `failed` or `done`. Start at `#1` for each attempt and keep numbering across revisions. State evidence, skipped checks, remaining work and whether you have stopped writing. Notify the lead with `<full ID> <A#> <R#> <#n> <status> <report path>`. For a read-only assignment return the entry in the terminal for the lead to record.
+Stop at `checkpoint` before edits if plan review is requested. Check repeated instructions against reports and files before acting. Report conflicts, drift or scope gaps and wait.
+
+Append each `checkpoint`, `needs_context`, `needs_replan`, `blocked`, `failed` or `done`. Number from `#1` across revisions per attempt. Include evidence, skipped checks, remaining work and write status. After renewed writes submit a fresh entry even at unchanged A/R. Notify lead `<full ID> <A#> <R#> <#n> <status> <report path>`. Read-only or assigned terminal fallback: return the entry in terminal.
 
 ## State and history
 
-Append as events occur; omit unused lines at R0.
+Append as events occur; omit unused R0 lines.
 
-- Session and dispatch: <terminal address, lifetime (e.g. `--outlive-parent`), path mapping, ownership (`active / fenced / released / readonly`; `fenced != released`; for `released`: report ID, check time, protected paths, stopped-writer check), per send: terminal, attempt, action, outcome (`confirmed / not_delivered / unconfirmed`) and evidence, last handled attempt/entry>
-- Decisions and inputs: <local rulings or root `decisions.md` link, verified input versions, failed approaches to avoid and why>
+- Session and dispatch: <address, lifetime (`--outlive-parent`), path map, ownership `active/fenced/released/readonly`. Log each grant with prior verified #n or 0. Release proof: time, A, terminal, paths, diff, independent stop proof. Also require either fresh hand-back # and settled prompt/finished or verified crash, residual check, saved edits and gaps. Per send: terminal, A/R, action, baseline, `confirmed/not_delivered/unconfirmed` and evidence. Last handled A/#n>
+- Decisions and inputs: <local rulings or root `decisions.md` link, verified input versions, failed approaches and why>
 - Children: <`tasks/<slot>/task.md` links, prerequisites and readiness evidence, shared exclusions, joint checks>
-- Review and release: <delivery, lead acceptance (`pending / accepted / reopened`, attempt, revision, decisions, inputs, `requirement -> check -> evidence`), integration SHA, owned disposable paths, retained items, optional fenced risk exception (source, time, attempt, paths, action, protection, evidence)>
+- Review and release: <delivery, `pending/accepted/reopened`, A/R, latest grant's closing `done` # for writes, decisions, inputs, checks per requirement, evidence, integration SHA, disposable and retained paths. Risk exception: source, time, A, paths, action, protection, evidence. Log intent before acting and outcome after. Freeze unresolved one-use actions.>
