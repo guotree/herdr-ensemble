@@ -4,9 +4,9 @@
 
 ## 1. 当前技能的职责与依赖
 
-五个技能的组合见[安装依赖表](../README.zh.md#安装)，各自维护的资料见[技能包](architecture.zh.md#3-技能包)。Voices 当前采用 L1，由用户维护静态资料，主 Agent 按任务选型。宿主通过[个人派工规则](../README.zh.md#个人派工规则)启用策略核对。
+六个技能的组合见[安装依赖表](../README.zh.md#安装)，各自维护的资料见[技能包](architecture.zh.md#3-技能包)。Voices 当前采用 L1，由用户维护静态资料，主 Agent 按任务选型。宿主通过[个人派工规则](../README.zh.md#个人派工规则)启用策略核对。
 
-`hc-score` 统一维护任务记录。`hc-baton` 在委派写入、续发或恢复时使用 Score。`hc-chorus` 依赖 Baton 和 Score，`hc-maestro` 同时使用 `hc-voices` 核对策略与选型。切换模式时沿用根任务和已有报告。
+`hc-score` 统一维护任务记录。`hc-baton` 在委派写入、续发或恢复时使用 Score。`hc-chorus` 依赖 Baton 和 Score，`hc-maestro` 与 `hc-audition` 同时使用 `hc-voices` 核对策略与选型。切换模式时沿用根任务和已有报告。
 
 ## 2. 后续候选
 
@@ -129,7 +129,7 @@
 | H1、H4 | 2026-12-24，Windows 临时 Git 仓库。两个工作树分别复制并核验未跟踪样例。目标有暂存修改，直接合并被拒绝。独立工作树集成后快进目标，原有暂存和未暂存差异及受保护内容核对一致。另行覆盖未跟踪与被忽略文件，Git 清单和差异相同，SHA-256 均检出变化，备份还原成功（H4 为旧版脚本/临时仓库实测；现行原生工具流程待在隔离副本复验） |
 | H5–H10 | 2026-12-24，Windows 临时目录沙盒完成 6 项非递归自有清理实测（H7 NTFS junction 在沙箱外独立验证），兄弟任务、未知文件、`.hc/.gitignore`、外部链接目标与未拥有链接、活跃/依赖、中断/待接管及历史格式均保留（旧版脚本实现；现行原生工具流程待复验） |
 | D1–D14 | 2026-12-24 已固化场景与旧版基准，技能协议已按“委派优先、最小初始任务书、启动与送达分离、独立验收”修订；相同 SVG 副本新旧各三轮真实模型对照（D1 / D14）待授权实测 |
-| S1 | 已检查六个技能（含 `hc-audition`）的目录、相对路径、模板归属、frontmatter 基础 YAML 结构检查（便携键白名单 `name`/`description`/`license`/`allowed-tools`/`metadata`、无重复键、无未加引号非法冒号或未闭合流式集合）；`v1.2.3` 已核实临时发布副本索引一致性及 Windows `pi` 启动时 5 个技能零告警加载，当前未发布改动待发版前重跑 `-CheckIndex`、`-CheckInstalled` 与 `pi` 加载复核。各宿主独立安装、组合安装和双语请求触发待验收 |
+| S1 | 已检查六个技能（含 `hc-audition`）的目录、相对路径、模板归属、frontmatter 基础 YAML 结构检查（便携键白名单 `name`/`description`/`license`/`allowed-tools`/`metadata`、无重复键、无未加引号非法冒号或未闭合流式集合）；`v1.3.0` 发布前实测 `tests/smoke.ps1 -CheckIndex -CheckInstalled -LiveHcTest` 为 `78 PASS, 0 WARN, 0 FAIL`（6 个已安装技能 SHA-256 一致、索引一致、3 项活体终端测试及清理全过），`tests/smoke.selftest.ps1` 为 `23 PASS, 0 FAIL`，Windows `pi v1.12.0` 启动时零告警加载全部 6 个技能。各宿主独立安装、组合安装和双语请求触发待验收 |
 | AU1–AU6 | 2026-12-29 已在隔离临时仓库完成 [`hc-audition`](../skills/hc-audition/SKILL.md) 全部六项真实模型演练（详见[2026-12-29 验证记录](#2026-12-29-hc-audition-真实模型演练au1au6)），`AU1–AU6` 全部 PASS；`AU3` 暴露的“评分前二次风险重评”已于 `8a199db` 补入 `references/evaluation.md`；6 个技能已同步本机并通过 `pi` 零告警加载与 `-CheckInstalled -LiveHcTest` |
 
 ### Windows 工作树实测
