@@ -1,9 +1,11 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
+    [switch]$StaticOnly,
     [switch]$LiveHcTest,
     [switch]$CheckIndex,
     [switch]$CheckInstalled,
     [string[]]$InstalledSkillsDir = @((Join-Path $env:USERPROFILE '.agents\skills')),
+    [Alias('S')]
     [string[]]$Skills = @()
 )
 
@@ -141,6 +143,17 @@ function Find-OnPath {
 
 Write-Host '=== herdr-ensemble smoke check ==='
 
+if ($StaticOnly -and $LiveHcTest) {
+    Write-CheckResult -Status 'FAIL' -Label 'option conflict' -Detail '-StaticOnly cannot be combined with -LiveHcTest'
+    Write-Host ("=== Summary: {0} PASS, {1} WARN, {2} FAIL ===" -f $script:PassCount, $script:WarnCount, $script:FailCount)
+    exit 1
+}
+
+if ($StaticOnly) {
+    Write-Host '[SKIP] hc binary/version/flags probes (-StaticOnly)'
+    Write-Host '[SKIP] child CLI PATH, opencode.cmd shim and optional CLI flag probes (-StaticOnly)'
+}
+else {
 # 1. Core hc version & flags
 $hcPaths = @(Find-OnPath -Name 'hc')
 if ($hcPaths.Count -eq 0) {
@@ -219,6 +232,7 @@ if (@(Find-OnPath -Name 'pi').Count -gt 0) {
 }
 if ($resolvedOpencodeExe) {
     Test-FlagsInHelp -Label 'opencode mini flags' -Command $resolvedOpencodeExe -HelpArgs @('mini', '--help') -RequiredFlags @('--standalone', '--model', '--prompt', '--agent') -OptionalCli
+}
 }
 
 function Get-HeadingSlugs {
@@ -455,7 +469,7 @@ function Test-BilingualParity {
         return
     }
     $enRows = @(Get-InstallMatrixRows -FilePath $readmeEn -HeadingPattern '^##\s+Install\s*$')
-    $zhRows = @(Get-InstallMatrixRows -FilePath $readmeZh -HeadingPattern '^##\s+安装\s*$')
+    $zhRows = @(Get-InstallMatrixRows -FilePath $readmeZh -HeadingPattern '^##\s+\u5B89\u88C5\s*$')
     $rowsMatch = ($enRows.Count -gt 0 -and $enRows.Count -eq $zhRows.Count)
     if ($rowsMatch) {
         for ($i = 0; $i -lt $enRows.Count; $i++) {
@@ -1082,7 +1096,10 @@ function Test-LiveHc {
     }
 }
 
-if ($LiveHcTest) {
+if ($StaticOnly) {
+    Write-Host '[SKIP] Live hc test (-StaticOnly)'
+}
+elseif ($LiveHcTest) {
     $shellBin = if (@(Find-OnPath -Name 'pwsh').Count -gt 0) { 'pwsh' } else { 'powershell' }
     foreach ($caseName in 'success', 'failure', 'kill') {
         Test-LiveHc -ShellBin $shellBin -Case $caseName

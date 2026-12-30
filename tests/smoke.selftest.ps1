@@ -1,5 +1,10 @@
-﻿# Negative self-tests for tests/smoke.ps1 (Windows PowerShell 5.1+).
+# Negative self-tests for tests/smoke.ps1 (Windows PowerShell 5.1+).
 # Copies repo files into an isolated %TEMP% directory and asserts each check fails on real violations.
+
+[CmdletBinding()]
+param(
+    [switch]$StaticOnly
+)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -8,21 +13,34 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $utf8NoBom = [Text.UTF8Encoding]::new($false)
 $passCount = 0
 $failCount = 0
+$zhSmokeLabel = ([string][char]0x5192 + [char]0x70DF + [char]0x811A + [char]0x672C)
+$zhEnumSep = [string][char]0x3001
 
 function Invoke-SmokeCopy {
     param(
         [Parameter(Mandatory = $true)][string]$SmokePath,
-        [string[]]$ExtraArgs = @()
+        [string[]]$ExtraArgs = @(),
+        [switch]$DefaultMode,
+        [string]$PathOverride
     )
     $prev = $ErrorActionPreference
+    $prevPath = $env:PATH
     $ErrorActionPreference = 'Continue'
     $code = -1
     try {
-        $psArgs = @('-NoProfile', '-File', $SmokePath) + $ExtraArgs
+        $psArgs = @('-NoProfile', '-File', $SmokePath)
+        if ($StaticOnly -and -not $DefaultMode -and ($ExtraArgs -notcontains '-StaticOnly')) {
+            $psArgs += '-StaticOnly'
+        }
+        $psArgs += $ExtraArgs
+        if ($PathOverride) {
+            $env:PATH = $PathOverride
+        }
         $output = & powershell @psArgs 2>&1 | Out-String
         $code = $LASTEXITCODE
     }
     finally {
+        $env:PATH = $prevPath
         $ErrorActionPreference = $prev
     }
     return [pscustomobject]@{
@@ -31,20 +49,46 @@ function Invoke-SmokeCopy {
     }
 }
 
+function Set-PaddedFileSize {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][int]$Size,
+        [switch]$MinSize
+    )
+    $orig = [IO.File]::ReadAllBytes($Path)
+    if ($orig.Length -ge $Size) {
+        if ($MinSize) {
+            return
+        }
+        throw ('Fixture mismatch: target size {0} must exceed current {1} bytes for {2}' -f $Size, $orig.Length, $Path)
+    }
+    $bytes = New-Object byte[] $Size
+    [Array]::Copy($orig, 0, $bytes, 0, $orig.Length)
+    for ($i = $orig.Length; $i -lt $Size; $i++) {
+        $bytes[$i] = if ($i -eq $orig.Length) { [byte]10 } else { [byte]120 }
+    }
+    [IO.File]::WriteAllBytes($Path, $bytes)
+}
+
 function Assert-Case {
     param(
         [Parameter(Mandatory = $true)][string]$Name,
         [Parameter(Mandatory = $true)][int]$ExpectedCode,
         [Parameter(Mandatory = $true)][string]$ExpectedPattern,
-        [Parameter(Mandatory = $true)]$Result
+        [Parameter(Mandatory = $true)]$Result,
+        [string]$ForbiddenPattern
     )
-    if ($Result.Code -eq $ExpectedCode -and $Result.Output -match $ExpectedPattern) {
+    $forbiddenHit = $ForbiddenPattern -and ($Result.Output -match $ForbiddenPattern)
+    if ($Result.Code -eq $ExpectedCode -and $Result.Output -match $ExpectedPattern -and -not $forbiddenHit) {
         $script:passCount++
         Write-Host ("[PASS] {0}" -f $Name)
     }
     else {
         $script:failCount++
         Write-Host ("[FAIL] {0}: expected exit={1} and pattern /{2}/, got exit={3}" -f $Name, $ExpectedCode, $ExpectedPattern, $Result.Code)
+        if ($forbiddenHit) {
+            Write-Host ("       unexpected forbidden pattern /{0}/ matched" -f $ForbiddenPattern)
+        }
         $relevant = @($Result.Output -split "`r?`n" | Where-Object { $_ -match '^\[FAIL\]|^=== Summary:' })
         if ($relevant.Count -gt 0) {
             Write-Host ("       {0}" -f ($relevant -join ' | '))
@@ -109,9 +153,10 @@ try {
 
     # 4. Bilingual link mismatch
     $readmeZhText = [Text.Encoding]::UTF8.GetString($origReadmeZh)
-    $mutatedZhLink = $readmeZhText.Replace('[冒烟脚本](tests/smoke.ps1)', '冒烟脚本')
+    $zhSmokeLink = '[' + $zhSmokeLabel + '](tests/smoke.ps1)'
+    $mutatedZhLink = $readmeZhText.Replace($zhSmokeLink, $zhSmokeLabel)
     if ($mutatedZhLink -ceq $readmeZhText) {
-        throw 'Test fixture mismatch: expected [冒烟脚本](tests/smoke.ps1) in README.zh.md'
+        throw 'Test fixture mismatch: expected smoke script link in README.zh.md'
     }
     [IO.File]::WriteAllText($readmeZhPath, $mutatedZhLink, $utf8NoBom)
     try {
@@ -123,7 +168,9 @@ try {
     }
 
     # 5. Bilingual install matrix mismatch
-    $mutatedZhMatrix = $readmeZhText.Replace('`hc-maestro`、`hc-baton`、`hc-score`、`hc-voices`', '`hc-maestro`、`hc-baton`、`hc-score`')
+    $maestroRow = '`hc-maestro`' + $zhEnumSep + '`hc-baton`' + $zhEnumSep + '`hc-score`' + $zhEnumSep + '`hc-voices`'
+    $truncatedRow = '`hc-maestro`' + $zhEnumSep + '`hc-baton`' + $zhEnumSep + '`hc-score`'
+    $mutatedZhMatrix = $readmeZhText.Replace($maestroRow, $truncatedRow)
     if ($mutatedZhMatrix -ceq $readmeZhText) {
         throw 'Test fixture mismatch: expected maestro install row in README.zh.md'
     }
@@ -297,6 +344,9 @@ try {
     $resSubOk = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpPartial, '-Skills', 'hc-baton,hc-score')
     Assert-Case -Name 'subset install match (-CheckInstalled -Skills)' -ExpectedCode 0 -ExpectedPattern '\[PASS\] installed skills:.*2 skill\(s\)' -Result $resSubOk
 
+    $resSubAlias = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpPartial, '-S', 'hc-score')
+    Assert-Case -Name 'subset install alias (-S) binds to -Skills' -ExpectedCode 0 -ExpectedPattern '\[PASS\] installed skills:.*1 skill\(s\)' -Result $resSubAlias
+
     $partialBaton = Join-Path $tmpPartial 'hc-baton\SKILL.md'
     [IO.File]::WriteAllText($partialBaton, ([IO.File]::ReadAllText($partialBaton, [Text.Encoding]::UTF8) + ' '), $utf8NoBom)
     $resSubDrift = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-CheckInstalled', '-InstalledSkillsDir', $tmpPartial, '-Skills', 'hc-baton,hc-score')
@@ -325,6 +375,57 @@ try {
     }
     finally {
         [IO.File]::Delete($zeroHeadDoc)
+    }
+
+    # 10. -StaticOnly + -LiveHcTest conflict rejected immediately
+    $resConflict = Invoke-SmokeCopy -SmokePath $tmpSmoke -DefaultMode -ExtraArgs @('-StaticOnly', '-LiveHcTest')
+    Assert-Case -Name 'StaticOnly and LiveHcTest conflict rejected' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] option conflict:.*-StaticOnly.*-LiveHcTest' -ForbiddenPattern '\[PASS\]|\[SKIP\]' -Result $resConflict
+
+    # 11. Stripped PATH: StaticOnly passes without hc; default mode fails on missing hc
+    $strippedPath = @(
+        (Join-Path $env:SystemRoot 'System32'),
+        (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0')
+    ) -join ';'
+    $resStrippedStatic = Invoke-SmokeCopy -SmokePath $tmpSmoke -ExtraArgs @('-StaticOnly') -PathOverride $strippedPath
+    Assert-Case -Name 'stripped PATH StaticOnly passes' -ExpectedCode 0 -ExpectedPattern '\b0 FAIL\b' -Result $resStrippedStatic
+    $resStrippedDefault = Invoke-SmokeCopy -SmokePath $tmpSmoke -DefaultMode -PathOverride $strippedPath
+    Assert-Case -Name 'stripped PATH default mode fails on missing hc' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc binary' -Result $resStrippedDefault
+
+    # 12. Single SKILL.md exceeding hard size limit
+    $sizeScoreSkill = Join-Path $tmpRepo 'skills\hc-score\SKILL.md'
+    $origSizeScore = [IO.File]::ReadAllBytes($sizeScoreSkill)
+    Set-PaddedFileSize -Path $sizeScoreSkill -Size 6100
+    try {
+        $resSize = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name 'single SKILL.md hard size limit fails' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] hc-score:SKILL\.md size:.*> 6000 limit' -Result $resSize
+    }
+    finally {
+        [IO.File]::WriteAllBytes($sizeScoreSkill, $origSizeScore)
+    }
+
+    # 13. 4-skill entry stack exceeding hard size limit while each SKILL.md stays under 6000 B
+    # Pad all four chorus stack members to >= 5500 B so the stack is >= 22000 B (> 20500)
+    # regardless of future entry-file shrinkage while every member remains <= 6000 B.
+    $stackChorusSkill = Join-Path $tmpRepo 'skills\hc-chorus\SKILL.md'
+    $stackBatonSkill = Join-Path $tmpRepo 'skills\hc-baton\SKILL.md'
+    $stackVoicesSkill = Join-Path $tmpRepo 'skills\hc-voices\SKILL.md'
+    $origStackChorus = [IO.File]::ReadAllBytes($stackChorusSkill)
+    $origStackScore = [IO.File]::ReadAllBytes($sizeScoreSkill)
+    $origStackBaton = [IO.File]::ReadAllBytes($stackBatonSkill)
+    $origStackVoices = [IO.File]::ReadAllBytes($stackVoicesSkill)
+    try {
+        Set-PaddedFileSize -Path $stackChorusSkill -Size 5500 -MinSize
+        Set-PaddedFileSize -Path $sizeScoreSkill -Size 5500 -MinSize
+        Set-PaddedFileSize -Path $stackBatonSkill -Size 5500 -MinSize
+        Set-PaddedFileSize -Path $stackVoicesSkill -Size 5500 -MinSize
+        $resStack = Invoke-SmokeCopy -SmokePath $tmpSmoke
+        Assert-Case -Name '4-skill entry stack hard size limit fails' -ExpectedCode 1 -ExpectedPattern '\[FAIL\] chorus entry stack size:.*> 20500 limit' -ForbiddenPattern '\[FAIL\] [a-z-]+:SKILL\.md size:' -Result $resStack
+    }
+    finally {
+        [IO.File]::WriteAllBytes($stackChorusSkill, $origStackChorus)
+        [IO.File]::WriteAllBytes($sizeScoreSkill, $origStackScore)
+        [IO.File]::WriteAllBytes($stackBatonSkill, $origStackBaton)
+        [IO.File]::WriteAllBytes($stackVoicesSkill, $origStackVoices)
     }
 }
 finally {

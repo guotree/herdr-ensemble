@@ -14,7 +14,7 @@
 | --- | --- |
 | “并行做五项独立的只读检查，汇总结果。” | [hc-baton](skills/hc-baton/SKILL.md) 直接派工并核对回复。 |
 | “把范围明确的改动委派给一位执行者并保留可恢复交接记录，完成后核对差异。” | **hc-baton** 配合 **hc-score** 建档并记录基线、跟踪送达与独立核对差异。 |
-| “换一个执行者接着做。” | [hc-score](skills/hc-score/SKILL.md) 恢复任务要求、证据和剩余工作，**hc-baton** 核实原终端状态并派发给接手者。 |
+| “换一个执行者接着做。” | [hc-score](skills/hc-score/SKILL.md) 恢复任务要求、证据和剩余工作并核对当前资格，**hc-baton** 核实原终端状态，在复核输入与授权后派发新轮次。 |
 | “启动一位审查者，连续审两轮，主 Agent 退出后我还要接管终端。” | **hc-baton** 配合 **hc-score** 记录任务，启动时加上 `--outlive-parent`，核实后交付 `hc attach` 命令。 |
 | “推荐一位低成本检索者。沿用我的团队，这次只换实现模型。” | [hc-voices](skills/hc-voices/SKILL.md) 按字段选型，指出能力冲突。 |
 | “用 maestro 让更便宜的执行者在当前仓库调查、出方案并改代码，由主 Agent 独立验收。” | [hc-maestro](skills/hc-maestro/SKILL.md) 由一名执行者包揽调查、方案、实现与自测，主 Agent 设定边界、裁决检查点并独立验收。 |
@@ -78,8 +78,9 @@ npx skills add guotree/herdr-ensemble --skill hc-audition --skill hc-baton --ski
 实际委派需要安装 [herdr-core](https://herdr.dev/core/)（实测 `hc 0.1.23`），并登录需要使用的[子 CLI](skills/hc-baton/references/cli-specs.md)。Windows 环境使用 PowerShell 5.1+ 或 pwsh，并行写任务用 Git worktree 隔离。
 
 - **先派工**。派工前只核对目标范围、写前机械基线和所需授权，不提前诊断内部细节、不预制成品、不抢写验收脚本。条件齐全就一次委派调查、实现与自测到底（用户要求先审方案时，仍由执行者先调查并提出方案）。空终端启动与任务送达分别取证，回交后由主 Agent 独立验收。
-- **记录时机**。可重复的只读检查（含独立批次与同会话范围内的追问/续发）可直接在终端完成。升级为持续或多方跟踪的任务时，先把要求、回复和证据写入任务记录。写入、存在依赖、跨会话交接或需要恢复的任务在首次派发前建档。目标目录只读时，把记录放在可写的外部目录。
+- **记录时机**。可重复的只读检查（含独立批次与同会话范围内的追问/续发）可直接在终端完成。升级为持续或多方跟踪的任务时，先把要求、回复和证据写入任务记录。写入、存在依赖、跨会话交接或需要恢复的任务在首次派发前建档。目标目录只读时，把记录放在可写的外部目录。仅在故障或中断、换人、`fenced` 路径、拆分/重聚或明确要求清理 `.hc/` 时加载恢复参考；正常派发与交回直接按任务模板执行。
 - **任务交接**。用宿主原生文件工具在 `.hc/<id>/task.md` 建立最小初始[任务书](skills/hc-score/templates/task.md)，并以 Git（`rev-parse`、`status`、`diff`）记录写前基线；裁决、状态和验收随执行渐进追加。执行者在同目录的 `report.md` 追加[报告](skills/hc-score/templates/report.md)，只读执行者由主 Agent 代记。共享决定放在根目录的 `decisions.md`，子任务使用 `tasks/<slot>/task.md`，切换协作方式时沿用原任务目录。`.hc/<id>/` 默认在本地保留（由 `.hc/.gitignore` 忽略）；严禁递归删除共享 `.hc/`，仅在用户明确要求清理时按非递归、不跟随链接的规则逐项移除自有临时文件。[拆分与收尾示例](skills/hc-score/references/recovery.md#split-and-rejoin)
+- **写入权与验收门禁**。只推进已核实且连续的报告条目：同号同文只处理一次，同号异文保留两个版本并暂停相关验收，缺号或尾条不完整先查现场。写入仅在当前有效 `A/R`、输入与裁决匹配、相关发送已确认、写入权 `released` 且存在匹配 `done` 报告时验收；只读工作须 `readonly` 并匹配终端证据。`fenced` 与 `unconfirmed` 均不可验收。原会话在释放后重新写入前，须核实分配、输入、授权与独占范围有效，并记录新的 `active` 区间；被替换或撤销的轮次永久退出当前验收。
 - **临时接管**。随父进程退出的子终端即使已连接也会同时关闭。可以保持父进程运行并立即接管，或将任务[交接到新会话](skills/hc-baton/references/task-delegation.md#hand-a-terminal-to-the-user)。
 - **后台命令**需要退出码时，保留终端，用 `hc wait --json <t>` 和 `hc get --json <t>` 核对进程结束及子进程的数字 `exit_code`，保存日志后再移除。快速退出时 `--rm` 可能提前清除结果。
 - **Windows 沙箱与前缀放行**。常规编排不依赖任何运行时 `.ps1` 脚本。所有 `hc` 调用保持为单条裸命令（不含管道 `|`、重定向 `>`、变量展开或命令链 `;`、`&&`、`||`），以便 `agy` 与 `codex` 的前缀放行规则一次覆盖派发、续发与释放。个人策略文件在 `agy` 下可通过原生文件读取工具直读，在 `codex` 下沙箱内直读；两类沙箱均会拦截 `hc` 命名管道（`os error 5`），Codex `workspace-write` 即使在普通仓库中也会拦截 `.git/index.lock` 写入（主代理侧 Git 写操作需提权，或仅让执行者改文件）。
@@ -97,7 +98,7 @@ npx skills add guotree/herdr-ensemble --skill hc-audition --skill hc-baton --ski
 
 **要让个人策略也覆盖指定模型的任务，请在每个担任主 Agent 的宿主用户指令中加入以下内容。**
 
-> 通过 hc 派工前，先用 hc-voices 核对本地策略，包括指定模型、团队、模板或复用会话的任务。若技能不可用，直接读取 `~/.config/herdr-ensemble/voices.local.md` 中的 Policies 和适用的 Presets 备注。所有匹配的限制同时生效。无法核实时暂停受影响的派工。解析实际 CLI、供应商、模型、档位与工具，取得必要批准。单次批准仅覆盖一位执行者的一次调用，更大范围以用户明确授权为准。只向 hc-baton 及上层编排技能（如 hc-chorus、hc-maestro、hc-audition）传递适用约束。同一次协作可复用全局规则，逐个执行者核对剩余授权。重试、切换备用配置、升档和续发前复核范围，配置变化或任务恢复后，结合用户明确授权和宿主私有调用历史核实剩余次数。发送结果或剩余额度不明时暂停相应的受限调用。私人绑定和批准记录仅保存在宿主侧。
+> 通过 hc 派工前，先用 hc-voices 核对本地策略，包括指定模型、团队、模板或复用会话的任务。若技能不可用，直接读取 `~/.config/herdr-ensemble/voices.local.md` 中的 Policies 和适用的 Presets 备注。所有匹配的限制同时生效。无法核实时暂停受影响的派工。解析实际 CLI、供应商、模型、档位与工具，取得必要批准。每次发送前预留，`confirmed` 送达后核销一次，仅在证明该次发送 `not_delivered` 时释放，`unconfirmed` 发送在恢复期间保持挂起且不对同一动作重复计次；仅在有正面证据证明原提交未被接受、空闲提示符仍保留完整原草稿、无新回合、无阻塞门禁（含信任、认证或权限提示）、原授权仍有效且此前没有补按过 Enter 时，先记录意图再按键，仅补按一次 Enter 并沿用原预留一次不重复计次，等待可归因证据；任何不确定时继续暂停。单次批准仅覆盖一位执行者的一次调用，更大范围以用户明确授权为准，替换轮次须重新取得授权。只向 hc-baton 及上层编排技能（如 hc-chorus、hc-maestro、hc-audition）传递适用约束。同一次协作可复用全局规则，逐个执行者核对剩余授权。重试、切换备用配置、升档和续发前复核范围，配置变化或任务恢复后，结合用户明确授权和宿主私有调用历史核实剩余次数。发送结果或剩余额度不明时暂停相应的受限调用。私人绑定和批准记录仅保存在宿主侧。
 
 这些指令由主 Agent 执行，工作流之外的直接调用遵循客户端自身的控制规则。
 
@@ -105,17 +106,20 @@ npx skills add guotree/herdr-ensemble --skill hc-audition --skill hc-baton --ski
 
 ```powershell
 powershell -NoProfile -File .\tests\smoke.ps1
+powershell -NoProfile -File .\tests\smoke.ps1 -StaticOnly
 powershell -NoProfile -File .\tests\smoke.ps1 -LiveHcTest
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckIndex
 powershell -NoProfile -File .\tests\smoke.ps1 -CheckInstalled
 powershell -NoProfile -File .\tests\smoke.selftest.ps1
+powershell -NoProfile -File .\tests\smoke.selftest.ps1 -StaticOnly
 ```
 
 静态检查、体积上限与退出码均以 Windows PowerShell 5.1+ [冒烟脚本](tests/smoke.ps1)为准（依赖 Windows `where.exe` 与 `%USERPROFILE%`；可选 CLI 缺失报 `WARN`，任一 `FAIL` 退出码为 `1`）。开关可组合使用：
 
 - `-LiveHcTest` 实测临时终端的输出、退出码、终止与清理。
+- `-StaticOnly` 跳过 `hc` 与子 CLI 探测及活体终端测试，缺少 `hc` 时静态检查可通过；与 `-LiveHcTest` 同传立即失败。静态 CI 工作流在拉取请求和主干推送时以只读仓库权限对两套脚本运行 `-StaticOnly`，本地默认命令仍探测环境。
 - `-CheckIndex` 核对发布文档、技能、`assets/` 与测试脚本是否与 Git 索引一致。
 - `-CheckInstalled` 按 SHA-256 比对仓库 `skills/` 与已安装副本（默认 `~/.agents/skills`，可用 `-InstalledSkillsDir` 指定）；分项安装可加 `-Skills hc-baton,hc-score` 仅校验所选子集。
-- [负向自测](tests/smoke.selftest.ps1)在隔离临时副本中验证 CRLF、锚点边界、双语链接/安装表一致性、frontmatter YAML 结构检查（键白名单、大小写敏感、重复键、非法 `: `、缩进行与未闭合流式集合）、`hc-audition` 策略边界规则与 `-CheckInstalled` / `-Skills` 漂移（含隐藏文件）遇违规必报失败。
+- [负向自测](tests/smoke.selftest.ps1)在隔离临时副本中验证 CRLF、锚点边界、双语链接/安装表一致性、frontmatter YAML 结构检查（键白名单、大小写敏感、重复键、非法 `: `、缩进行与未闭合流式集合）、`hc-audition` 策略边界规则、`-StaticOnly` 参数冲突与缺 `hc` 路径行为（并透传到隔离副本）及 `-CheckInstalled` / `-Skills` 漂移（含隐藏文件）遇违规必报失败。
 
 真实派工、多轮恢复和集成需按[验收场景](docs/refactoring-plan.md#验收场景)另行验证。已测环境、结果和待测项见[验证记录](docs/roadmap.md#5-验证记录)。

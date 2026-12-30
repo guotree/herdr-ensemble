@@ -2,36 +2,84 @@
 
 ## Before writes
 
-Capture a lightweight baseline with native tools before edits:
+Capture baseline with native tools before edits:
 
-- **In Git repos:** record branch, `HEAD`/BASE SHA (`git rev-parse`), `git status --short --untracked-files=all`, and existing staged/unstaged diffs. Prefer isolated `git worktree` checkouts for parallel or risky writes.
-- **Outside Git or editing over existing uncommitted/untracked/ignored user files:** explicitly list allowed and protected paths (remember `git status` omits ignored files), record content digests, and copy restorable backups **outside** `.hc/` before overwriting original bytes (hashes detect overwrites but cannot restore bytes). Keep sensitive backups and diffs out of worker-shared `.hc/<id>/` records; share only task-relevant baseline metadata and digests.
+- **Git:** branch, `HEAD`/BASE SHA, `git status --short --untracked-files=all`, staged/unstaged diffs; prefer isolated `git worktree` for parallel/risky writes.
+- **Outside Git or over uncommitted/untracked/ignored files:** list allowed/protected paths (`git status` omits ignored), digests, restorable backups **outside** `.hc/` pre-overwrite (hashes detect, cannot restore); sensitive backups/diffs stay outside `.hc/<id>/`, share metadata/digests only.
 
-Do not diagnose target internals or generate trial outputs before dispatch. Preserve original baseline evidence across attempts and record retained checkpoint changes and their owner.
+Never diagnose target internals/draft outputs pre-dispatch. Preserve baseline across attempts; record checkpoints/owner.
 
 ## Resume or reassign
 
-1. Start at the root request and follow the affected child links. Read the current assignment, relevant rulings, last handled entry and later reports. Reconcile any pending revision with [its consumers](decisions.md). Recover permissions and remaining consent from the host privately. Pause restricted work if scope is unknown.
-2. Ask `hc-baton` to verify terminal identity, current directory, delivery and surviving processes. Compare actual files, commits, index, protected contents and artifacts with the recorded baseline and checkpoints. Detect missing, added and overwritten files. Investigate unexplained drift before writing or reverting anything.
-3. Process complete entries in sequence per attempt. Deduplicate by full task ID + attempt + entry, and check revision and inputs. Ignore handled notifications; preserve stale work and withhold acceptance until requirements are verified. Resolve gaps, partial entries and `unconfirmed` sends against worker and disk before retrying (follow `hc-baton`'s delivery recovery rules; keep conflicting evidence paused). Record pending intent before action, then outcome and last handled entry; verify side effects before replay after interruption.
-4. If the worker is live with confirmed delivery, wait, answer or steer it; on `unconfirmed`, diagnose and reconcile first. Verify delivered output. After a crash inspect exit details, partial work and surviving writers; reconstruct missing reports as lead observations with explicit unknowns.
-5. Track ownership as `active`, `fenced`, `released` or `readonly` (`readonly` holds no writable scope; `fenced != released`; record `fenced` whenever prior stop/release cannot be proven). A `fenced` attempt is **never accepted** and its workspace and paths stay protected:
-   - **Reuse old paths, accept, or clean up:** requires verified `released` (writes) or `readonly` (read-only); reusing writable paths always requires `released`. When recording `released` for a write attempt, note the stop-write verification basis in `Session and dispatch` (matched report ID/entry, check time, protected paths, and confirmed terminal/writer-process state: no surviving writer processes, together with either a settled prompt or a finished terminal).
-   - **Replace on an isolated Git path while prior stays `fenced`:** allowed in a fresh isolated worktree from the verified BASE SHA under a new attempt (rechecking inputs and consent); assign the replacement its own writer-owned report path (e.g., `reports/A2.md`, inspected directly against `task.md`) so the `fenced` writer cannot race writes, while the lead reconciles into history. The `fenced` attempt remains unaccepted and its workspace and paths stay protected.
-   - **User-authorized risk exception on a `fenced` path:** non-Git same-path continuation or any specific takeover/removal action on a `fenced` workspace/path stays paused unless an explicit user-authorized risk decision is recorded in `Review and release` (source, time, attempt, exact paths, permitted action, protection conditions, evidence location). That exception authorizes **only** the listed action; `Session and dispatch` keeps actual ownership `fenced` (still never accepted).
-   Collect reports; preserve verified work (kept, reverted or ruled out); restore only attributed edits with adequate evidence. Reserve a new attempt; give the successor current task, remaining work and baseline; recheck authorization before dispatch.
-6. Compare final state to the original baseline and all user corrections. Record check results and retained evidence before release. For integrated work verify the target contains the accepted changes and account for later fixes or reverts.
+Start at root request, follow links. Read assignment/rulings/input versions/last handled report; reconcile pending revisions with [consumers](decisions.md). Recover permissions/consent privately; pause restricted work if scope unknown.
+
+| Object | Linking evidence | Update |
+| --- | --- | --- |
+| Assignment (`A`) | full task ID, `A`, executor session, machine, workspace, path scope | Start `A1`; increment on replacement/restart; keep `A` for verified live session. Record scope pre-dispatch; map returned address. |
+| Revision (`R`) | full task ID, `R`, effective decisions/inputs | Start `R0`; bump on requirement/constraint/input/check change; plan advancement keeps `R`. Propagate to consumers, reopen affected acceptance/joint checks, retain integration history. |
+| Send | terminal, `A`, current `R`, action, pre-send baseline, outcome evidence | Append each action separately; one send may trigger multiple reports, one report may answer multiple actions. Each action needs attributable evidence. |
+| Report | full task ID + `A` + `#n`, plus `R` and inputs actually read | Start `#1` per `A`; continue across `R` within one `A`. Advance only through verified contiguous handled entries. |
+| Acceptance/integration | valid assignment, revision, output, execution/check evidence, actual target | Track delivery, `pending/accepted/reopened`, integration separately; merged output may reopen acceptance. |
+
+Legacy missing fields: reconstruct only provable facts from records/terminals/disk; mark gaps. Never invent `A1/R0`, guess authorization, assume `readonly`, retroactively attribute delivery. Possible surviving writers with unproven stop enter `fenced`; unrelated work continues.
+
+### Write ownership
+
+One writer per actual writable scope; compare machine, workspace, real resources (path aliases/mappings/shared mounts/protected inputs).
+
+| State | Evidence | Allowed | Forbidden | Next |
+| --- | --- | --- | --- | --- |
+| `active` | Assigned to original executor | Wait, guide | Overlap, seizure, acceptance, cleanup | Verify hand-back; stop proof on loss |
+| `fenced` | Stop unproven or write/evidence conflict after hand-back | Protect scene, read-only inquiry, isolated replacement | Acceptance, takeover, staging, killing, removal | Gather stop proof; isolated replacement if needed |
+| `released` | Either stop-write path verified | Check successor, acceptance/cleanup | Acceptance from release | Recheck eligibility/paths |
+| `readonly` | Verified read-only scope/isolation | Terminal reply, verify output | Writing target/report | Verify/release; recheck authorization/protection before write |
+
+Stop-write paths record time, `A`, terminal identity, protected paths, diff, no-surviving-writer basis:
+- **Normal hand-back:** matched report entry plus settled prompt or finished terminal.
+- **Before first report crash:** lead logs missing report, abnormal termination, residual-process check, saved attributed partial edits, unknowns; never substitutes for worker `done`; release only after confirmed termination and no surviving writers.
+
+Unobservable processes, unexplained writes or conflicts keep protection.
+
+Release and eligibility independent. Briefly unreachable current executor regains eligibility after stop proof. Replaced/revoked `A` permanently exits current acceptance; late reports history-only even after stop proof. After release handle old scene only after verifying output/dependents/retention. Before same-session resumed writing after release, verify valid assignment/inputs/consent/exclusive scope; record new `active` interval before allowing normal-path work. Output-mutating risk actions invalidate old evidence pre-change; re-verify.
+
+Protected-path Git replacement: new isolated worktree from verified BASE under new `A`, own report path; verify inputs/digests. Non-Git same-path pauses unless user risk exception recorded in `Review and release` (source, time, `A`, paths, action, protection, evidence); only listed action authorized, ownership stays `fenced`, no acceptance.
+
+### Report status
+
+| Status | Evidence | Allowed | Forbidden | Next |
+| --- | --- | --- | --- | --- |
+| `working` | Verifiable progress | Wait, observe | Duplicate dispatch | Wait/inspect stall |
+| `checkpoint` | Review point | Review, correct | Bypass confirmation | Continue after confirm |
+| `needs_context` | Missing info/ruling | Answer in permission | Expand scope | Verify understanding |
+| `needs_replan` | Approach failed | Save usable output, replan | Repeat failure | Continue/replace |
+| `blocked` | Missing prerequisite | Locate dependency/owner | Unlock early | Verify prerequisite |
+| `done` | Output, self-checks/gaps | Independent verify | Auto-accept | Accept or return |
+| `failed` | Failure history/scene | Inspect side effects | Blind retry | Recover/replace/gap |
+
+Same-key same-content once. **Same-key different-content MUST preserve both versions, pause acceptance, investigate source.** Missing number/incomplete tail/conflict blocks advancing `last_handled`; inspect scene first. Cross-`R` numbering continues per `A`; restart starts new `A`. Recheck report tail/output on resume.
+
+### Recovery checks
+
+Have `hc-baton` verify terminal identity, cwd, delivery, writers; compare files/commits/index/protected contents/artifacts to baseline; investigate drift before writing/reverting.
+
+Process entries per attempt in order: check revision/inputs, pause conflicts, withhold unverified acceptance. Resolve gaps/partial tails/`unconfirmed` sends with worker/disk before retry (`hc-baton` delivery recovery). Pending intent before action; outcome/last handled entry after; verify side effects before replay.
+
+Wait/answer/steer confirmed worker; reconcile `unconfirmed` first; verify output. Crash: inspect exit/partial work/writers; reconstruct missing reports as lead observations with unknowns.
+
+Preserve verified work (kept/reverted/ruled out); restore attributed edits with evidence. Reserve successor with current task/remaining work/baseline; recheck authorization pre-dispatch. Compare final state to baseline/corrections; record checks/evidence before release. Verify target accepted changes; reverted integration reopens affected acceptance/dependents retaining history.
 
 ## Split and rejoin
 
-Here `catalog` abbreviates the timestamped root ID. The first worker on `catalog A1 R0` delivers untracked `fixtures/product.json`. Verify the file and record its path, digest and accepted report entry. Verify write ownership is `released` (else `fenced` per step 5 above) even if the terminal is retained.
+`catalog` timestamped root ID. Worker on `catalog A1 R0` delivers untracked `fixtures/product.json`: verify file/path/digest and accepted entry; verify `released` (else `fenced`) even if terminal retained.
 
-- Record the scope change as root `R1`, with A1 released in history. Create `catalog/api` and `catalog/web` at their own `A1 R0`. Pin BASE for each. Copy the agreed fixture into each checkout and verify each copy against the original digest. Mark the copies as protected inputs and record their disposition before removal.
-- Verify each delivery and its actual integration, preserving the target revisions and checks in root history. Recheck the fixture separately. Keep the original baseline alongside retained and integrated changes.
-- Publish remaining work with the integrated input at root `R2`. Reserve `A2` for a new executor. Its first entry `A2 R2 #1` follows `A1 R0 #1` in the same root report. Mode changes alone consume neither an attempt nor a revision.
+- Record scope change as root `R1`, A1 released in history. Create `catalog/api`/`catalog/web` at own `A1 R0`; pin BASE; copy agreed fixture to each, verify digest, mark protected, record disposition pre-removal.
+- Verify each delivery/integration, preserving target revisions/checks in root history; recheck fixture separately; keep baseline with retained/integrated changes.
+- Publish remaining work with integrated input at root `R2`, reserve `A2` for new executor. First entry `A2 R2 #1` follows `A1 R0 #1` in same root report; mode changes consume neither attempt nor revision.
 
 ## Release and cleanup
 
-Retain `.hc/<id>/` records locally by default (ignored via `.hc/.gitignore`) so evidence stays available for audit, recovery, active dependents or takeover.
+Retain `.hc/<id>/` locally by default (clean only on explicit user request; ignored via `.hc/.gitignore`) for audit/recovery/dependents/takeover.
 
-Only when the user explicitly requests cleanup: never delete shared `.hc/` recursively. Verify `released` (writes) or `readonly` (read-only), final acceptance, artifact collection, no live terminal, no active dependents and no user takeover. Remove only explicitly owned disposable files and bottom-up empty owned subdirectories **without following symlinks or NTFS junctions** (unlink owned reparse points only; leave `.hc/.gitignore`, siblings, unknown files and legacy directories untouched). Record per-path outcomes (`deleted` or `skipped/retained + reason`) outside the deleted directory. Never falsify `released` to force cleanup under a `fenced` risk exception (execute only the user-listed removal action while keeping ownership `fenced`).
+Separate gates: terminals (`released`/`readonly`, no live dependents/takeover); worktrees (clean/recoverable tree/commit, finished); deliverables/backups (collected/recoverable; dependents/takeover/retention/ownership before disposal); shared `.hc/` (`released`/`readonly`, acceptance, artifacts collected, no live terminal/dependents/takeover, per-path checks).
+
+Clean `.hc/` only on explicit user request; never delete shared `.hc/` recursively. Immediately before each deletion verify ownership, file/link type, real location, parent, dependents, protection. Skip siblings, unknown/legacy, protected, unaccepted or surviving-writer. Remove only owned disposable files and bottom-up empty owned subdirs **without following symlinks/NTFS junctions**; unlink only owned releasable links; leave `.hc/.gitignore`. Keep record **outside deleted scope**; log pending intent before deleting + per-path outcomes (`deleted`/`skipped`/`retained`+reason). User risk exceptions: only listed action/resource, keep `fenced`, no expansion to cleanup/acceptance/takeover; never falsify `released`.

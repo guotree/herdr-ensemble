@@ -6,9 +6,11 @@ Keep a local ruling in the `Decisions and inputs` entry of the [task](../templat
 
 Three authority domains apply to blocking questions and prompts:
 
-- **Worker scope and implementation questions** — the lead rules within user constraints and bounces routine choices back to the worker.
-- **User-level constraint changes and CLI permission or trust prompts** — only the user approves. The lead may deny a prompt and give an in-scope alternative route.
-- **Host-private resource consent** — handled only through `hc-voices`; never written to shared `.hc/` records and never recorded in the task.
+| Authority domain | Required evidence | Allowed | Forbidden | Next |
+| --- | --- | --- | --- | --- |
+| Authorized task scope | Question lies within established goal and constraints | Executor decides implementation; lead rules on shared contracts and boundaries | Relaxing user constraints | Record shareable ruling and verify understanding |
+| User decision | Constraint change, CLI permission or trust prompt | Only the user approves; lead may deny and give an in-scope alternative | Auto-approval or force bypass | Wait for decision or follow an authorized path |
+| Host-private resource | Valid binding, applicable limits and remaining authorization | Verify via `hc-voices` when installed; otherwise follow host rules for combinations lacking it | Writing private basis into shared records | Pause restricted use when it cannot be verified |
 
 Keep dispatch and review states separate: CLI `status: blocked` means a gate or prompt awaits resolution; Score `blocked` means an external prerequisite is missing; `needs_context` means missing information or a lead ruling; `checkpoint` is a review stop at a requested gate. Record each shareable ruling in the task or root `decisions.md`; ask one focused question at a time.
 

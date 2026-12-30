@@ -1,0 +1,21 @@
+name: Static CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows-static:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Static smoke check
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/smoke.ps1 -StaticOnly
+      - name: Static self-tests
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tests/smoke.selftest.ps1 -StaticOnly
