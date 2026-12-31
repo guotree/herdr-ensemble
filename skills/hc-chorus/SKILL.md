@@ -11,7 +11,7 @@ Carry only applicable constraints into each leaf, review, repair and arbitration
 
 ## Establish the plan
 
-- Use [decomposition](references/decomposition.md) to split **immediately ready independent units** or a scoped read-only discovery leaf from deferred work. Do not pre-investigate internals; leave unmapped areas outside early writers' scopes pending reports.
+- Use [decomposition](references/decomposition.md) to split **ready, cohesive, verifiable leaves** (or read-only discovery); coalesce light/coupled edits or downgrade single-writer work to `hc-maestro` (or direct if trivial, no gate). Don't pre-investigate; leave unmapped areas out pending reports.
 - Preserve fixed choices. Validate overlaps, dependencies, cycles, resources and endpoint feasibility; surface conflicts.
 - Resume via `hc-score` recovery. On send faults apply `hc-baton` delivery checks. Hold unresolved Enter intents without resubmitting. Preserve prior work and check ownership before splitting or reassigning paths. Independent repeatable read-only batches and scoped same-session follow-ups can stay in Baton terminals. Keep tracked continuations in Score.
 
@@ -21,7 +21,7 @@ Carry only applicable constraints into each leaf, review, repair and arbitration
 2. Give each write task an isolated worktree, disjoint writable paths and a separate report path; keep shared manifests, locks, glue and unmapped areas protected or lead-owned. Pin BASE; verify starting HEAD, inherited work, protected paths and worker access.
 3. **Start ready work first; update as reports arrive.** Dispatch each ready independent task or discovery leaf as soon as prerequisites, workspace and authorization verify; wait with Baton. Workers own investigation, implementation and self-checks. On reports, questions, failures or decision changes reconcile with Score, update dependencies, refine downstream tasks, apply Score ownership before reassigning paths, recompute readiness and dispatch newly unlocked work. Stalls: name the missing condition and responsible party; [stall triage](references/merge-and-review.md#stall-triage) covers blocked prompt, silent hang, dependency stall and rework ping-pong.
 4. Propagate contract and dependency changes to all consumers including integrated work via Score rules; verify acknowledgments against behavior, preserve integration history and reopen affected acceptance and joint checks.
-5. Apply [review and integration](references/merge-and-review.md) and Score ownership, authority and cleanup rules. Honor requested risk depth and timing. High risk requires three-family independence. Default to pre-merge review and cap automatic repairs at two rounds per leaf. On recovery check actual target contents including squashes, cherry-picks and reverts. Skip confirmed integrations, resume pending checks and keep blockers visible.
+5. Apply [review and integration](references/merge-and-review.md) and Score ownership, authority and cleanup rules. Return minor in-scope fixes to the author's warm session, not lead patches (except planned lead glue). Honor requested risk depth and timing. High risk requires three-family independence. Default to pre-merge review and cap automatic repairs at two rounds per leaf. On recovery check actual target contents including squashes, cherry-picks and reverts. Skip confirmed integrations, resume pending checks and keep blockers visible.
 
 ## Stop at the requested boundary
 

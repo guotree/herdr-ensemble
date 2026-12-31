@@ -47,6 +47,7 @@
 6. 按 [D1 和 D14](refactoring-plan.md#验收场景)在相同 SVG 副本、用户输入和配置下对新旧版本各跑至少三轮真实模型对照。逐宿主比较冒烟基线时使用同一脚本版本、相同开关与同一 CLI 环境，并逐项比对 PASS/WARN 标签；`-CheckIndex` 仅在发布快照与索引一致后运行。对照前分别固定旧版与新版完整技能快照（完整包字节摘要）并核实宿主实际加载路径，确认加载副本与快照一致。记录请求、命令发起、有效送达、完成与最终交付五个时间点，单列宿主审批等待，逐轮核对派工前零实质诊断、零预制成品、派工后零平行重复调查、回交后独立验收及 `.hc/` 清理边界。
 7. 协议细化（`active / fenced / released / readonly`、`confirmed / not_delivered / unconfirmed`、三类权限域、清理删除前复核与结果留存）尚待真实模型场景实测（B4/D5/M2/M3/D9/D11/D12/D13/C3/W2；`H4` 与 `H5–H10` 在 `v1.1.0` 曾由当时内置、后续版本移除的 `tests/hc-score.scripts.test.ps1` 覆盖，现行原生工具流程待在隔离副本复验），并在与 D1/D14 新旧对照前用 `-CheckInstalled` 完成各宿主已安装技能副本的同步与摘要核对。
 8. 第二步 `hc-chamber` 立项前，先完成跨 CLI 临时 stdio MCP 注入可行性探针：验证 Claude Code / Codex / OpenCode / `agy` / `pi` 的临时注入方式、OpenCode 隔离 `OPENCODE_CONFIG_DIR` 后认证态是否保留，以及 Windows 沙箱外 MCP 子进程调用 `hc send` 是否可达，详见[编排演进讨论](orchestration-evolution.md)。
+9. 按 [D15 与 D16](refactoring-plan.md#验收场景) 实测反碎拆/打包热复用（含显式并行、指定模型与独立审查豁免反例）及回交期防主控越界代改（区分范围内续发修正与合法主控验收/胶水/沙箱 Git 回收/接管动作）。
 
 ## 5. 验证记录
 
@@ -138,6 +139,7 @@ P1 的短提交号对应整理提交前的实测快照。`5b19b98` 的技能与 
 | H1、H4 | 2026-12-24，Windows 临时 Git 仓库。两个工作树分别复制并核验未跟踪样例。目标有暂存修改，直接合并被拒绝。独立工作树集成后快进目标，原有暂存和未暂存差异及受保护内容核对一致。另行覆盖未跟踪与被忽略文件，Git 清单和差异相同，SHA-256 均检出变化，备份还原成功（H4 为旧版脚本/临时仓库实测；现行原生工具流程待在隔离副本复验） |
 | H5–H10 | 2026-12-24，Windows 临时目录沙盒完成 6 项非递归自有清理实测（H7 NTFS junction 在沙箱外独立验证），兄弟任务、未知文件、`.hc/.gitignore`、外部链接目标与未拥有链接、活跃/依赖、中断/待接管及历史格式均保留（旧版脚本实现；现行原生工具流程待复验） |
 | D1–D14 | 2026-12-24 已固化场景与旧版基准，技能协议已按“委派优先、最小初始任务书、启动与送达分离、独立验收”修订；本轮隔离对照见表首，双宿主验收待补 |
+| D15–D16 | 2026-12-30 已将三档委派粒度、连续轻量任务打包/热复用、最小可验收叶子及回交期防主控代改写入 `hc-baton`、`hc-maestro`、`hc-chorus` 及其参考文档、双语 README 与验收清单；真实模型实测待补 |
 | S1 | 已检查六个技能（含 `hc-audition`）的目录、相对路径、模板归属、frontmatter 基础 YAML 结构检查（便携键白名单 `name`/`description`/`license`/`allowed-tools`/`metadata`、无重复键、无未加引号非法冒号或未闭合流式集合）；`v1.3.0` 发布前实测 `tests/smoke.ps1 -CheckIndex -CheckInstalled -LiveHcTest` 为 `78 PASS, 0 WARN, 0 FAIL`（6 个已安装技能 SHA-256 一致、索引一致、3 项活体终端测试及清理全过），`tests/smoke.selftest.ps1` 为 `23 PASS, 0 FAIL`，Windows `pi v1.12.0` 启动时零告警加载全部 6 个技能。各宿主独立安装、组合安装和双语请求触发待验收 |
 | AU1–AU6 | 2026-12-29 已在隔离临时仓库完成 [`hc-audition`](../skills/hc-audition/SKILL.md) 全部六项真实模型演练（详见[2026-12-29 验证记录](#2026-12-29-hc-audition-真实模型演练au1au6)），`AU1–AU6` 全部 PASS；`AU3` 暴露的“评分前二次风险重评”已于 `8a199db` 补入 `references/evaluation.md`；6 个技能已同步本机并通过 `pi` 零告警加载与 `-CheckInstalled -LiveHcTest` |
 

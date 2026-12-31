@@ -20,6 +20,22 @@ Check the recorded address with `hc get` and `hc read`. Verify CLI, model, sessi
 
 Reuse the verified live session for another review round. Give a new task its own scope (and its own record when tracked via `hc-score`). For an independent opinion launch a fresh context excluding author conversation.
 
+## Scope granularity and session reuse
+
+Apply this three-tier dispatch gate before launching a new terminal:
+
+| Tier | When it applies | Dispatch action |
+| --- | --- | --- |
+| Direct (no `hc run`) | Trivial bounded local work (~1–3 reads/edits/commands, low context pollution) with no explicit delegation, capability/cost tier, sandbox isolation or independent review requirement. | Lead completes the work directly without cold-starting a terminal. |
+| Single-worker batch or warm reuse | End-to-end bounded work (investigate → plan → implement → self-check), or consecutive lightweight same-domain tasks with no independence requirement. | Bundle sequential micro-tasks into one numbered checklist brief for a single worker to finish in one `done` hand-back, or send scoped follow-ups to the same verified warm session via `hc send`. |
+| Multi-worker cold spawn | Truly parallel disjoint scopes with independent black-box verification value; required fresh independent context (cross-family review, blind judge, competing race); replacement after a broken plan, context loss or escalation; or write isolation (`fenced` / isolated worktree). | Launch a fresh terminal per independent unit or isolated role. |
+
+Hard carve-outs:
+
+- Explicit user delegation, named CLI/model/tier pins, capability/cost/sandbox needs or independent review gates always override direct execution.
+- Warm reuse never skips `hc-voices` scope and remaining-consent rechecks (or host rules when `hc-voices` is absent).
+- Never merge an author session with an independent or blind review; fresh-context independence stays mandatory.
+
 ## Hand a terminal to the user
 
 1. If the child must survive its parent, pass `--outlive-parent` at launch. Check `hc get <t>` for task, `state: live`, `parent` and `die_with_parent`, and read the screen for active work or prompts.

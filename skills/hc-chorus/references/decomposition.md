@@ -9,6 +9,12 @@ Start with the required outcome, target checkout and delivery point. Reuse user-
 5. Walk prerequisites before each wave of launches. Flag unknown dependencies and cycles. Break a cycle by freezing an interface, sharing a fixture or combining inseparable work if the user permits. Update dependencies and readiness as reports arrive. A plan ending at independent branches needs a separate validation strategy for tests requiring merged code.
 6. Agree on endpoint, review timing, independence, resource limits and cleanup. Account for concurrent sessions and total sends including retries and reviews. Start a session only for ready, authorized work. Reuse existing sessions for continuity. Apply [review defaults](merge-and-review.md) where unspecified.
 
+## Minimum viable leaf and coalescing
+
+- **Minimum viable leaf**: Each write leaf must own a cohesive, independently verifiable contract or deliverable—not an intermediate micro-step. Never split reading a file, making a 3-line edit and running a check into separate terminals.
+- **When to coalesce or downgrade**: Bundle consecutive lightweight same-domain tasks into one numbered checklist leaf for a single writer (or reuse a warm session via `hc send` within verified consent). If the plan collapses to one sequential writer with no parallelizable branches or required fresh independence, route to `hc-maestro` instead of multi-worktree ceremony (or handle locally when trivial and no explicit delegation, capability/cost or review gate applies).
+- **Never coalesce**: Keep fresh isolated sessions for independent reviews, cross-family blind reviews, arbitration, competing candidates and explicitly requested parallel work.
+
 ## Example
 
 D2 keeps `name` for one release and adds `displayName`. Both fields carry the same value. The reader prefers `displayName` when present, including an empty string.

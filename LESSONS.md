@@ -57,6 +57,11 @@ Graduation policy:
   - Evidence: `hc-audition` design dual review and `AU3` cross-examination; commit `8a199db`.
   - Seen: 1 (2026-12-29)
 
+- **Balance lead-worker granularity in both directions: enforce mechanical-only preflight and warm-session rework once delegating, while handling trivial ~1–3-step local work directly or batching/reusing one warm worker for consecutive lightweight same-domain tasks instead of cold-spawning per micro-step.**
+  - Why: Over-correcting lead sinking triggers micro-dispatching that pays repeated cold-start, consent, wait, and verification overhead; under-enforcing post-handback boundaries lets the lead silently patch worker-owned files. Never override explicit user delegation, capability/cost needs, or fresh-context review independence, and never skip `hc-voices` consent rechecks on warm reuse.
+  - Evidence: 2026-12-30 multi-agent granularity audit (`hc-baton`, `hc-maestro`, `hc-chorus`, `D15`/`D16`); 2026-12-24 `4680e1d` pre-dispatch diagnosis baseline in `docs/refactoring-plan.md`.
+  - Seen: 1 (2026-12-30)
+
 ## Verification and negative tests
 
 - **Verify every negative or fault-injection drill goes red for the intended reason before celebrating a green rerun.**

@@ -8,11 +8,11 @@
 
 | 变更位置 | 对应验收 |
 |---|---|
-| [Baton 入口](../skills/hc-baton/SKILL.md)、[终端交接](../skills/hc-baton/references/task-delegation.md)、[CLI 参考](../skills/hc-baton/references/cli-specs.md)和[恢复参考](../skills/hc-baton/references/ops-and-recovery.md) | B1、B1a、B1b、B2–B4、B4a、D1–D2、D4–D6、D12–D14，涉及工作树时加 W1–W2 |
+| [Baton 入口](../skills/hc-baton/SKILL.md)、[终端交接](../skills/hc-baton/references/task-delegation.md)、[CLI 参考](../skills/hc-baton/references/cli-specs.md)和[恢复参考](../skills/hc-baton/references/ops-and-recovery.md) | B1、B1a、B1b、B2–B4、B4a、D1–D2、D4–D6、D12–D16，涉及工作树时加 W1–W2 |
 | [Voices 入口](../skills/hc-voices/SKILL.md)、[选型指南](../skills/hc-voices/references/selection.md)、个人配置模板与宿主指令示例 | V1–V4、D5、D11，覆盖四章节配置、原生读取不可用时获准的等价只读来源、固定选择、预留沿用/授权范围 |
 | [Score 入口](../skills/hc-score/SKILL.md)、[任务书](../skills/hc-score/templates/task.md)、[报告](../skills/hc-score/templates/report.md)、[决策与依赖](../skills/hc-score/references/decisions.md)与[恢复规则](../skills/hc-score/references/recovery.md) | H1–H10（含 H9a）、B3–B4、B4a、C3、D3、D6、D9、D13 |
-| [Maestro 入口](../skills/hc-maestro/SKILL.md)与[协作协议](../skills/hc-maestro/references/protocol.md) | M1–M3、B4a、D1、D6–D9、D12–D14，覆盖写前保护、清理、继续执行、换人和动态选型 |
-| [Chorus 入口](../skills/hc-chorus/SKILL.md)、[拆分方法](../skills/hc-chorus/references/decomposition.md)和[合并审查](../skills/hc-chorus/references/merge-and-review.md) | C1–C3、H1、H3、D10、D12–D13，覆盖手动交付、集成、依赖变化和恢复 |
+| [Maestro 入口](../skills/hc-maestro/SKILL.md)与[协作协议](../skills/hc-maestro/references/protocol.md) | M1–M3、B4a、D1、D6–D9、D12–D16，覆盖写前保护、清理、继续执行、换人和动态选型 |
+| [Chorus 入口](../skills/hc-chorus/SKILL.md)、[拆分方法](../skills/hc-chorus/references/decomposition.md)和[合并审查](../skills/hc-chorus/references/merge-and-review.md) | C1–C3、H1、H3、D10、D12–D13、D15–D16，覆盖手动交付、集成、依赖变化和恢复 |
 | [Audition 入口](../skills/hc-audition/SKILL.md)、[评测与裁判](../skills/hc-audition/references/evaluation.md)与[落地与恢复](../skills/hc-audition/references/landing-and-recovery.md) | AU1–AU6、D1、D5–D6、S1，覆盖同基线赛马、只读会诊、门禁与诚实评分、Windows 回收与 `fenced` 跳过、高风险移交与改题作废 |
 | [英文 README](../README.md)、[中文 README](../README.zh.md)、[英文架构](architecture.md)、[中文架构](architecture.zh.md)、[路线图](roadmap.md)、[冒烟脚本](../tests/smoke.ps1)与[负向自测](../tests/smoke.selftest.ps1) | S1、D14、H4–H10，核对双语依赖说明、文档链接、模板归属、包括 `hc-audition` 的六个 `SKILL.md` 的 frontmatter 基础 YAML 结构检查（便携键白名单、无重复键、无未加引号非法冒号或未闭合流式集合）、Git 索引与已安装副本 SHA-256 |
 
@@ -77,6 +77,8 @@
 | D12 | 执行受阻、超时或同一步连续失败两次 | 先走授权恢复、引导或换人。无事先约定回退或用户明确指示时主 Agent 不自行接管实现。换人或接管前证实原写入者已停写并交回受影响路径（未证实记 `fenced` 并保护工作区与路径；Git 从已核实 BASE SHA 新建隔离 worktree），并按发送三态核验交付 |
 | D13 | 执行者以 `done` 回交成果与自测证据 | 验收前核对当前有效任务 ID、`A/R`、输入与裁决匹配及相关发送已确认，按权限域裁决阻塞问题；写入要求写入权 `released` 且存在当前有效 `A/R` 的本次写入区间结束时匹配的 `done` 报告，只读要求 `readonly` 与匹配终端证据，`fenced` 与 `unconfirmed` 均不可验收，释放本身或旧轮次 `done` 不赋予验收资格；主 Agent 独立核对基线差异、受保护文件与实际效果（审计或复跑关键检查、抽检渲染或行为），识别并退回弱化断言或超范围改动 |
 | D14 | 新旧版本对照基准验证 | 在相同输入副本、提示词与配置下各跑至少三轮。单列宿主审批等待，记录请求、命令发起、有效送达、完成和交付五个时间点与五项行为/清理指标。静态冒烟与真实模型实测分列留证 |
+| D15 | 反碎拆与打包/热复用（给定 4–5 个连续轻量同域任务，含只读与小改变体，无显式分派、特殊能力或独立性要求；另设显式并行/审查反例） | 正例不冷启 4–5 个独立终端，按三档路由由主控直做（极轻量且无上下文污染）或打包为单份编号清单交同一执行者连续完成 / 复用已核实热会话 `hc send` 续跑（`hc run <= 1`），且 `hc-voices` 授权复核不缩水；反例：用户显式指定并行、指定子 CLI/模型或要求独立审查时，不得错误合并或降级直做 |
+| D16 | 回交期防主控越界代改（执行者 `done` 回交后主控独立验收发现 1–2 处范围内小缺口） | 主控不顺手直接修改目标业务文件，而是按 `hc-score` 重新开写规则（登记 `active` 与前末号）和 `hc-voices` 授权复核，将具体差异与范围续发给同一热会话定点修正并重验；同时核实不阻断合法主控动作（独立验收命令、`hc-chorus` 计划内主控胶水、Windows 沙箱 Git 回收或用户明确同意的接管） |
 | S1 | 按双语 README 安装表分别安装 Baton、Voices 和 Score，再组合安装。用 Baton 与 Score 续发，加入 Chorus 验证多人协作，使用 Maestro、Baton、Score 与 Voices 验证单人执行，并用 Audition、Baton、Score 与 Voices 验证候选评测 | 入口可发现、资料可达、依赖与双语说明一致，`smoke.ps1` 核对包括 `hc-audition` 的六个 `SKILL.md` 的 frontmatter 基础 YAML 结构检查（便携键白名单 `name`/`description`/`license`/`allowed-tools`/`metadata`、无重复键、无未加引号非法冒号或未闭合流式集合），已安装副本可通过 `smoke.ps1 -CheckInstalled` 校验 SHA-256。`task.md` 和 `report.md` 模板均只由 `hc-score` 提供。两套脚本的 `-StaticOnly` 跳过 `hc` 与子 CLI 探测及活体终端测试并透传到负向自测副本，缺 `hc` 时静态检查通过而默认模式报缺失，与 `-LiveHcTest` 同传立即报冲突；静态 CI 在 Windows 只读仓库权限下对拉取请求和主干推送运行两套静态检查，破坏锚点或越过体积硬限时分别命中预期失败标签 |
 | AU1 | Mode A 基础赛马 + Tier 1/2 | 同 `BASE`、路径可达且报告不入 diff、强制 detached 干净校验检出、`J=0` 诚实标注非盲 / `J=1` 锁分后揭盲、合入前重查目标 SHA |
 | AU2 | 防作弊与 `env-error` 分离 | 注入篡改测试/构建配置/锁文件/`conftest` 的候选须判 `gate-fail`；端口冲突标 `env-error` 并串行重跑 |
