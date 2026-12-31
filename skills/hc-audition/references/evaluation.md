@@ -4,8 +4,7 @@ The lead owns the frozen task inputs, the test runner, acceptance gates and the 
 
 ## Pre-dispatch inputs and reachability
 
-- Before creating worktrees or dispatching, capture the main checkout baseline: `git rev-parse HEAD`, `git status --short --untracked-files=all` and staged/unstaged diffs. Fresh worktrees do not carry uncommitted or untracked main-tree edits.
-- If the task needs local uncommitted or untracked inputs, copy only the listed non-sensitive files into each worktree, record their SHA-256 digests, and mark them as protected inputs. Never stage them or include them in the candidate diff.
+- Capture the main-checkout baseline per `hc-score` and copy any required non-sensitive uncommitted/untracked inputs into each worktree per `hc-baton` with SHA-256 digests marked protected (never staged or in the candidate diff).
 - Verify assignment access from the actual worker cwd. Give each writer a dedicated writable report path excluded from the diff. If only terminal delivery is possible, have the lead preserve the worker's complete, attributable numbered entry before release. Pause if truncated. Read-only participants reply in the terminal.
 - Reports, task records and protected input fixtures must never enter the candidate code diff. Pin the same `BASE` SHA, allowed paths, forbidden paths, commands and any authorized test-edit fallback rule in every candidate task.
 
@@ -30,7 +29,7 @@ For concurrency, give each candidate its own port range or random port, `TMP` an
 
 ## Stage 1: Score acceptance and gate matrix
 
-First apply `hc-score` acceptance to each snapshot. Require current eligible ID and A/R, matching frozen inputs and gate version, confirmed delivery, `released` ownership and a matching `done` from the latest write interval. Keep `fenced` or active paths out of judging.
+First verify `hc-score` acceptance (eligible ID/A/R, frozen inputs/gate, confirmed delivery, `released` ownership, closing `done`); exclude `active` or `fenced` paths.
 
 Then run the fresh detached checkout gates:
 
@@ -48,7 +47,7 @@ If 0 candidates pass, output the failure attribution matrix and do not force a w
 
 Fixed dimensions in order: correctness and edge coverage; minimal intrusion and contract consistency; maintainability and testability; performance and compatibility risk.
 
-Before scoring, reassess risk against the actual candidate diffs rather than the pre-dispatch brief alone: if any passing candidate touches core modules, auth or security boundaries, shared manifests, lockfiles or CI config, escalate to `J=1` (and `hc-chorus` double review before landing).
+Before scoring, reassess risk against the actual candidate diffs rather than the pre-dispatch brief alone: if any passing candidate touches core modules, auth or security boundaries, shared manifests, lockfiles, CI config or contested files, escalate to `J=1` (and `hc-chorus` double review before landing).
 
 - **`J=0` — lead de-labeled scoring (not blind), the default.** Because the lead dispatched, read terminals and packaged diffs, never call this anonymous blind review. Score de-labeled summaries on the fixed dimensions and label the result **"Lead de-labeled scoring (not blind)"**. Require `J=1` for high-risk changes or user-requested blind scoring.
 - **`J=1` — fresh cross-family read-only blind judge.** Verify the fresh judge's isolation before dispatch, and persist host-private lineage plus the label-to-frozen-SHA mapping before dispatch. The judge must come from a family different from every candidate and must not access `.hc/<id>/tasks/take-*`, other terminal records or the host-private mapping ledger. Give it only the de-identified requirements, randomly labeled `Take A/B/C` de-identified changes (`diff --stat` plus key diff), and the test matrix. Lock the returned scores before the lead unblinds using the host-private mapping ledger.
@@ -62,6 +61,6 @@ Before scoring, reassess risk against the actual candidate diffs rather than the
 ## Standard output matrix
 
 1. **Test and gate matrix**, one row per candidate. Show real ownership state (`active`/`fenced`/`released`/`readonly`) separately from outcome tag (`pass`/`gate-fail`/`env-error`/`aborted`; never record `timeout` as an ownership state). Include build, baseline tests, hidden checks, tamper check, scope check and duration.
-2. **Consensus and disagreement boundary**, with evidence references. For Council note that consensus is not stronger evidence.
+2. **Consensus and disagreement boundary**, with evidence references.
 3. **Scoring and limits disclosure**: state whether scoring was lead de-labeled (not blind) or independent cross-family blind, disclose same-family perspective limits and absent candidates.
 4. **Landing recommendation and risk decision**: give Tier 1 or Tier 2 advice and mark whether `hc-chorus` pre-merge double review or Tier 3 handoff is triggered.

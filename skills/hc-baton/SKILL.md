@@ -11,7 +11,7 @@ Reserve each delegated scope for its worker. Lead coordinates, verifies and hono
 
 - Keep trivial 1–3-step local work direct unless delegation, capability/cost, isolation or review applies. Batch consecutive light tasks or reuse a warm session.
 - Check goal, scope, isolation, baseline, config, consent. Delegate end-to-end (worker drafts plans first); set stops, forbid subdelegation, skip prediagnosis/trial outputs.
-- Repeatable read-only checks, batches and scoped same-session follow-ups stay in terminals. Edits, dependencies, handoffs or resumable work need `hc-score` and a baseline task first.
+- Keep repeatable read-only checks in terminals; use `hc-score` before writes, dependencies, handoffs or resumable work.
 - Read-only or one low-risk writer may share a clean checkout. Use Git worktrees for concurrent writers, dirty trees, risky writes/builds, `fenced` replacements or requests; non-Git uses exclusive paths and restorable backups.
 
 ## 2. Launch or reuse
@@ -24,23 +24,23 @@ Verify startup via `hc get --json <t>` and `hc read <t>` (process, argv, cwd/for
 
 ## 3. Wait and steer
 
-**Every send:** reserve consent; log intent, action, turn/report/artifact baseline, outcome and evidence in task or host history; pause if lost. Settle once on `confirmed` (attributable new turn, reply, report or artifact, never echo/count alone). Release only on proven `not_delivered` for this send (e.g. zero-input rejection). Hold `unconfirmed` across recovery.
+**Every send:** log intent, action, turn/report/artifact baseline, outcome and evidence in task or host history; pause if lost. Report `confirmed` (attributable new turn, reply, report or artifact, never echo/count alone), `not_delivered` (proven zero-input rejection for this send) or `unconfirmed`. Apply `hc-voices` consent accounting (or host rules) to that verdict; hold `unconfirmed` across recovery.
 
-**Fault or draft:** `started: false/null`, `first_message.sent: false`, timeout or conflict means unknown. Exit 1 alone proves nothing. Block resends, follow-ups and acceptance. Read [delivery matrix](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix). Pending Enter intent with unknown result: hold, no key or resend. Missing logs and matching drafts cannot prove no press. Reuse a reservation only for the matrix's single Enter.
+**Fault or draft:** `started: false/null`, `first_message.sent: false`, timeout or conflict means unknown. Exit 1 alone proves nothing. Block resends, follow-ups and acceptance. Read [delivery matrix](references/ops-and-recovery.md#4-failure--delivery-recovery-matrix). Pending Enter intent with unknown result: hold, no key or resend. Missing logs and matching drafts cannot prove no press. Only the matrix's verified single-Enter draft submission continues the prior send without a new dispatch.
 
 Use `hc wait <t>` (`--children any|all` only for matching attached batches). Yield on `reason: message`. On timeout read the screen and check progress. For `ended: true` or idle at turn 0 check startup and gates.
 
-**Follow-up:** reconcile delivery first. Check session, scope, revision, consent and actual prompt via `hc get <t>` and screen. Publish changed R/inputs first and confirm restatement before affected writes.
+**Follow-up:** reconcile delivery first. Check session, scope, revision, consent and actual prompt via `hc get <t>` and screen. Apply `hc-score` revision and acknowledgment rules before affected writes.
 - `idle`: `hc send --if idle <t> '<message>'`.
 - `done`: use `--if done` if supported. On hc 0.1.23 recheck prompt, `hc send <t> '<message>'` and verify reply or pause.
 - `working`: wait or `hc interrupt <t>` and recheck. Never bypass user prompts.
 
 ## 4. Accept and release
 
-Independently verify output, diffs and tests. Return in-scope gaps to the same verified session when authorized; never silently patch worker files. Apply `hc-score` gates and log final state for tracked tasks. Standalone checks need verified read-only isolation and a matching confirmed reply.
+Independently verify output, diffs and tests. Never silently patch worker files; route in-scope gaps per the active mode (e.g. authorized warm-session follow-up, fresh converge or replacement). Apply `hc-score` gates and log final state for tracked tasks. Standalone checks need verified read-only isolation and a matching confirmed reply.
 
-Take over only by agreement or explicit direction under Score ownership. Stop sending on user takeover. Save evidence and private family provenance. Log intent before takeover or irreversible cleanup, then outcome. Check effects before replay.
+Take over only by agreement or explicit direction under Score ownership. Stop sending on user takeover. Save evidence (and private provenance via `hc-voices`) and log takeover/cleanup intent and outcome per `hc-score` before replay.
 
-Before kill/removal verify `released`/`readonly`, recoverable output, retention and no dependents/takeover. Only a recorded user risk exception for that exact action/resource can override `fenced` protection. Keep `fenced` and all other gates. For own disposable terminals `hc kill <t>` if live, confirm finished, then `hc rm <t>`. Retain `.hc/`. Never recursively delete it.
+Before kill/removal verify `released`/`readonly` (or an authorized `hc-score` risk exception), recoverable output, retention and no dependents/takeover; never touch `fenced` paths otherwise. For own disposable terminals `hc kill <t>` if live, confirm finished, then `hc rm <t>`. Never recursively delete `.hc/`.
 
-Read [handoff](references/task-delegation.md) for structured reports, takeover or recovery and [operations](references/ops-and-recovery.md) for worktrees, remote/offload or faults; skip for short checks.
+Read [handoff](references/task-delegation.md) for structured reports, lead anti-sinking/granularity, takeover or recovery and [operations](references/ops-and-recovery.md) for worktrees, remote/offload or faults; skip for short checks.

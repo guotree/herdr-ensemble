@@ -62,6 +62,11 @@ Graduation policy:
   - Evidence: 2026-12-30 multi-agent granularity audit (`hc-baton`, `hc-maestro`, `hc-chorus`, `D15`/`D16`); 2026-12-24 `4680e1d` pre-dispatch diagnosis baseline in `docs/refactoring-plan.md`.
   - Seen: 1 (2026-12-30)
 
+- **Keep cross-layer rules in one canonical SSOT and keep the three base layers (`hc-voices`/`hc-score`/`hc-baton`) mode-neutral when refactoring skills.**
+  - Why: Duplicating rules (such as high-risk trigger lists, `fenced` field schemas, or selection precedence) across skills causes silent drift when only one copy is updated, while sinking orchestrator-specific exceptions (such as `hc-chorus` shared glue or unconditional warm-session rework that conflicts with `hc-audition` frozen snapshots) into base skills leaks hidden assumptions into sibling orchestrators.
+  - Evidence: 2026-12-31 SSOT refactor (`hc-audition` high-risk list drift between `evaluation.md` and `landing-and-recovery.md`; `hc-baton/references/task-delegation.md` post-handback mode-neutralization).
+  - Seen: 1 (2026-12-31)
+
 ## Verification and negative tests
 
 - **Verify every negative or fault-injection drill goes red for the intended reason before celebrating a green rerun.**

@@ -14,9 +14,9 @@ Lead owns dispatch, budgets, test reruns, judging, landing; workers/judges/conve
 
 ## Modes and cross-examination
 
-- **Mode A — Code Race.** Create `.hc/<id>/` before dispatch. Dispatch `N` candidates (default 2-3, max 4 unless the user explicitly approves more) on one `BASE` SHA in isolated worktrees. Shared Git metadata: verify each candidate reaches only its own task/report path, never other worktrees/terminals. Unverifiable: pause strict blind runs; explicit user consent alone allows labeled **parallel, not blind**.
-- **Mode B — Read-Only Council.** Zero worktrees. Before dispatch verify each participant's OS read-only sandbox and record main-tree baseline; recheck unchanged afterward. A one-off short council may skip `.hc/` if host-private lineage is recorded and no later writes/cross-exam/recovery follow; else create `.hc/<id>/`. Consensus adds no evidence strength.
-- **Bounded cross-examination.** Default off; explicit activation allows 1-2 rounds after Round 1 on material disagreement only: read-only, send de-identified disagreement summaries and evidence only (never edit candidate branches or main tree). Keep `A`; bump `R` for new inputs before sending; record each round number and frozen candidate SHA(s). On any change to requirements, constraints, inputs, `BASE` or gate: bump `R` before send, notify unfinished candidates and invalidate stale evidence.
+- **Mode A — Code Race.** Create `.hc/<id>/` before dispatch. Dispatch `N` candidates (default 2-3, max 4 unless the user explicitly approves more) on one `BASE` SHA in isolated worktrees. Verify reachability isolation (no cross-worktree/terminal access); if unverifiable, pause strict blind runs (explicit user consent alone allows labeled **parallel, not blind**).
+- **Mode B — Read-Only Council.** Zero worktrees. Verify OS read-only sandboxes and main-tree baseline pre/post (see [evaluation](references/evaluation.md)). Skip `.hc/` only for a one-off short council with host-private lineage and no later writes, cross-exam or recovery. Consensus adds no evidence strength.
+- **Bounded cross-examination.** Default off; explicit activation allows 1-2 read-only rounds on material disagreement after Round 1 using de-identified evidence only (see [evaluation](references/evaluation.md) for `A`/`R` and frozen-SHA rules).
 
 ## Pre-launch checklist
 
@@ -32,7 +32,7 @@ Use `hc-voices` per role/binding for effective CLI, provider, model, tier, tools
 |`C`: Tier 2 converge, fresh worktree, one executor|0 default|authorize on demand|
 |High-risk: `hc-chorus` handoff|2 first-pass + re-review|when triggered|
 
-Reserve/settle authorization per worker via `hc-voices`, recheck scope on retries; hold `unconfirmed` until `hc-baton` reconciles. `J=1`: verify isolation; persist host-private lineage and label-to-frozen-SHA mapping pre-dispatch; lock scores before unblinding. Absent/failed candidate: pause and ask before continuing with `>=2` remaining or replacing unless pre-authorized. `.hc/` holds non-sensitive policy status only; counts, approvals, bindings, lineage, `Take X <-> take-N` mappings stay host-private.
+Apply `hc-voices` per-worker authorization and `hc-baton` reconciliation. For `J=1` verify isolation, persist host-private lineage and label-to-frozen-SHA mappings pre-dispatch, and lock scores before unblinding. Absent/failed candidate: pause and ask before continuing with `>=2` remaining or replacing unless pre-authorized. Keep `Take X <-> take-N` mappings and private policy data out of `.hc/`.
 
 ## References
 

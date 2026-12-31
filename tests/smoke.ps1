@@ -169,6 +169,7 @@ else {
     }
 
     Test-FlagsInHelp -Label 'hc run flags'       -Command 'hc' -HelpArgs @('run', '--help')       -RequiredFlags @('--on', '--bg', '--json', '--cwd', '--name', '--rm', '--no-notify', '--outlive-parent')
+    Test-FlagsInHelp -Label 'hc exec flags'      -Command 'hc' -HelpArgs @('exec', '--help')      -RequiredFlags @('--on', '--env', '--cwd', '--json', '--timeout')
     Test-FlagsInHelp -Label 'hc templates flags' -Command 'hc' -HelpArgs @('templates', '--help') -RequiredFlags @('--json')
     $sendHelp = Invoke-Capture -Command 'hc' -Arguments @('send', '--help')
     Test-HcSendHelp -HelpResult $sendHelp

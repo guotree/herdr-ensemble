@@ -2,12 +2,10 @@
 
 ## Before writes
 
-Capture the original baseline with native tools and retain it across attempts. Record checkpoints and owners.
+Capture and retain the original baseline with native tools across attempts:
 
-- Git: branch, `HEAD`/BASE SHA, `git status --short --untracked-files=all`, staged and unstaged diffs. Prefer separate worktrees for parallel or risky writes.
-- Non-Git or uncommitted/untracked/ignored inputs: list writable and protected paths. Save digests and restorable copies before overwrite. Keep backups and diffs outside `.hc/`. Share only necessary metadata and digests.
-
-Leave diagnosis and trial outputs to the worker.
+- Git: branch, `HEAD`/BASE SHA, `git status --short --untracked-files=all`, staged/unstaged diffs. Prefer separate worktrees for parallel or risky writes.
+- Non-Git or uncommitted/untracked/ignored inputs: writable/protected paths, digests and restorable copies outside `.hc/`. Share only necessary metadata and digests.
 
 ## Resume or reassign
 
@@ -15,11 +13,11 @@ Start at the root request. Follow affected child links. Verify assignment, rulin
 
 | Object | Linking evidence | Update |
 | --- | --- | --- |
-| Assignment | Full ID, `A`, session, machine, workspace and real paths | Start `A1`. Log scope before dispatch and map returned address. Keep `A` only for verified live continuation. Increment on replacement/restart. |
-| Revision | Full ID, `R`, rulings and inputs | Start `R0`. Bump for changed requirements, constraints, inputs or checks. Keep for planned next steps. Reopen affected consumers and checks. Preserve merge history. |
-| Send | Terminal, A/R, action, baseline and outcome | Append separately. Reports and sends may correspond many-to-many. Require attribution per action. |
-| Report | Full ID + A + #n, plus actual R and inputs | Number from #1 across revisions per A. Advance through verified consecutive entries only. |
-| Acceptance | Eligible assignment, revision, current output, checks and target | Track delivery, `pending/accepted/reopened` and integration separately. Reopen even merged work when affected. |
+| Assignment | Full ID, `A`, session, machine, workspace and real paths | Keep `A` only for verified live continuation; map returned address; increment on replacement/restart. |
+| Revision | Full ID, `R`, rulings and inputs | Bump on changed requirements/constraints/inputs/checks; reopen affected consumers; preserve merge history. |
+| Send | Terminal, A/R, action, baseline and outcome | Append separately; require per-action attribution (many-to-many with reports). |
+| Report | Full ID + A + #n, plus actual R and inputs | Advance through verified consecutive entries only. |
+| Acceptance | Eligible assignment, revision, current output, checks and target | Track delivery, `pending/accepted/reopened` and integration separately; reopen even merged work when affected. |
 
 Legacy records: reconstruct only provable facts. Mark gaps. Never invent `A1/R0`, guess consent, assume `readonly` or infer delivery from old output. Fence possible writers until proven stopped. Continue unrelated work.
 
@@ -34,9 +32,9 @@ One writer per actual writable scope; compare machine, workspace, real resources
 | `released` | Stop proved below | Check eligibility for reuse, acceptance or cleanup | Acceptance by release alone | Recheck scope and output |
 | `readonly` | Verified read-only scope/isolation | Terminal reply, verify output | Writing target/report | Verify/release; recheck authorization/protection before write |
 
-Verify assignment, inputs, consent and exclusivity. Reopen affected acceptance and joint checks before renewed writes. Before each grant record `active` and the verified report tail (0 for a fresh A). Even at unchanged A/R, only a new entry after that tail tied to this grant can close it.
+Before every grant (including unchanged A/R), verify prerequisites and log `active` with the verified report tail (`0` for a fresh A); only a new entry after that tail tied to this grant can close it.
 
-**Stop proof:** Record time, A, terminal, protected paths, diff and independent evidence excluding surviving writers. Check relevant processes including detached jobs, or verify enforced loss of write access. Idle, exit, stable files and worker claims alone are insufficient. If coverage is unknown, writes unexplained or evidence conflicting, keep `fenced`.
+**Stop proof:** Record time, A, terminal, protected paths, diff and independent evidence via `hc-baton` excluding surviving/detached writers, or enforced loss of write access. Idle, exit, stable files and worker claims alone are insufficient. If coverage is unknown, writes unexplained or evidence conflicting, keep `fenced`.
 
 - Normal: current-interval stopped-writing report plus settled prompt or finished terminal. Accept writes only if that closing entry is a matching `done`. Example: A1 R0 #1 done, reopen after #1, crash during correction. Preserve #1 as history. It cannot close the new interval.
 - Crash without current hand-back, including before #1 or after a prior checkpoint: confirm abnormal termination, check residual writers, preserve attributed edits, log missing hand-back and unknowns. With stop proof release for recovery only. Never manufacture `done`.
@@ -81,8 +79,8 @@ Record kept/reverted/excluded work. Restore only attributed edits. Give successo
 
 ## Release and cleanup
 
-Retain `.hc/<id>/` locally by default (clean only on explicit user request; ignored via `.hc/.gitignore`) for audit/recovery/dependents/takeover.
+Retain `.hc/<id>/` locally by default (ignored via `.hc/.gitignore`; clean only on explicit request). Delegate terminal/worktree teardown to `hc-baton` once `released`/`readonly` with no dependents or takeover, preserving deliverables and backups until recoverable.
 
-Terminals require `released`/`readonly` and no dependents or takeover. Worktree removal also needs finished terminals, clean status and recoverable commits. Preserve deliverables and backups until collected and recoverable. Check ownership and retention for each resource.
+Explicit `.hc/` cleanup requires `released`/`readonly`, acceptance, collected artifacts and no live terminal, dependents or takeover. Recheck ownership, type, real path, parent, protection and dependents per path; keep siblings, unknown/legacy files, protected/unaccepted work and `.hc/.gitignore`. Never recurse or follow links; unlink only owned disposable links and remove owned files/empty dirs bottom-up. Log pending intent outside the deletion scope before each removal, then `deleted`/`skipped`/`retained` and reason. Risk exceptions never expand.
 
-For explicit `.hc/` cleanup require `released`/`readonly`, acceptance, collected artifacts and no live terminal, dependents or takeover. Recheck ownership, type, real location, parent, protection and dependents immediately per path. Keep siblings, unknown/legacy files, protected or unaccepted work and `.hc/.gitignore`. Never recurse or follow symlinks/junctions. Unlink only owned disposable links. Remove owned disposable files and empty owned directories bottom-up. Outside the deletion scope log pending intent before each removal, then `deleted`/`skipped`/`retained` and reason. Risk exceptions never expand to other actions.
+**Project knowledge:** if the project opts in or uses `.field-guide/`, lead records verified reusable facts, paths, errors and failed approaches in short dated topic files across runs.

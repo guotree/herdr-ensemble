@@ -5,7 +5,7 @@ Respect the requested review timing and endpoint. Use baton for every dispatch, 
 ## Accept a leaf
 
 1. Compare the assignment, current decision, result and actual worktree when applicable. Verify BASE against the agreed target or prerequisite and check inherited work, worker changes and pending files via baton. Confirm ownership is `released` (writes) or `readonly` (read-only) per `hc-score` before acceptance. Check ownership, behavior and relevant tests; recover missing evidence.
-2. Resolve open questions and requested shared changes using `hc-score`'s blocking-question rulings and dispatch/review state distinctions (routing host-private consent through `hc-voices` when installed; otherwise verify per host rules and pause if uncertain). For an oversized or contested file, pause overlapping edits, apply `hc-score`'s write-ownership rules (`released` to reuse paths; fresh isolated Git worktree or recorded user risk exception when `fenced`), and assign a single owner or a separately scoped split. Keep unrelated tasks running.
+2. Resolve open questions and requested shared changes using `hc-score` blocking-question and write-ownership rulings (`hc-voices` for host-private consent when installed, else host rules). For an oversized or contested file, pause overlapping edits, apply `hc-score` ownership rules, and assign a single owner or separately scoped split. Keep unrelated tasks running.
 3. For a breaking change follow Score's decision and dependency rules and verify the acknowledgment against actual implementation. Repeat affected tests and reviews.
 
 For **manual integration**, complete the agreed pre-delivery review and return the retained branches, worktrees, change ranges, checks, outstanding integration steps and risks. Preserve the user's copies and finish here.
@@ -42,7 +42,3 @@ When `hc wait --timeout` expires without progress, classify the stall before tak
 - **Silent hang** (`working` with no new output or artifact progress): inspect with `hc read` first to distinguish active work, a stalled process, or an `unconfirmed` unsubmitted draft; never resend blindly.
 - **Dependency stall** (downstream waiting on an upstream leaf or an unresolved `needs_context`/contract change): name the blocking leaf or decision, unblock it first, and keep unrelated leaves moving.
 - **Rework ping-pong** (a leaf hits the 2-round `must-fix` cap): stop the loop and escalate to lead ruling, rescoping, or an authorized writer replacement.
-
-## Project knowledge
-
-Use `.field-guide/` when the project opts in or already follows that convention. Workers report surprises. The lead verifies reusable facts, exact paths, errors and failed approaches. Append to short topic files, split long topics and correct stale advice with dated additions. Retain the guide across runs. Otherwise follow the project's existing documentation practice.

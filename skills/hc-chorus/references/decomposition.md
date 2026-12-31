@@ -11,8 +11,8 @@ Start with the required outcome, target checkout and delivery point. Reuse user-
 
 ## Minimum viable leaf and coalescing
 
-- **Minimum viable leaf**: Each write leaf must own a cohesive, independently verifiable contract or deliverable—not an intermediate micro-step. Never split reading a file, making a 3-line edit and running a check into separate terminals.
-- **When to coalesce or downgrade**: Bundle consecutive lightweight same-domain tasks into one numbered checklist leaf for a single writer (or reuse a warm session via `hc send` within verified consent). If the plan collapses to one sequential writer with no parallelizable branches or required fresh independence, route to `hc-maestro` instead of multi-worktree ceremony (or handle locally when trivial and no explicit delegation, capability/cost or review gate applies).
+- **Minimum viable leaf**: Each write leaf owns a cohesive, independently verifiable contract or deliverable, never an intermediate micro-step.
+- **Coalesce or downgrade**: Apply `hc-baton`'s dispatch granularity gate—bundle consecutive lightweight same-domain tasks into one checklist leaf (or warm reuse via `hc send`), and downgrade single-writer sequential plans to `hc-maestro` instead of multi-worktree ceremony.
 - **Never coalesce**: Keep fresh isolated sessions for independent reviews, cross-family blind reviews, arbitration, competing candidates and explicitly requested parallel work.
 
 ## Example

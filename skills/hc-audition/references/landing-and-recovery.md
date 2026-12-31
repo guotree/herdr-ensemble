@@ -4,7 +4,7 @@ The lead decides landing and owns every cleanup action. Reuse `hc-score`'s `task
 
 ## Risk-first gate
 
-Risk level outranks candidate count and Tier. Whenever the final change touches core modules, shared manifests or config, or contested files, hand off to `hc-chorus` for pre-merge cross-family double-blind review regardless of whether 1 candidate passed or Tier 1/2 was chosen. The author, first reviewer and second reviewer must come from three distinct families; if lineage or authorization is insufficient, pause landing.
+Risk level outranks candidate count and Tier. Whenever the final change touches core modules, auth or security boundaries, shared manifests, lockfiles, CI config or contested files, hand off to `hc-chorus` for pre-merge cross-family double-blind review regardless of whether 1 candidate passed or Tier 1/2 was chosen. The author, first reviewer and second reviewer must come from three distinct families; if lineage or authorization is insufficient, pause landing.
 
 | Tier | Owner | Rule |
 | --- | --- | --- |
@@ -15,35 +15,28 @@ Risk level outranks candidate count and Tier. Whenever the final change touches 
 
 ## Pre-landing recheck and landing
 
-Before integrating, recheck the target branch SHA and local edits. If the target moved or a post-merge regression appears, record the actual state and pause acceptance. On a non-fast-forward or blocked merge, use the confirmed manual-branch delivery fallback and report the integration gap instead of forcing.
-
-For Tier 1 and Tier 2, confirm the accepted SHA is the reviewed one, inspect `git log` and `git diff` against the current target, and fast-forward only when safe. Rerun relevant tests on the final target. Retain the actual target revision, checks, skipped checks and open items.
+Before integrating, recheck the target branch SHA and local edits; if the target moved or a post-merge regression appears, record the actual state and pause acceptance. Verify the accepted SHA matches the reviewed one, follow `hc-baton`/Git fast-forward checks (on non-fast-forward or blocked merge, deliver the manual branch and report the gap), rerun relevant tests on the final target, and record the resulting SHA, checks, skipped checks and open items.
 
 ## Windows worktree harvest and cleanup
 
-Never require candidates to commit; Codex may hit `index.lock` and agy may hit `invalid gitfile`. Before any cleanup or terminal kill, verify ownership `released` and confirm no outstanding dependencies or user takeover; then harvest from outside the worktree:
+Follow `hc-baton`'s Windows worktree teardown (never require candidates to commit; kill, confirm `state: finished`, `rm`, then `git worktree remove`; skip `fenced` per `hc-score`). Audition-specific steps before removing a `released` losing worktree (no dependents/takeover):
 
-1. Collect `git log <BASE>..HEAD`, `git diff <BASE>...HEAD`, `git diff --cached`, `git diff`, `git status --short --untracked-files=all` and deliverable untracked files, excluding reports and protected inputs.
-2. With explicit user confirmation, save the harvested index, worktree and deliverable untracked files as a verified recoverable commit on the losing branch and confirm the worktree is clean.
-3. Run `hc kill <t>`, then `hc get --json <t>` and confirm `state: finished`, then `hc rm <t>` to release Windows file handles.
-4. Run `git worktree remove '<losing-worktree>'`. If removal is refused, check residual handles and retry.
-5. Retain the unmerged losing branch ref by default until the user confirms deletion; only delete already-merged temporary branches with `git branch -d`.
-6. If a temporary detached judge checkout exists, confirm no process is using it before removal.
-
-**Redline: always skip `fenced`.** Never `kill`, `rm`, stage, commit or `git worktree remove` a path in `fenced` state; protect its terminal and worktree until the user records an explicit risk exception in `Review and release`.
+1. Harvest diffs and deliverable untracked files from outside the worktree (excluding reports and protected inputs); with explicit user confirmation, save them as a recoverable commit on the losing branch and confirm clean status.
+2. Retain unmerged losing branch refs by default until the user confirms deletion (`git branch -d` only for already-merged temporary branches).
+3. Verify no process holds any temporary detached judge checkout before removing it.
 
 ## Failure and recovery matrix
 
 | Scenario | Action |
 | --- | --- |
-| All candidates `gate-fail` | Output failure matrix and shared root cause; do not force a winner; recommend revised requirements/gate or a new attempt. |
+| All candidates `gate-fail` | See Stage 1 output matrix; do not force a winner; revise requirements/gate or run a new attempt. |
 | Tie | List the smallest disagreements and tradeoffs for user decision; if `K >= 1` is authorized, trigger one round of anonymous cross-examination. |
 | Timeout or stuck gate | Never use `--force` on permission or trust prompts. On a true hang, stop per policy and check for stop-write evidence; without evidence mark `fenced`. Use the per-role default absent rule to decide whether remaining candidates continue. |
 | One candidate `fenced` | Always skip it in judging and cleanup and protect its worktree/path. Only with pre-authorization or new approval dispatch an `A2` replacement from `BASE` in a fresh worktree with its own report path. |
 | Host-private mapping loss | Pause unblinding and landing; re-package and re-score from frozen snapshots that already passed the gate. |
 | Host-private lineage loss | Pause `J=1` blind judging, cross-examination independence claims and high-risk double review; disclose the gap to the user. |
-| Requirements, constraints, inputs, `BASE`, gate or target branch moved | Bump `R`, notify unfinished candidates, and invalidate stale accepted candidates and downstream reviews; if the target moved or post-merge regression appears, record actual landing state and pause acceptance. |
-| `env-error` concurrency interference | Mark environment fault, not `gate-fail`; rerun serially in the test runner and keep the corrected record. |
+| Requirements, constraints, inputs, `BASE`, gate or target branch moved | Bump `R`, notify unfinished candidates, and invalidate stale evidence/reviews; on target movement or regression pause landing. |
+| `env-error` concurrency interference | Rerun serially in the test runner; never tag as `gate-fail`. |
 | Mid-run crash or lost history | Create `.hc/<id>/` before Mode A dispatch; recover per `hc-score` from `.hc/<id>/`, verify each terminal with `hc get`/`hc read` (keep `unconfirmed` pending) and reconcile both host-private ledgers. |
 
 ## Minimal field-fill hints for shared templates
